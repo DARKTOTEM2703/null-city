@@ -78,7 +78,7 @@ gcloud artifacts repositories set-cleanup-policies nullcity \
 
 ## Preparación de Google Cloud (comandos futuros; no ejecutados)
 
-El usuario creó `PROYECTO_GCP`; `gcloud projects describe` confirmó el ID. La configuración `null-city` debe estar activa con la cuenta personal `correo@example.com`, proyecto `PROYECTO_GCP` y región `us-central1`. La lectura final de solo consulta indicó `billingEnabled=True`; no se vinculó Billing durante esta fase y no se crearon presupuesto, alertas ni servicios. Una consulta de estado anterior bajo la configuración equivocada de la empresa fue rechazada y no produjo cambios.
+El usuario creó `PROYECTO_GCP`; `gcloud projects describe` confirmó el ID. La configuración `null-city` debe usar el proyecto `PROYECTO_GCP` y región `us-central1`. La propiedad de cuenta guardada no es estable en este entorno; fijar `CLOUDSDK_CORE_ACCOUNT=correo@example.com` en la terminal de despliegue y comprobar la cuenta antes de mutar. La lectura final de solo consulta indicó `billingEnabled=True`; no se vinculó Billing durante esta fase y no se crearon presupuesto, alertas ni servicios. Una consulta de estado anterior bajo la configuración equivocada de la empresa fue rechazada y no produjo cambios.
 
 ```sh
 export PROJECT_ID='PROYECTO_GCP'
@@ -88,7 +88,8 @@ export SERVICE='null-city'
 export IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/nullcity:alpha-2026-12-20"
 export RUN_IDENTITY="nullcity-run@$PROJECT_ID.iam.gserviceaccount.com"
 
-# [CONFIGURACIÓN LOCAL] Confirmar cuenta, proyecto y región antes de cualquier comando remoto.
+# [CONFIGURACIÓN LOCAL] Cuenta explícita: no confiar en la propiedad mutable de gcloud.
+export CLOUDSDK_CORE_ACCOUNT=correo@example.com
 gcloud config configurations activate null-city
 gcloud config set account correo@example.com --configuration=null-city
 gcloud config set project PROYECTO_GCP --configuration=null-city
