@@ -39,6 +39,25 @@ func TestSecurityHeaderPolicy(t *testing.T) {
 	}
 }
 
+func TestStaticCachePolicyKeepsHTMLFreshAndFingerprintedAssetsImmutable(t *testing.T) {
+	if got := staticCacheControl("index.html"); got != "no-cache, max-age=0, must-revalidate" {
+		t.Fatalf("HTML cache policy = %q", got)
+	}
+	for _, name := range []string{
+		"assets/index-BtA9cWoV.js",
+		"assets/index-5q9d1YD6.css",
+		"assets/cafe-lumen-interior-mwk_ojpe.webp",
+		"assets/pglite-BFNLEMlP.wasm",
+	} {
+		if got := staticCacheControl(name); got != "public, max-age=31536000, immutable" {
+			t.Errorf("fingerprinted asset %q cache policy = %q", name, got)
+		}
+	}
+	if got := staticCacheControl("assets/unversioned.js"); got != "no-cache, max-age=0, must-revalidate" {
+		t.Fatalf("unversioned asset cache policy = %q", got)
+	}
+}
+
 func TestMigrationChecksumDetectsChangedSQL(t *testing.T) {
 	original := migrationChecksum([]byte("CREATE TABLE sample(id int);"))
 	changed := migrationChecksum([]byte("CREATE TABLE sample(id bigint);"))

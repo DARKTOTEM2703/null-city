@@ -69,6 +69,7 @@ func (h *hub) writeJSON(c *websocket.Conn, value any) error {
 var validRoom = regexp.MustCompile(`^[A-Z0-9]{4,8}$`)
 var validUser = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
 var robotProgramPattern = regexp.MustCompile(`^[FRL]{1,8}$`)
+var fingerprintedAssetName = regexp.MustCompile(`-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$`)
 var apartmentPrices = map[string]int{"sofa-neon": 15, "lamp-cyan": 5, "bot-rose": 10}
 
 const alphaBranchMigrationHost = "ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech"
@@ -89,6 +90,17 @@ func originAllowed(origin, configured string) bool {
 		}
 	}
 	return false
+}
+
+func staticCacheControl(name string) string {
+	if name == "index.html" {
+		return "no-cache, max-age=0, must-revalidate"
+	}
+	base := path.Base(name)
+	if strings.HasPrefix(name, "assets/") && fingerprintedAssetName.MatchString(base) {
+		return "public, max-age=31536000, immutable"
+	}
+	return "no-cache, max-age=0, must-revalidate"
 }
 func signupCodeConfigured() bool {
 	return os.Getenv("APP_ENV") == "production" || os.Getenv("NULLCITY_ALPHA_INVITE_A") != "" || os.Getenv("NULLCITY_ALPHA_INVITE_B") != ""
@@ -1692,6 +1704,7 @@ func (h *hub) routes() http.Handler {
 		if contentType := mime.TypeByExtension(path.Ext(name)); contentType != "" {
 			w.Header().Set("Content-Type", contentType)
 		}
+		w.Header().Set("Cache-Control", staticCacheControl(name))
 		setSecurityHeaders(w)
 		if r.Method == http.MethodGet {
 			_, _ = w.Write(contents)
