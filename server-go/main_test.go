@@ -1,0 +1,526 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gorilla/websocket"
+)
+
+func TestTokenHashDoesNotExposeToken(t *testing.T) {
+	a, _ := randomToken(32)
+	if len(a) != 64 || hashToken(a) == a || hashToken(a) == hashToken(a+"x") {
+		t.Fatal("session token hashing invariant failed")
+	}
+}
+
+func TestSecurityHeaderPolicy(t *testing.T) {
+	rr := httptest.NewRecorder()
+	setSecurityHeaders(rr)
+	csp := rr.Header().Get("Content-Security-Policy")
+	for _, directive := range []string{"object-src 'none'", "frame-ancestors 'none'", "script-src 'self' 'wasm-unsafe-eval'"} {
+		if !strings.Contains(csp, directive) {
+			t.Fatalf("missing CSP directive %q", directive)
+		}
+	}
+	if rr.Header().Get("X-Frame-Options") != "DENY" || rr.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatal("missing browser security headers")
+	}
+}
+
+func TestMigrationChecksumDetectsChangedSQL(t *testing.T) {
+	original := migrationChecksum([]byte("CREATE TABLE sample(id int);"))
+	changed := migrationChecksum([]byte("CREATE TABLE sample(id bigint);"))
+	if original == changed || len(original) != 64 {
+		t.Fatal("SHA-256 migration checksum did not detect changed SQL")
+	}
+}
+
+func TestWebSocketMessageRateAndSizePolicy(t *testing.T) {
+	var limiter wsMessageLimiter
+	now := time.Now()
+	for i := 0; i < 60; i++ {
+		if !limiter.allow(now.Add(time.Duration(i) * time.Millisecond)) {
+			t.Fatalf("websocket message %d rejected below cap", i+1)
+		}
+	}
+	if limiter.allow(now.Add(100 * time.Millisecond)) {
+		t.Fatal("websocket message above per-second cap accepted")
+	}
+	if !limiter.allow(now.Add(time.Second)) {
+		t.Fatal("websocket rate window did not reset")
+	}
+}
+func TestMigrationTargetRequiresLocalTestDatabaseAndAcknowledgement(t *testing.T) {
+	for _, tc := range []struct {
+		name, dsn string
+		ack, want bool
+	}{{"remote", "postgres://a:b@remote.invalid/prod", true, false}, {"production name", "postgres://a:b@127.0.0.1/prod", true, false}, {"no ack", "postgres://a:b@127.0.0.1/app_test", false, false}, {"safe", "postgres://a:b@localhost/app_test", true, true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := validateMigrationTarget(tc.dsn, tc.ack) == nil; got != tc.want {
+				t.Fatalf("accepted=%t want %t", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestOriginAllowlistUsesExactConfiguredOrigins(t *testing.T) {
+	if !originAllowed("http://localhost:5173", "") || !originAllowed("http://127.0.0.1:5173", "") {
+		t.Fatal("loopback development origins should remain allowed by default")
+	}
+	if originAllowed("http://192.168.1.20:5173", "") {
+		t.Fatal("LAN origin must not be allowed implicitly")
+	}
+	if !originAllowed("http://192.168.1.20:5173", "http://192.168.1.20:5173") {
+		t.Fatal("explicit LAN origin should be allowed")
+	}
+	if originAllowed("http://192.168.1.21:5173", "http://192.168.1.20:5173") {
+		t.Fatal("origin allowlist must match exactly")
+	}
+	if originAllowed("http://192.168.1.20:5173.evil.invalid", "http://192.168.1.20:5173") {
+		t.Fatal("origin allowlist must not accept a suffix match")
+	}
+}
+
+func TestProxySameOriginIsAcceptedForCloudRunWithoutWideCors(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "https://nullcity-xyz-uc.a.run.app/", nil)
+	req.Host = "nullcity-xyz-uc.a.run.app"
+	req.Header.Set("Origin", "https://nullcity-xyz-uc.a.run.app")
+	req.Header.Set("X-Forwarded-Proto", "https")
+	if !requestOriginAllowed(req, "") {
+		t.Fatal("same-origin HTTPS request behind Cloud Run proxy was rejected")
+	}
+	req.Header.Set("Origin", "https://attacker.invalid")
+	if requestOriginAllowed(req, "") {
+		t.Fatal("untrusted cross-origin request was accepted")
+	}
+}
+
+func TestUntrustedForwardedForDoesNotCreateRateLimitBuckets(t *testing.T) {
+	first := httptest.NewRequest(http.MethodGet, "https://example.run.app/", nil)
+	second := httptest.NewRequest(http.MethodGet, "https://example.run.app/", nil)
+	first.Header.Set("X-Forwarded-For", "198.51.100.1")
+	second.Header.Set("X-Forwarded-For", "203.0.113.9, 192.0.2.5")
+	if requestRateKey(first, nil) != "anonymous" || requestRateKey(second, nil) != "anonymous" {
+		t.Fatal("caller-controlled forwarding header changed the unauthenticated rate bucket")
+	}
+}
+
+func TestAlphaInvitesAreDistinctAndMapToExactlyTwoSlots(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	codeA := "alpha-participant-a-secret-code-2026-0001"
+	codeB := "alpha-participant-b-secret-code-2026-0002"
+	t.Setenv("NULLCITY_ALPHA_INVITE_A", codeA)
+	t.Setenv("NULLCITY_ALPHA_INVITE_B", codeB)
+	if !alphaInvitesConfigured() || alphaInviteSlot(codeA) != 1 || alphaInviteSlot(codeB) != 2 || alphaInviteSlot("wrong-code") != 0 {
+		t.Fatal("alpha invite slot validation failed")
+	}
+	t.Setenv("NULLCITY_ALPHA_INVITE_B", codeA)
+	if alphaInvitesConfigured() {
+		t.Fatal("duplicate participant invitations were accepted")
+	}
+}
+
+func TestProductionDatabaseRequiresVerifiedTLSAndRemoteDNS(t *testing.T) {
+	valid := "postgres://player:secret@ep-example.us-central1.aws.neon.tech/game?sslmode=verify-full"
+	if err := validateProductionDatabaseURL(valid); err != nil {
+		t.Fatalf("valid Neon TLS URL rejected: %v", err)
+	}
+	for _, dsn := range []string{
+		"postgres://player:secret@localhost/game?sslmode=verify-full",
+		"postgres://player:secret@ep-example.us-central1.aws.neon.tech/game?sslmode=require",
+		"postgres://player:secret@ep-example.us-central1.aws.neon.tech/game?sslmode=disable",
+	} {
+		if err := validateProductionDatabaseURL(dsn); err == nil {
+			t.Fatalf("unsafe production URL accepted: %s", strings.Split(dsn, "@")[1])
+		}
+	}
+}
+
+func TestCloudMigrationRequiresTwoPartExplicitTargetAcknowledgement(t *testing.T) {
+	const dsn = "postgres://player:secret@ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech/game?sslmode=verify-full"
+	if err := validateCloudMigrationTarget(dsn, false, alphaBranchMigrationHost, "game"); err == nil {
+		t.Fatal("remote migration accepted without explicit acknowledgement")
+	}
+	if err := validateCloudMigrationTarget(dsn, true, "ep-production-bad.us-east-2.aws.neon.tech", "game"); err == nil {
+		t.Fatal("remote migration accepted a non-alpha Neon host")
+	}
+	if err := validateCloudMigrationTarget(dsn, true, alphaBranchMigrationHost, "other"); err == nil {
+		t.Fatal("remote migration accepted a mismatched database")
+	}
+	if err := validateCloudMigrationTarget(dsn, true, alphaBranchMigrationHost, "game"); err != nil {
+		t.Fatalf("expected target rejected: %v", err)
+	}
+	pooled := strings.Replace(dsn, "ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech", "ep-cool-block-bnfn062k-pooler.c-10.us-east-2.aws.neon.tech", 1)
+	if err := validateCloudMigrationTarget(pooled, true, alphaBranchMigrationHost, "game"); err == nil {
+		t.Fatal("pooled Neon connection accepted for migrations")
+	}
+	production := "postgres://player:secret@ep-production.us-east-2.aws.neon.tech/game?sslmode=verify-full"
+	if err := validateCloudMigrationTarget(production, true, "ep-production.us-east-2.aws.neon.tech", "game"); err == nil {
+		t.Fatal("production endpoint must be outside the migration allowlist")
+	}
+}
+
+func TestAuthAndRoomIsolation(t *testing.T) {
+	raw := os.Getenv("TEST_DATABASE_URL")
+	if raw == "" {
+		t.Skip("set TEST_DATABASE_URL to a disposable local PostgreSQL database")
+	}
+	u, e := url.Parse(raw)
+	if e != nil || !(u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1" || u.Hostname() == "::1") {
+		t.Fatal("integration tests require loopback PostgreSQL")
+	}
+	if !strings.Contains(u.Path, "test") {
+		t.Fatal("integration database name must include test")
+	}
+	db, e := sql.Open("pgx", raw)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer db.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if e = db.PingContext(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if e = migrate(ctx, db); e != nil {
+		t.Fatal(e)
+	}
+	h := &hub{rooms: map[string]map[*websocket.Conn]string{}, db: db}
+	server := httptest.NewServer(h.routes())
+	defer server.Close()
+	var initialChecksum string
+	if e := db.QueryRow(`SELECT checksum FROM schema_migrations WHERE version='001_game'`).Scan(&initialChecksum); e != nil || len(initialChecksum) != 64 {
+		t.Fatalf("migration checksum was not recorded: length=%d err=%v", len(initialChecksum), e)
+	}
+	create := func(name string) (string, string, string) {
+		payload, _ := json.Marshal(map[string]string{"name": name})
+		res, e := http.Post(server.URL+"/api/users", "application/json", bytes.NewReader(payload))
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer res.Body.Close()
+		if res.StatusCode != 201 {
+			t.Fatalf("signup status %d", res.StatusCode)
+		}
+		var out struct {
+			ID           string `json:"id"`
+			Session      string `json:"sessionToken"`
+			RecoveryCode string `json:"recoveryCode"`
+		}
+		if json.NewDecoder(res.Body).Decode(&out) != nil || out.Session == "" || out.ID == "" || len(out.RecoveryCode) != 64 {
+			t.Fatal("missing server-issued identity/session/recovery code")
+		}
+		return out.ID, out.Session, out.RecoveryCode
+	}
+	p1, s1, recovery1 := create("secure-one")
+	p2, s2, _ := create("secure-two")
+	p3, s3, _ := create("secure-three")
+	req := func(method, path, token string, body any) *http.Response {
+		var b bytes.Buffer
+		if body != nil {
+			_ = json.NewEncoder(&b).Encode(body)
+		}
+		r, _ := http.NewRequest(method, server.URL+path, &b)
+		if token != "" {
+			r.Header.Set("Authorization", "Bearer "+token)
+		}
+		r.Header.Set("Content-Type", "application/json")
+		res, e := http.DefaultClient.Do(r)
+		if e != nil {
+			t.Fatal(e)
+		}
+		return res
+	}
+	if r := req("GET", "/api/profile", "", nil); r.StatusCode != 401 {
+		t.Fatalf("unauth profile status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("PATCH", "/api/profile", s1, map[string]string{"name": "owner-edited"}); r.StatusCode != 200 {
+		t.Fatalf("own profile update status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("POST", "/api/progress?player="+p2, s1, map[string]any{"district": 1, "level": 1, "completed": true}); r.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("client forged educational progress: status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("GET", "/api/progress?player="+p1, s1, nil); r.StatusCode != 200 {
+		t.Fatalf("progress get status %d", r.StatusCode)
+	} else {
+		var got []any
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		r.Body.Close()
+		if len(got) != 0 {
+			t.Fatal("forged completion was persisted")
+		}
+	}
+	if r := req("GET", "/api/progress?player="+p1, s2, nil); r.StatusCode != 200 {
+		t.Fatalf("progress get status %d", r.StatusCode)
+	} else {
+		var got []any
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		r.Body.Close()
+		if len(got) != 0 {
+			t.Fatal("player B read player A progress")
+		}
+	}
+	if r := req("POST", "/api/inventory", s1, map[string]any{"itemId": "sofa-neon", "quantity": 999}); r.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("client forged inventory: status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("GET", "/api/inventory", s1, nil); r.StatusCode != 200 {
+		t.Fatalf("inventory get status %d", r.StatusCode)
+	} else {
+		var got []any
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		r.Body.Close()
+		if len(got) != 0 {
+			t.Fatal("forged inventory was persisted")
+		}
+	}
+	created := req("POST", "/api/rooms", s1, nil)
+	if created.StatusCode != 201 {
+		t.Fatalf("create room status %d", created.StatusCode)
+	}
+	var room struct {
+		ID    string `json:"room"`
+		Token string `json:"token"`
+	}
+	_ = json.NewDecoder(created.Body).Decode(&room)
+	created.Body.Close()
+	if r := req("POST", "/api/rooms/join", s2, map[string]string{"room": room.ID, "token": room.Token}); r.StatusCode != 200 {
+		t.Fatalf("invited join status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("POST", "/api/rooms/join", s3, map[string]string{"room": room.ID, "token": strings.Repeat("x", 64)}); r.StatusCode != 403 {
+		t.Fatalf("unauthorized room access status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("POST", "/api/rooms/join", s3, map[string]string{"room": room.ID, "token": room.Token}); r.StatusCode != 403 {
+		t.Fatalf("third player should be rejected, status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/ws"
+	dial := func(session, invite string) *websocket.Conn {
+		c, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = c.WriteJSON(message{Type: "authenticate", Token: session}); err != nil {
+			t.Fatal(err)
+		}
+		if err = c.WriteJSON(message{Type: "join", Room: room.ID, Token: invite, Character: "goth"}); err != nil {
+			t.Fatal(err)
+		}
+		_ = c.SetReadDeadline(time.Now().Add(time.Second))
+		for {
+			var m message
+			if c.ReadJSON(&m) != nil {
+				t.Fatal("WebSocket auth/join failed")
+			}
+			if m.Type == "joined" {
+				return c
+			}
+			if m.Type == "room-denied" || m.Type == "unauthorized" {
+				t.Fatal("valid participant was denied")
+			}
+		}
+	}
+	a := dial(s1, room.Token)
+	defer a.Close()
+	b := dial(s2, room.Token)
+	defer b.Close()
+	_ = a.WriteJSON(message{Type: "move", PlayerID: p3, X: 222, Y: 333})
+	var received message
+	found := false
+	for i := 0; i < 8; i++ {
+		_ = b.SetReadDeadline(time.Now().Add(time.Second))
+		if b.ReadJSON(&received) != nil {
+			break
+		}
+		if received.Type == "move" {
+			found = true
+			break
+		}
+	}
+	if !found || received.PlayerID != p1 {
+		t.Fatalf("identity spoof accepted or movement missing: %+v", received)
+	}
+	_ = a.WriteJSON(message{Type: "action", Action: "activate-relay", Coins: 999})
+	_ = b.WriteJSON(message{Type: "action", Action: "activate-relay", Coins: 999})
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		var c1, c2 int
+		if db.QueryRow(`SELECT coins FROM player_wallets WHERE player_id=$1`, p1).Scan(&c1) == nil && db.QueryRow(`SELECT coins FROM player_wallets WHERE player_id=$1`, p2).Scan(&c2) == nil && c1 == 20 && c2 == 20 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	for _, player := range []string{p1, p2} {
+		var coins int
+		if err := db.QueryRow(`SELECT coins FROM player_wallets WHERE player_id=$1`, player).Scan(&coins); err != nil || coins != 20 {
+			t.Fatalf("client-supplied coin amount was not ignored for %s: coins=%d err=%v", player, coins, err)
+		}
+	}
+	_ = a.WriteJSON(message{Type: "action", Action: "activate-relay", Coins: 1000000})
+	_ = b.WriteJSON(message{Type: "action", Action: "activate-relay", Coins: 1000000})
+	time.Sleep(30 * time.Millisecond)
+	for _, player := range []string{p1, p2} {
+		var coins int
+		if err := db.QueryRow(`SELECT coins FROM player_wallets WHERE player_id=$1`, player).Scan(&coins); err != nil || coins != 20 {
+			t.Fatalf("repeated relay action minted extra coins for %s: coins=%d err=%v", player, coins, err)
+		}
+	}
+	forged, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer forged.Close()
+	_ = forged.WriteJSON(message{Type: "authenticate", Token: s3})
+	_ = forged.WriteJSON(message{Type: "join", Room: room.ID, Token: room.Token, Character: "goth"})
+	_ = forged.SetReadDeadline(time.Now().Add(time.Second))
+	var denied message
+	if forged.ReadJSON(&denied) == nil && denied.Type != "room-denied" {
+		t.Fatalf("outsider entered room: %+v", denied)
+	}
+	if err := b.WriteMessage(websocket.TextMessage, bytes.Repeat([]byte("x"), 4097)); err != nil {
+		t.Fatalf("could not send oversized test frame: %v", err)
+	}
+	_ = b.SetReadDeadline(time.Now().Add(2 * time.Second))
+	closedForSize := false
+	for attempts := 0; attempts < 8; attempts++ {
+		if _, _, err := b.ReadMessage(); err != nil {
+			closedForSize = true
+			break
+		}
+	}
+	if !closedForSize {
+		t.Fatal("WebSocket did not close after oversized frame")
+	}
+	recovered := req("POST", "/api/recovery", "", map[string]string{"recoveryCode": recovery1})
+	if recovered.StatusCode != http.StatusOK {
+		t.Fatalf("one-time recovery failed: status %d", recovered.StatusCode)
+	}
+	var recoveredSession struct {
+		ID           string `json:"id"`
+		Session      string `json:"sessionToken"`
+		RecoveryCode string `json:"recoveryCode"`
+	}
+	if json.NewDecoder(recovered.Body).Decode(&recoveredSession) != nil || recoveredSession.ID != p1 || recoveredSession.Session == "" || len(recoveredSession.RecoveryCode) != 64 {
+		recovered.Body.Close()
+		t.Fatal("recovery did not return the same identity with rotated credentials")
+	}
+	recovered.Body.Close()
+	_ = a.SetReadDeadline(time.Now().Add(2 * time.Second))
+	closedForRecovery := false
+	for attempts := 0; attempts < 100; attempts++ {
+		if _, _, err := a.ReadMessage(); err != nil {
+			closedForRecovery = true
+			break
+		}
+	}
+	if !closedForRecovery {
+		t.Fatal("account recovery did not revoke the active WebSocket")
+	}
+	if r := req("GET", "/api/profile", s1, nil); r.StatusCode != http.StatusUnauthorized {
+		r.Body.Close()
+		t.Fatal("recovery did not revoke prior sessions")
+	} else {
+		r.Body.Close()
+	}
+	if r := req("POST", "/api/recovery", "", map[string]string{"recoveryCode": recovery1}); r.StatusCode != http.StatusUnauthorized {
+		r.Body.Close()
+		t.Fatal("one-time recovery code was reusable")
+	} else {
+		r.Body.Close()
+	}
+	if r := req("GET", "/api/profile", recoveredSession.Session, nil); r.StatusCode != http.StatusOK {
+		r.Body.Close()
+		t.Fatal("rotated recovery session was not authenticated")
+	} else {
+		r.Body.Close()
+	}
+	t.Setenv("APP_ENV", "production")
+	inviteA := "alpha-participant-a-secret-code-2026-0001"
+	inviteB := "alpha-participant-b-secret-code-2026-0002"
+	t.Setenv("NULLCITY_ALPHA_INVITE_A", inviteA)
+	t.Setenv("NULLCITY_ALPHA_INVITE_B", inviteB)
+	register := func(name, code string) int {
+		res := req("POST", "/api/users", "", map[string]string{"name": name, "signupCode": code})
+		defer res.Body.Close()
+		return res.StatusCode
+	}
+	revokedCode := "alpha-revoked-test-secret-code-2026-0003"
+	if _, err := db.Exec(`INSERT INTO revoked_alpha_invites(code_hash) VALUES($1) ON CONFLICT DO NOTHING`, hashToken(revokedCode)); err != nil {
+		t.Fatal(err)
+	}
+	if register("revoked", revokedCode) != http.StatusForbidden {
+		t.Fatal("revoked invitation was accepted")
+	}
+	if register("authorized-a", inviteA) != http.StatusCreated || register("authorized-b", inviteB) != http.StatusCreated {
+		t.Fatal("one of the two authorized alpha registrations was rejected")
+	}
+	if register("extra-a", inviteA) != http.StatusForbidden || register("extra-b", inviteB) != http.StatusForbidden || register("outsider", strings.Repeat("x", 48)) != http.StatusForbidden {
+		t.Fatal("used or unauthorized alpha invitation created an account")
+	}
+	if _, err := db.Exec(`UPDATE schema_migrations SET checksum='tampered-test-checksum' WHERE version='001_game'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrate(ctx, db); err == nil || !strings.Contains(err.Error(), "checksum mismatch") {
+		t.Fatal("edited migration history was not rejected")
+	}
+	if _, err := db.Exec(`UPDATE schema_migrations SET checksum=$1 WHERE version='001_game'`, initialChecksum); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO schema_migrations(version,checksum) VALUES('099_removed_test','deadbeef')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrate(ctx, db); err == nil || !strings.Contains(err.Error(), "unknown migration version") {
+		t.Fatal("database history with a missing migration file was not rejected")
+	}
+	if _, err := db.Exec(`DELETE FROM schema_migrations WHERE version='099_removed_test'`); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRequestLimiterCapsAndBoundsEntries(t *testing.T) {
+	l := &requestLimiter{entries: map[string]rateEntry{}}
+	now := time.Now()
+	for i := 0; i < 120; i++ {
+		if !l.allowAt("player:a", now) {
+			t.Fatalf("request %d was rejected early", i+1)
+		}
+	}
+	if l.allowAt("player:a", now) {
+		t.Fatal("request above limit was accepted")
+	}
+	if !l.allowAt("player:b", now) {
+		t.Fatal("independent authenticated player was blocked")
+	}
+	for i := 0; i < 4096; i++ {
+		l.allowAt(fmt.Sprintf("k%d", i), now)
+	}
+	if len(l.entries) > 4096 || l.allowAt("overflow", now) {
+		t.Fatal("limiter exceeded bounded entry capacity")
+	}
+	if !l.allowAt("fresh", now.Add(time.Minute)) || len(l.entries) != 1 {
+		t.Fatal("expired rate limiter entries were not pruned")
+	}
+}

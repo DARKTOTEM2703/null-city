@@ -1,0 +1,34 @@
+{
+  "name": "null-city",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "content:check": "node scripts/check-campaign.mjs && node scripts/check-boot-sequence.mjs",
+    "test:java-evaluator": "./evaluator-java/test.sh",
+    "test:java-evaluator:hostile": "bash ./evaluator-java/test-hostile.sh",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@neon/config": "^1.18.1",
+    "@neon/env": "^2.1.30",
+    "@vitejs/plugin-react": "latest",
+    "jszip": "^3.10.2",
+    "phaser": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "typescript": "latest",
+    "vite": "latest"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "vitest": "latest"
+  },
+  "packageManager": "pnpm@11.29.1"
+}

@@ -1,0 +1,506 @@
+{
+  "D01-N1": {
+    "situation": "La terminal del callejón está apagada: escribe el punto de entrada Java y comunica que arrancó.",
+    "observableProblem": "el generador no entrega energía estable al relé residencial. La señal, respuesta o salida incorrecta se puede observar antes de modificar código.",
+    "shortExplanation": "En Java, Sintaxis Java y Hello World se usa para modelar el estado que controla un dispositivo. Elige tipos claros y expresa la regla en código, no en una respuesta memorizada.",
+    "commentedExample": {
+      "language": "Java",
+      "code": "// Entrada mínima de una aplicación Java\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Relé listo\"); // mensaje observable\n    }\n}",
+      "note": "Ejemplo didáctico; contrasta sintaxis y límites. No se presenta como compilado ni ejecutado."
+    },
+    "manualChallenge": "Compón una clase Main desde cero y emite un mensaje; después reconstruye el programa sin mirar.",
+    "validation": {
+      "status": "designed",
+      "gate": "disabled-until-authorized-isolation-and-SandboxAcceptance",
+      "method": "Java 21 javac, public+hidden cases only after authorized isolation",
+      "cases": [
+        "caso normal",
+        "entrada límite",
+        "entrada inválida o dato ausente",
+        "variante nueva"
+      ],
+      "acceptsEquivalentSolutions": true
+    },
+    "worldEffect": {
+      "status": "designed",
+      "effect": "Solo después de pruebas reales y evidencia individual: los indicadores muestran energía y el relé recupera su luz."
+    },
+    "reward": {
+      "status": "designed",
+      "item": "insignia Primera señal",
+      "rule": "No se otorga por copiar el ejemplo ni completar una misión. Requiere solución individual autónoma, revisión de pares y revisión diferida."
+    },
+    "individualActivity": {
+      "mode": "no-ai-assessment",
+      "task": "Sin IA, autocompletado, solución ni pistas: Compón una clase Main desde cero y emite un mensaje; después reconstruye el programa sin mirar.",
+      "evidence": [
+        "código escrito",
+        "predicción previa",
+        "corrección razonada",
+        "explicación breve"
+      ],
+      "status": "designed"
+    },
+    "cooperativeActivity": {
+      "roles": {
+        "builder": "Lee el código actual, marca una suposición y escribe un cambio pequeño.",
+        "reviewer": "Investiga un caso límite y registra resultado esperado antes de ver la solución."
+      },
+      "exchange": "Intercambien programador/revisor antes del siguiente reto; el nivel siguiente invierte el orden inicial.",
+      "parallelChallenge": "Cada estudiante resuelve por separado una variante de Sintaxis Java y Hello World; sus entradas/pruebas no son idénticas.",
+      "communication": "A acuerda y verbaliza la entrada/salida; B repite el contrato con sus palabras y presenta un caso límite.",
+      "status": "designed"
+    },
+    "practiceModes": [
+      "escritura desde cero",
+      "reconstrucción",
+      "depuración",
+      "predicción antes de ejecutar",
+      "transferencia a un caso nuevo"
+    ],
+    "laterReview": {
+      "intervalDays": [
+        1,
+        3,
+        7,
+        14,
+        30
+      ],
+      "activity": "lectura de código y predicción",
+      "masteryRule": "Completar varios problemas diferentes sin consultar soluciones, superar revisión diferida y explicar decisiones; una sola misión no domina el concepto.",
+      "status": "designed"
+    },
+    "interviewPrompt": "Explica una decisión de Sintaxis Java y Hello World, una alternativa descartada y cómo probarías un caso límite.",
+    "englishPractice": {
+      "terms": "bug, variable, output, access granted",
+      "activity": "Lee un mensaje corto del NPC o log, traduce términos clave y explica el estado en una frase propia.",
+      "independentDifficulty": true,
+      "status": "designed"
+    },
+    "adaptiveDifficulty": {
+      "scope": "individual",
+      "rule": "Mantén la dificultad de código independiente por jugador: cambia tamaño de datos y contexto según errores/hints; no copies el nivel de la pareja.",
+      "status": "designed"
+    }
+  },
+  "D01-N2": {
+    "situation": "El generador no informa su carga: representa energía, temperatura y sector con tipos coherentes.",
+    "observableProblem": "el generador no entrega energía estable al relé residencial. La señal, respuesta o salida incorrecta se puede observar antes de modificar código.",
+    "shortExplanation": "En Java, Variables, constantes y tipos se usa para modelar el estado que controla un dispositivo. Elige tipos claros y expresa la regla en código, no en una respuesta memorizada.",
+    "commentedExample": {
+      "language": "Java",
+      "code": "// El tipo describe el dato; final evita reasignar el sector\nint energia = 3;\nfinal String SECTOR = \"Residencial\";\nSystem.out.println(SECTOR + \": \" + energia);",
+      "note": "Ejemplo didáctico; contrasta sintaxis y límites. No se presenta como compilado ni ejecutado."
+    },
+    "manualChallenge": "Declara e imprime energía, temperatura y sector; corrige una asignación con tipo incorrecto.",
+    "validation": {
+      "status": "designed",
+      "gate": "disabled-until-authorized-isolation-and-SandboxAcceptance",
+      "method": "Java 21 javac, public+hidden cases only after authorized isolation",
+      "cases": [
+        "caso normal",
+        "entrada límite",
+        "entrada inválida o dato ausente",
+        "variante nueva"
+      ],
+      "acceptsEquivalentSolutions": true
+    },
+    "worldEffect": {
+      "status": "designed",
+      "effect": "Solo después de pruebas reales y evidencia individual: los indicadores muestran energía y el relé recupera su luz."
+    },
+    "reward": {
+      "status": "designed",
+      "item": "insignia Primera señal",
+      "rule": "No se otorga por copiar el ejemplo ni completar una misión. Requiere solución individual autónoma, revisión de pares y revisión diferida."
+    },
+    "individualActivity": {
+      "mode": "no-ai-assessment",
+      "task": "Sin IA, autocompletado, solución ni pistas: Declara e imprime energía, temperatura y sector; corrige una asignación con tipo incorrecto.",
+      "evidence": [
+        "código escrito",
+        "predicción previa",
+        "corrección razonada",
+        "explicación breve"
+      ],
+      "status": "designed"
+    },
+    "cooperativeActivity": {
+      "roles": {
+        "builder": "Implementa la regla solicitada desde un archivo vacío.",
+        "reviewer": "Convierte requerimientos en tres casos: válido, inválido y borde."
+      },
+      "exchange": "Intercambien programador/revisor antes del siguiente reto; el nivel siguiente invierte el orden inicial.",
+      "parallelChallenge": "Cada estudiante resuelve por separado una variante de Variables, constantes y tipos; sus entradas/pruebas no son idénticas.",
+      "communication": "A acuerda y verbaliza la entrada/salida; B repite el contrato con sus palabras y presenta un caso límite.",
+      "status": "designed"
+    },
+    "practiceModes": [
+      "escritura desde cero",
+      "reconstrucción",
+      "depuración",
+      "predicción antes de ejecutar",
+      "transferencia a un caso nuevo"
+    ],
+    "laterReview": {
+      "intervalDays": [
+        1,
+        3,
+        7,
+        14,
+        30
+      ],
+      "activity": "escritura breve desde cero",
+      "masteryRule": "Completar varios problemas diferentes sin consultar soluciones, superar revisión diferida y explicar decisiones; una sola misión no domina el concepto.",
+      "status": "designed"
+    },
+    "interviewPrompt": "Explica una decisión de Variables, constantes y tipos, una alternativa descartada y cómo probarías un caso límite.",
+    "englishPractice": {
+      "terms": "bug, variable, output, access granted",
+      "activity": "Lee un mensaje corto del NPC o log, traduce términos clave y explica el estado en una frase propia.",
+      "independentDifficulty": true,
+      "status": "designed"
+    },
+    "adaptiveDifficulty": {
+      "scope": "individual",
+      "rule": "Mantén la dificultad de código independiente por jugador: cambia tamaño de datos y contexto según errores/hints; no copies el nivel de la pareja.",
+      "status": "designed"
+    }
+  },
+  "D01-N3": {
+    "situation": "El generador calcula energía restante con división entera: conserva decimales y evita divisor cero.",
+    "observableProblem": "el generador no entrega energía estable al relé residencial. La señal, respuesta o salida incorrecta se puede observar antes de modificar código.",
+    "shortExplanation": "En Java, Operadores y conversiones se usa para modelar el estado que controla un dispositivo. Elige tipos claros y expresa la regla en código, no en una respuesta memorizada.",
+    "commentedExample": {
+      "language": "Java",
+      "code": "// Convierte antes de dividir para conservar decimales\nint energia = 17;\nint consumo = 5;\ndouble tasa = (double) energia / consumo;\nSystem.out.println(\"restante=\" + (energia - consumo));",
+      "note": "Ejemplo didáctico; contrasta sintaxis y límites. No se presenta como compilado ni ejecutado."
+    },
+    "manualChallenge": "Lee dos valores, calcula suma y división decimal; protege el caso de divisor cero.",
+    "validation": {
+      "status": "designed",
+      "gate": "disabled-until-authorized-isolation-and-SandboxAcceptance",
+      "method": "Java 21 javac, public+hidden cases only after authorized isolation",
+      "cases": [
+        "caso normal",
+        "entrada límite",
+        "entrada inválida o dato ausente",
+        "variante nueva"
+      ],
+      "acceptsEquivalentSolutions": true
+    },
+    "worldEffect": {
+      "status": "designed",
+      "effect": "Solo después de pruebas reales y evidencia individual: los indicadores muestran energía y el relé recupera su luz."
+    },
+    "reward": {
+      "status": "designed",
+      "item": "insignia Primera señal",
+      "rule": "No se otorga por copiar el ejemplo ni completar una misión. Requiere solución individual autónoma, revisión de pares y revisión diferida."
+    },
+    "individualActivity": {
+      "mode": "no-ai-assessment",
+      "task": "Sin IA, autocompletado, solución ni pistas: Lee dos valores, calcula suma y división decimal; protege el caso de divisor cero.",
+      "evidence": [
+        "código escrito",
+        "predicción previa",
+        "corrección razonada",
+        "explicación breve"
+      ],
+      "status": "designed"
+    },
+    "cooperativeActivity": {
+      "roles": {
+        "builder": "Construye el camino feliz y describe datos/salida.",
+        "reviewer": "Comprueba la historia con entradas diferentes y comunica ambigüedades."
+      },
+      "exchange": "Intercambien programador/revisor antes del siguiente reto; el nivel siguiente invierte el orden inicial.",
+      "parallelChallenge": "Cada estudiante resuelve por separado una variante de Operadores y conversiones; sus entradas/pruebas no son idénticas.",
+      "communication": "A acuerda y verbaliza la entrada/salida; B repite el contrato con sus palabras y presenta un caso límite.",
+      "status": "designed"
+    },
+    "practiceModes": [
+      "escritura desde cero",
+      "reconstrucción",
+      "depuración",
+      "predicción antes de ejecutar",
+      "transferencia a un caso nuevo"
+    ],
+    "laterReview": {
+      "intervalDays": [
+        1,
+        3,
+        7,
+        14,
+        30
+      ],
+      "activity": "depuración de un caso distinto",
+      "masteryRule": "Completar varios problemas diferentes sin consultar soluciones, superar revisión diferida y explicar decisiones; una sola misión no domina el concepto.",
+      "status": "designed"
+    },
+    "interviewPrompt": "Explica una decisión de Operadores y conversiones, una alternativa descartada y cómo probarías un caso límite.",
+    "englishPractice": {
+      "terms": "bug, variable, output, access granted",
+      "activity": "Lee un mensaje corto del NPC o log, traduce términos clave y explica el estado en una frase propia.",
+      "independentDifficulty": true,
+      "status": "designed"
+    },
+    "adaptiveDifficulty": {
+      "scope": "individual",
+      "rule": "Mantén la dificultad de código independiente por jugador: cambia tamaño de datos y contexto según errores/hints; no copies el nivel de la pareja.",
+      "status": "designed"
+    }
+  },
+  "D01-N4": {
+    "situation": "Los letreros llegan con formatos distintos: normaliza un mensaje y conserva el original.",
+    "observableProblem": "el generador no entrega energía estable al relé residencial. La señal, respuesta o salida incorrecta se puede observar antes de modificar código.",
+    "shortExplanation": "En Java, Strings e inmutabilidad se usa para modelar el estado que controla un dispositivo. Elige tipos claros y expresa la regla en código, no en una respuesta memorizada.",
+    "commentedExample": {
+      "language": "Java",
+      "code": "// String es inmutable: guarda el resultado transformado\nString alerta = \"rele bajo\";\nString normalizada = alerta.toUpperCase(java.util.Locale.ROOT);\nSystem.out.println(normalizada);",
+      "note": "Ejemplo didáctico; contrasta sintaxis y límites. No se presenta como compilado ni ejecutado."
+    },
+    "manualChallenge": "Lee una línea, imprime longitud y versión normalizada con Locale.ROOT.",
+    "validation": {
+      "status": "designed",
+      "gate": "disabled-until-authorized-isolation-and-SandboxAcceptance",
+      "method": "Java 21 javac, public+hidden cases only after authorized isolation",
+      "cases": [
+        "caso normal",
+        "entrada límite",
+        "entrada inválida o dato ausente",
+        "variante nueva"
+      ],
+      "acceptsEquivalentSolutions": true
+    },
+    "worldEffect": {
+      "status": "designed",
+      "effect": "Solo después de pruebas reales y evidencia individual: los indicadores muestran energía y el relé recupera su luz."
+    },
+    "reward": {
+      "status": "designed",
+      "item": "insignia Primera señal",
+      "rule": "No se otorga por copiar el ejemplo ni completar una misión. Requiere solución individual autónoma, revisión de pares y revisión diferida."
+    },
+    "individualActivity": {
+      "mode": "no-ai-assessment",
+      "task": "Sin IA, autocompletado, solución ni pistas: Lee una línea, imprime longitud y versión normalizada con Locale.ROOT.",
+      "evidence": [
+        "código escrito",
+        "predicción previa",
+        "corrección razonada",
+        "explicación breve"
+      ],
+      "status": "designed"
+    },
+    "cooperativeActivity": {
+      "roles": {
+        "builder": "Corrige el bug y agrega una prueba que lo reproduzca.",
+        "reviewer": "Revisa el diff y explica por qué el cambio cubre el caso límite."
+      },
+      "exchange": "Intercambien programador/revisor antes del siguiente reto; el nivel siguiente invierte el orden inicial.",
+      "parallelChallenge": "Cada estudiante resuelve por separado una variante de Strings e inmutabilidad; sus entradas/pruebas no son idénticas.",
+      "communication": "A acuerda y verbaliza la entrada/salida; B repite el contrato con sus palabras y presenta un caso límite.",
+      "status": "designed"
+    },
+    "practiceModes": [
+      "escritura desde cero",
+      "reconstrucción",
+      "depuración",
+      "predicción antes de ejecutar",
+      "transferencia a un caso nuevo"
+    ],
+    "laterReview": {
+      "intervalDays": [
+        1,
+        3,
+        7,
+        14,
+        30
+      ],
+      "activity": "transferencia a otro requisito",
+      "masteryRule": "Completar varios problemas diferentes sin consultar soluciones, superar revisión diferida y explicar decisiones; una sola misión no domina el concepto.",
+      "status": "designed"
+    },
+    "interviewPrompt": "Explica una decisión de Strings e inmutabilidad, una alternativa descartada y cómo probarías un caso límite.",
+    "englishPractice": {
+      "terms": "bug, variable, output, access granted",
+      "activity": "Lee un mensaje corto del NPC o log, traduce términos clave y explica el estado en una frase propia.",
+      "independentDifficulty": true,
+      "status": "designed"
+    },
+    "adaptiveDifficulty": {
+      "scope": "individual",
+      "rule": "Mantén la dificultad de código independiente por jugador: cambia tamaño de datos y contexto según errores/hints; no copies el nivel de la pareja.",
+      "status": "designed"
+    }
+  },
+  "D01-N5": {
+    "situation": "La operadora reporta nombre y energía, pero la consola pierde espacios y datos.",
+    "observableProblem": "el generador no entrega energía estable al relé residencial. La señal, respuesta o salida incorrecta se puede observar antes de modificar código.",
+    "shortExplanation": "En Java, Entrada/salida con Scanner se usa para modelar el estado que controla un dispositivo. Elige tipos claros y expresa la regla en código, no en una respuesta memorizada.",
+    "commentedExample": {
+      "language": "Java",
+      "code": "// Scanner lee entradas; nextLine conserva espacios en el nombre\nvar scanner = new java.util.Scanner(System.in);\nString agente = scanner.nextLine();\nint energia = scanner.nextInt();\nSystem.out.println(agente + \": \" + energia);",
+      "note": "Ejemplo didáctico; contrasta sintaxis y límites. No se presenta como compilado ni ejecutado."
+    },
+    "manualChallenge": "Lee nombre, dispositivo y energía desde consola; presenta un resumen sin truncar nombres.",
+    "validation": {
+      "status": "designed",
+      "gate": "disabled-until-authorized-isolation-and-SandboxAcceptance",
+      "method": "Java 21 javac, public+hidden cases only after authorized isolation",
+      "cases": [
+        "caso normal",
+        "entrada límite",
+        "entrada inválida o dato ausente",
+        "variante nueva"
+      ],
+      "acceptsEquivalentSolutions": true
+    },
+    "worldEffect": {
+      "status": "designed",
+      "effect": "Solo después de pruebas reales y evidencia individual: los indicadores muestran energía y el relé recupera su luz."
+    },
+    "reward": {
+      "status": "designed",
+      "item": "insignia Primera señal",
+      "rule": "No se otorga por copiar el ejemplo ni completar una misión. Requiere solución individual autónoma, revisión de pares y revisión diferida."
+    },
+    "individualActivity": {
+      "mode": "no-ai-assessment",
+      "task": "Sin IA, autocompletado, solución ni pistas: Lee nombre, dispositivo y energía desde consola; presenta un resumen sin truncar nombres.",
+      "evidence": [
+        "código escrito",
+        "predicción previa",
+        "corrección razonada",
+        "explicación breve"
+      ],
+      "status": "designed"
+    },
+    "cooperativeActivity": {
+      "roles": {
+        "builder": "Programa la integración sin copiar la solución de la pareja.",
+        "reviewer": "Revisa API/SQL/casos; después cambia de rol para un segundo reto."
+      },
+      "exchange": "Intercambien programador/revisor antes del siguiente reto; el nivel siguiente invierte el orden inicial.",
+      "parallelChallenge": "Cada estudiante resuelve por separado una variante de Entrada/salida con Scanner; sus entradas/pruebas no son idénticas.",
+      "communication": "A acuerda y verbaliza la entrada/salida; B repite el contrato con sus palabras y presenta un caso límite.",
+      "status": "designed"
+    },
+    "practiceModes": [
+      "escritura desde cero",
+      "reconstrucción",
+      "depuración",
+      "predicción antes de ejecutar",
+      "transferencia a un caso nuevo"
+    ],
+    "laterReview": {
+      "intervalDays": [
+        1,
+        3,
+        7,
+        14,
+        30
+      ],
+      "activity": "defensa oral simulada",
+      "masteryRule": "Completar varios problemas diferentes sin consultar soluciones, superar revisión diferida y explicar decisiones; una sola misión no domina el concepto.",
+      "status": "designed"
+    },
+    "interviewPrompt": "Explica una decisión de Entrada/salida con Scanner, una alternativa descartada y cómo probarías un caso límite.",
+    "englishPractice": {
+      "terms": "bug, variable, output, access granted",
+      "activity": "Lee un mensaje corto del NPC o log, traduce términos clave y explica el estado en una frase propia.",
+      "independentDifficulty": true,
+      "status": "designed"
+    },
+    "adaptiveDifficulty": {
+      "scope": "individual",
+      "rule": "Mantén la dificultad de código independiente por jugador: cambia tamaño de datos y contexto según errores/hints; no copies el nivel de la pareja.",
+      "status": "designed"
+    }
+  },
+  "D01-N6": {
+    "situation": "El relé solo puede activarse cuando ambos agentes calculan y revisan correctamente la energía restante.",
+    "observableProblem": "el generador no entrega energía estable al relé residencial. La señal, respuesta o salida incorrecta se puede observar antes de modificar código.",
+    "shortExplanation": "En Java, Integración de conceptos Java se usa para modelar el estado que controla un dispositivo. Elige tipos claros y expresa la regla en código, no en una respuesta memorizada.",
+    "commentedExample": {
+      "language": "Java",
+      "code": "// Una regla visible: solo activa con energía estrictamente positiva\nint restante = 10 - 4;\nString estado = restante > 0 ? \"activo\" : \"sin energia\";\nSystem.out.println(estado);",
+      "note": "Ejemplo didáctico; contrasta sintaxis y límites. No se presenta como compilado ni ejecutado."
+    },
+    "manualChallenge": "Cada jugador construye una variante independiente; después comparen la explicación y los casos límite.",
+    "validation": {
+      "status": "designed",
+      "gate": "disabled-until-authorized-isolation-and-SandboxAcceptance",
+      "method": "Java 21 javac, public+hidden cases only after authorized isolation",
+      "cases": [
+        "caso normal",
+        "entrada límite",
+        "entrada inválida o dato ausente",
+        "variante nueva"
+      ],
+      "acceptsEquivalentSolutions": true
+    },
+    "worldEffect": {
+      "status": "designed",
+      "effect": "Solo después de pruebas reales y evidencia individual: los indicadores muestran energía y el relé recupera su luz."
+    },
+    "reward": {
+      "status": "designed",
+      "item": "insignia Primera señal",
+      "rule": "No se otorga por copiar el ejemplo ni completar una misión. Requiere solución individual autónoma, revisión de pares y revisión diferida."
+    },
+    "individualActivity": {
+      "mode": "no-ai-assessment",
+      "task": "Sin IA, autocompletado, solución ni pistas: Cada jugador construye una variante independiente; después comparen la explicación y los casos límite.",
+      "evidence": [
+        "código escrito",
+        "predicción previa",
+        "corrección razonada",
+        "explicación breve"
+      ],
+      "status": "designed"
+    },
+    "cooperativeActivity": {
+      "roles": {
+        "builder": "Resuelve y defiende individualmente una variante sin IA ni pistas.",
+        "reviewer": "No entrega la solución; hace preguntas de entrevista y verifica el razonamiento."
+      },
+      "exchange": "Intercambien programador/revisor antes del siguiente reto; el nivel siguiente invierte el orden inicial.",
+      "parallelChallenge": "Cada estudiante resuelve por separado una variante de Integración de conceptos Java; sus entradas/pruebas no son idénticas.",
+      "communication": "A acuerda y verbaliza la entrada/salida; B repite el contrato con sus palabras y presenta un caso límite.",
+      "status": "designed"
+    },
+    "practiceModes": [
+      "escritura desde cero",
+      "reconstrucción",
+      "depuración",
+      "predicción antes de ejecutar",
+      "transferencia a un caso nuevo"
+    ],
+    "laterReview": {
+      "intervalDays": [
+        1,
+        3,
+        7,
+        14,
+        30
+      ],
+      "activity": "lectura de código y predicción",
+      "masteryRule": "Completar varios problemas diferentes sin consultar soluciones, superar revisión diferida y explicar decisiones; una sola misión no domina el concepto.",
+      "status": "designed"
+    },
+    "interviewPrompt": "Explica una decisión de Integración de conceptos Java, una alternativa descartada y cómo probarías un caso límite.",
+    "englishPractice": {
+      "terms": "bug, variable, output, access granted",
+      "activity": "Lee un mensaje corto del NPC o log, traduce términos clave y explica el estado en una frase propia.",
+      "independentDifficulty": true,
+      "status": "designed"
+    },
+    "adaptiveDifficulty": {
+      "scope": "individual",
+      "rule": "Mantén la dificultad de código independiente por jugador: cambia tamaño de datos y contexto según errores/hints; no copies el nivel de la pareja.",
+      "status": "designed"
+    }
+  }
+}

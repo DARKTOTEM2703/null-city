@@ -1,0 +1,29 @@
+[
+  {
+    "name": "keep-five-nullcity-images",
+    "action": { "type": "Keep" },
+    "mostRecentVersions": {
+      "packageNamePrefixes": ["nullcity"],
+      "keepCount": 5
+    }
+  },
+  {
+    "name": "delete-untagged-after-seven-days",
+    "action": { "type": "Delete" },
+    "condition": {
+      "tagState": "untagged",
+      "olderThan": "7d",
+      "packageNamePrefixes": ["nullcity"]
+    }
+  },
+  {
+    "name": "delete-alpha-tags-after-thirty-days",
+    "action": { "type": "Delete" },
+    "condition": {
+      "tagState": "tagged",
+      "tagPrefixes": ["alpha-"],
+      "olderThan": "30d",
+      "packageNamePrefixes": ["nullcity"]
+    }
+  }
+]
