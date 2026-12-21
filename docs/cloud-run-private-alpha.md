@@ -4,7 +4,7 @@
 
 ## Diseño preparado
 
-El repositorio privado `DARKTOTEM2703/null-city` está publicado en GitHub, rama `main`. El commit inicial excluyó `.env.local`, `.neon`, capturas de pruebas y artefactos generados; `gitleaks` reportó `no leaks found`. El proyecto GCP todavía no tiene habilitadas Cloud Run, Artifact Registry ni Secret Manager; no se crearon recursos.
+El repositorio privado `DARKTOTEM2703/null-city` está publicado en GitHub, rama `main`. El commit inicial excluyó `.env.local`, `.neon`, capturas de pruebas y artefactos generados; `gitleaks` reportó `no leaks found`. Cloud Run, Artifact Registry y Secret Manager están habilitados; el repo `nullcity` está vacío y la service account `nullcity-run` no tiene bindings añadidos. Aún no hay secreto, imagen subida, presupuesto ni servicio Cloud Run.
 
 - Un contenedor `nullcity` multi-stage: Node 24 + pnpm 11.29.1 compila React/Phaser/TypeScript; Go 1.27 compila el servidor con los archivos Vite embebidos en el binario. El runtime es Distroless Debian 12 `nonroot`. Las cuatro imágenes base están fijadas por digest y `pnpm-lock.yaml`/`go.sum` se respetan.
 - `evaluator-java/`, JDK, `javac` y herramientas de Bubblewrap quedan fuera del build context y de la imagen. El evaluador se mantiene cerrado y separado.
@@ -78,7 +78,7 @@ gcloud artifacts repositories set-cleanup-policies nullcity \
   --policy=docs/artifact-registry-cleanup.json --no-dry-run
 ```
 
-## Preparación de Google Cloud (comandos futuros; no ejecutados)
+## Preparación de Google Cloud (recursos base preparados; servicio no desplegado)
 
 El usuario creó `PROYECTO_GCP`; `gcloud projects describe` confirmó el ID. La configuración `null-city` debe usar el proyecto `PROYECTO_GCP` y región `us-central1`. La propiedad de cuenta guardada no es estable en este entorno; fijar `CLOUDSDK_CORE_ACCOUNT=correo@example.com` en la terminal de despliegue y comprobar la cuenta antes de mutar. La lectura final de solo consulta indicó `billingEnabled=True`; no se vinculó Billing durante esta fase y no se crearon presupuesto, alertas ni servicios. Una consulta de estado anterior bajo la configuración equivocada de la empresa fue rechazada y no produjo cambios.
 
@@ -100,8 +100,8 @@ gcloud config list --configuration=null-city
 
 # [MUTACIÓN GCP] Habilitar APIs y crear Artifact Registry + identidad de runtime.
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com --project="$PROJECT_ID"
-gcloud artifacts repositories create "$REPOSITORY" --repository-format=docker --location="$REGION" --description='NULL//CITY private alpha images' --project="$PROJECT_ID"
-gcloud iam service-accounts create nullcity-run --display-name='NULL//CITY Cloud Run runtime' --project="$PROJECT_ID"
+gcloud artifacts repositories describe "$REPOSITORY" --project="$PROJECT_ID" --location="$REGION" >/dev/null 2>&1 || gcloud artifacts repositories create "$REPOSITORY" --repository-format=docker --location="$REGION" --description='NULL//CITY private alpha images' --project="$PROJECT_ID"
+gcloud iam service-accounts describe "$RUN_IDENTITY" --project="$PROJECT_ID" >/dev/null 2>&1 || gcloud iam service-accounts create nullcity-run --display-name='NULL//CITY Cloud Run runtime' --project="$PROJECT_ID"
 
 # Crear secretos en Secret Manager. Introducir valores por prompt oculto; no poner valores en argumentos, Git o logs.
 # DATABASE_URL debe corresponder al endpoint de Neon branch nullcity-alpha, no production.
