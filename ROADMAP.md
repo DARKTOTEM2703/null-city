@@ -1,25 +1,33 @@
 # Hoja de ruta
 
-## Alfa privada en GCP — preparada localmente, no desplegada
+## Alfa privada en GCP — desplegada y verificada parcialmente
 
 - [x] Código publicado en GitHub como repositorio privado `DARKTOTEM2703/null-city`, rama `main`; `gitleaks` no detectó secretos entre los archivos versionados.
 - [x] Docker multi-stage con pnpm, Go, estáticos embebidos y runtime distroless no root; `PORT` se respeta y el evaluador Java está fuera de la imagen.
 - [x] Same-origin en producción para REST/WebSocket; sin URL localhost en el bundle compilado.
 - [x] Build de imagen local y Playwright 3/3 contra esa imagen: dos sesiones con movimiento/continuidad, caída/reconexión WebSocket, rechazo de tercero y laboratorio PGlite. PostgreSQL fue local desechable. `go test -race ./...`, `pnpm build`, `pnpm content:check` y fixtures Java confiables/concurrentes pasaron.
 - [x] `docker stats` con límites `--cpus=1 --memory=512m`: E2E local prolongado de cinco minutos con dos jugadores, pico muestreado 3.223 MiB (0.63%) y 0.00% CPU; no certifica Cloud Run ni sesiones de horas.
-- [x] Neon region confirmada por lectura de metadatos: proyecto `null-city-game`, `aws-us-east-2`, PostgreSQL 18. Se creó `nullcity-alpha` (`schema-only`, `parent-schema`, 0 bytes de filas/escritura reportados), id `ID_PRIVADO`; no se conectó, migró ni modificó `production`.
+- [x] Neon region confirmada por lectura de metadatos: proyecto `null-city-game`, `aws-us-east-2`, PostgreSQL 18. Se creó la rama independiente `nullcity-alpha` (`ID_PRIVADO`) y se aplicaron ahí las migraciones 001–007 con checksums; 0 usuarios/slots/sesiones. No se modificó `production`.
 - [x] Se preparó política de Artifact Registry: conservar cinco imágenes recientes, borrar alpha tags >30d y untagged >7d, primero en dry-run.
 - [x] Protección de alta de producción mediante dos códigos de un solo uso que reclaman slots A/B, revocación persistida de códigos, recuperación one-time con rotación y revocación de sesiones/sockets, TLS `verify-full`, pool pgx limitado y origen WebSocket.
 - [x] `migrate-cloud`/`revoke-alpha-invite` preparados con opt-in, host/base exactos de branch alpha, URL directa TLS y rechazo del pooler; no se ejecutaron en Neon.
 - [x] E2E local de producción (`APP_ENV=production`, PostgreSQL desechable con TLS `verify-full`): dos contextos Playwright, movimiento/acción, reinicio y reconexión, soak de cinco minutos, recuperación/rotación, PGlite, bloqueo explícito de JS por CSP y rechazo de invitación reutilizada/tercera alta; 1/1.
 - [x] Integración Go en PostgreSQL local disposable TLS `verify-full` y `-race` pasó con migraciones 001–007. Comprobó checksum alterado y versión huérfana, recuperación one-time, revocación, límite de mensajes/frame, falsificación de progreso/inventario y moneda.
 - [x] `pnpm build` y `pnpm content:check` pasaron en la revisión final.
+- [x] Neon `nullcity-alpha` se migró explícitamente con 001–007/checksums y rol runtime `nullcity_app` de privilegios limitados. Consulta de solo lectura: 0 usuarios, 0 slots de alta usados, 0 sesiones; Neon `production` no se tocó.
+- [x] Imagen `alpha-648b78f36cfb`, digest `sha256:6cc7b3b48cb7829dbf23bb5ce1d1481e4e567ac855211837115af6cee012be28`, desplegada como revisión `null-city-00001-s87`: 1 vCPU, 512 MiB, min 0, max 1, concurrency 20, timeout 3600 en `us-central1`. URL: https://null-city-fgb3wcbcda-uc.a.run.app.
+- [x] El runtime `nullcity-run` recibe DB e invitaciones por Secret Manager. El endpoint es público, pero el alta requiere dos códigos bearer de un uso; códigos falsos rechazados. Los dos slots reales siguen reservados.
+- [x] Budget de alertas: MXN 10 mensuales, 50/80/100%, filtrado a este proyecto. Es alerta, no límite de gasto.
+- [x] `GET /`, `/health` y `/health/db` en Cloud Run devolvieron 200. Playwright `e2e/cloud-alpha-shell.spec.ts` pasó 1/1 con dos contextos independientes: UI/DB disponible y ambas invitaciones falsas rechazadas, sin gastar códigos reales.
 - [x] Se documentó el matiz de privacidad: el diseño bloquea el alta sin secreto y protege salas/API, pero el URL del servicio propuesto sería público; endpoint IAM-privado sigue sin decidir.
 - [x] Memoria/CPU en E2E breve `APP_ENV=production`: pico muestreado 14.54 MiB (2.84% de 512 MiB), 2.21% CPU, 5 PIDs; evidencia anterior pico 37.95 MiB/5.30%. No valida soak ni fuga.
-- [ ] El proyecto/región GCP se verificaron; la cuenta guardada es inestable, por lo que los comandos deben fijar `CLOUDSDK_CORE_ACCOUNT=correo@example.com`. Billing ya estaba habilitado en una lectura; no se modificó. Run/Artifact Registry/Secret Manager APIs están habilitadas, el repo `nullcity` vacío y `nullcity-run` creada; no hay imagen/secretos/presupuesto ni Cloud Run service. Neon alpha DSN se obtuvo en memoria, no se abrió SQL ni se migró; se requiere autorización. `production` no se tocó.
-- [ ] Antes de exponer: completar la migración de `nullcity-alpha` y rol runtime mínimo (aprobación pendiente), crear secretos, presupuesto/alertas, validar proxy real y medir RTT. Decidir si bastan códigos bearer sin identidad nominal. No se desplegó ni probó Cloud Run. Java arbitrario sigue deshabilitado.
+- [ ] Verificar altas y partida con las dos personas autorizadas; los códigos reales no se consumieron en las pruebas remotas. No crear cuentas de prueba en Neon.
+- [ ] Realizar soak Cloud Run con ambos jugadores, medir CPU/RAM/RTT y comprobar reconexión durante reinicio/revisión. `docker stats` solo certifica la prueba local de cinco minutos.
+- [ ] Confirmar que ambas personas guardan sus códigos de recuperación. Los códigos bearer no verifican identidad nominal.
+- [ ] Revisar si el presupuesto de alertas MXN 10 es suficiente; no es un cap y `max=1` no detiene el gasto.
+- [ ] Mantener Java arbitrario deshabilitado; este despliegue no marca niveles educativos como completados.
 
-Detalles y estimación condicional: [docs/cloud-run-private-alpha.md](docs/cloud-run-private-alpha.md). La prueba local HTTP no constituye verificación de TLS administrado ni de Cloud Run.
+Detalles, comandos de operación, costos y limpieza: [docs/cloud-run-private-alpha.md](docs/cloud-run-private-alpha.md). La prueba cloud verificó dos navegadores sin alta; el multiplayer completo de dos cuentas sigue con evidencia local.
 
 ## Alcance definitivo
 

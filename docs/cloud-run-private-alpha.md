@@ -1,10 +1,14 @@
-# Propuesta de alfa privada en Cloud Run
+# Alfa privada de NULL//CITY en Cloud Run
 
-**Preparación GCP; Cloud Run aún no desplegado.** Proyecto `PROYECTO_GCP`, región `us-central1`. La propiedad account persistida vuelve a la empresa entre terminales; todos los comandos remotos se deben fijar con `CLOUDSDK_CORE_ACCOUNT=correo@example.com` (lectura local confirmó la identidad personal disponible). Billing ya estaba habilitado y no se modificó. Cloud Run, Artifact Registry y Secret Manager APIs están habilitadas; repo `nullcity` está vacío y se creó `nullcity-run` sin permisos adicionales. No hay presupuesto/alertas, secretos, imagen subida ni servicio. Una consulta de estado con la cuenta equivocada fue rechazada sin cambios y no se hicieron mutaciones remotas con esa identidad. El proyecto fue creado por el usuario antes de esta fase. La branch Neon `nullcity-alpha` ya existía; solo se usó esa branch para recuperar su DSN en memoria y validar host/base/modo TLS, sin imprimir ni guardar el secreto, abrir conexión SQL ni migrar. Neon `production` no se modificó.
+**Estado comprobado: desplegada.** Servicio `null-city`, revisión `null-city-00001-s87`, URL [https://null-city-fgb3wcbcda-uc.a.run.app](https://null-city-fgb3wcbcda-uc.a.run.app), proyecto `PROYECTO_GCP`, región `us-central1`. Las mutaciones GCP se hicieron fijando `CLOUDSDK_CORE_ACCOUNT=correo@example.com`; no se usó una identidad de la empresa. Billing ya estaba enlazado y no se alteró. Se creó un presupuesto mensual de alertas de **MXN 10**, umbrales 50/80/100%; no limita el gasto. `nullcity-alpha` se migró explícitamente (001–007 con checksum), se creó/verificó el rol `nullcity_app` y se guardó su DSN TLS en Secret Manager. Neon `production` no se modificó. La consulta de predeploy encontró 0 cuentas/slots reclamados/sesiones; los dos códigos de alta siguen reservados para los participantes.
+
+La URL es públicamente alcanzable. El registro exige dos códigos bearer distintos y de un solo uso; solo quedan dos slots. Las salas requieren sesión autenticada e invitación. No se configuró acceso IAM nominal o restricción de red, así que “privada” significa registro restringido y acceso a partidas, no URL oculta. Distribuir cada código a una persona por canal privado; el código de recuperación se muestra una vez al crear cuenta y debe guardarse fuera del navegador.
+
+Cloud Run sirve Phaser, REST y WebSocket bajo un origen HTTPS. Configuración: 1 vCPU, 512 MiB, min 0/max 1, 20 concurrencias y timeout 3600 s. Runtime: `nullcity-run@PROYECTO_GCP.iam.gserviceaccount.com`. Secretos enlazados por nombre: `nullcity-database-url`, `nullcity-alpha-invite-a`, `nullcity-alpha-invite-b` (los valores no se escriben aquí). Imagen `alpha-648b78f36cfb`, digest `sha256:6cc7b3b48cb7829dbf23bb5ce1d1481e4e567ac855211837115af6cee012be28`. No incluye JDK/evaluador Java; Java arbitrario permanece deshabilitado.
 
 ## Diseño preparado
 
-El repositorio privado `DARKTOTEM2703/null-city` está publicado en GitHub, rama `main`. El commit inicial excluyó `.env.local`, `.neon`, capturas de pruebas y artefactos generados; `gitleaks` reportó `no leaks found`. Cloud Run, Artifact Registry y Secret Manager están habilitados; el repo `nullcity` está vacío y la service account `nullcity-run` no tiene bindings añadidos. Aún no hay secreto, imagen subida, presupuesto ni servicio Cloud Run.
+El repositorio privado `DARKTOTEM2703/null-city` está publicado en GitHub, rama `main`. `.env.local`, `.neon`, capturas y artefactos no están versionados; `gitleaks` reportó `no leaks found`. Cloud Run, Artifact Registry y Secret Manager están habilitados. Artifact Registry contiene la imagen indicada arriba y la service account `nullcity-run` solo tiene acceso a los secretos necesarios.
 
 - Un contenedor `nullcity` multi-stage: Node 24 + pnpm 11.29.1 compila React/Phaser/TypeScript; Go 1.27 compila el servidor con los archivos Vite embebidos en el binario. El runtime es Distroless Debian 12 `nonroot`. Las cuatro imágenes base están fijadas por digest y `pnpm-lock.yaml`/`go.sum` se respetan.
 - `evaluator-java/`, JDK, `javac` y herramientas de Bubblewrap quedan fuera del build context y de la imagen. El evaluador se mantiene cerrado y separado.
@@ -20,9 +24,9 @@ El repositorio privado `DARKTOTEM2703/null-city` está publicado en GitHub, rama
 
 ## Región, WebSockets y latencia
 
-`us-central1` (Iowa) es una región Cloud Run disponible y entra en Tier 1 de precio. La lectura de metadatos Neon confirmó que `ID_PRIVADO` / `null-city-game` está en `aws-us-east-2`, PostgreSQL 18. La rama independiente `nullcity-alpha` (`ID_PRIVADO`) está `ready`, con `init_source=parent-schema`, 0 bytes escritos y 0 segundos de compute al consultarla; no heredó filas de production. El CLI recuperó su DSN directo sin imprimirlo: host `ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech`, base `neondb`, `sslmode=verify-full`. No se abrió conexión SQL ni se ejecutaron migraciones. La rama se creó anteriormente con 0.25 CU y `--no-secrets`; su compute usa el suspend timeout global.
+`us-central1` (Iowa) es una región Cloud Run disponible y entra en Tier 1 de precio. Neon `ID_PRIVADO` / `null-city-game` está en `aws-us-east-2`, PostgreSQL 18. La branch independiente `nullcity-alpha` (`ID_PRIVADO`) se confirmó lista y sin datos iniciales de production; después del despliegue tiene siete migraciones, 0 usuarios y 0 sesiones. El DSN directo se usó en memoria con `sslmode=verify-full`; nunca se imprimió. Neon `production` no se modificó.
 
-Cloud Run Iowa y Neon Ohio están en regiones distintas, por lo que falta medir RTT desde ambos jugadores. La región `aws-us-east-2` sí se confirmó por metadatos de solo lectura; no se ha medido latencia de aplicación ni probado el proxy Cloud Run. El timeout de 3600 s permite WebSockets largos, pero el cliente debe reconectar al reiniciar o expirar la solicitud. [Regiones/precios Cloud Run](https://cloud.google.com/run/pricing), [WebSockets Cloud Run](https://docs.cloud.google.com/run/docs/triggering/websockets), [timeout](https://docs.cloud.google.com/run/docs/configuring/request-timeout).
+Cloud Run Iowa y Neon Ohio están en regiones distintas. La app ya responde en Cloud Run y `/health/db` prueba la conexión, pero falta medir RTT desde ambos jugadores y realizar un soak Cloud Run de horas. El cliente reconecta al reiniciar o expirar la solicitud. [Regiones/precios Cloud Run](https://cloud.google.com/run/pricing), [WebSockets Cloud Run](https://docs.cloud.google.com/run/docs/triggering/websockets), [timeout](https://docs.cloud.google.com/run/docs/configuring/request-timeout).
 
 ## Costo mensual orientativo (USD)
 
@@ -49,13 +53,13 @@ Costos adicionales y supuestos:
 
 ## Presupuesto y reducción de gasto
 
-Después de una autorización, crear presupuesto de `$10` mensuales para el proyecto con umbrales 50/80/100. La ayuda local de `gcloud billing budgets create` confirma que, sin canales de Monitoring explícitos, las notificaciones por defecto van a usuarios con roles Billing Account Administrator/User. No se configuraron canales, alertas ni presupuesto. El comando requiere el ID real de billing account; no se consultó ni se inventó:
+Se creó un presupuesto mensual de **MXN 10** (la moneda de la cuenta) en Billing account `0121A8-3781AD-FE2E22`, filtrado al proyecto `PROYECTO_GCP`, con umbrales 50/80/100. ID: `45733a9f-3ad7-4228-b6fc-c3e987177fa8`. Sin canales explícitos, Billing notifica a los usuarios con roles Billing Account Administrator/User. Las alertas no limitan consumo y pueden retrasarse; MXN 10 es un umbral de alerta bajo, no se debe interpretar como límite mensual.
 
 ```sh
 gcloud billing budgets create \
   --billing-account=BILLING_ACCOUNT_ID \
   --display-name='NULLCITY Cloud Run private alpha' \
-  --budget-amount=10USD \
+  --budget-amount=10 \
   --filter-projects=projects/PROYECTO_GCP \
   --threshold-rule=percent=0.50 \
   --threshold-rule=percent=0.80 \
@@ -78,7 +82,7 @@ gcloud artifacts repositories set-cleanup-policies nullcity \
   --policy=docs/artifact-registry-cleanup.json --no-dry-run
 ```
 
-## Preparación de Google Cloud (recursos base preparados; servicio no desplegado)
+## Google Cloud desplegado
 
 El usuario creó `PROYECTO_GCP`; `gcloud projects describe` confirmó el ID. La configuración `null-city` debe usar el proyecto `PROYECTO_GCP` y región `us-central1`. La propiedad de cuenta guardada no es estable en este entorno; fijar `CLOUDSDK_CORE_ACCOUNT=correo@example.com` en la terminal de despliegue y comprobar la cuenta antes de mutar. La lectura final de solo consulta indicó `billingEnabled=True`; no se vinculó Billing durante esta fase y no se crearon presupuesto, alertas ni servicios. Una consulta de estado anterior bajo la configuración equivocada de la empresa fue rechazada y no produjo cambios.
 
@@ -98,12 +102,13 @@ gcloud config set project PROYECTO_GCP --configuration=null-city
 gcloud config set run/region us-central1 --configuration=null-city
 gcloud config list --configuration=null-city
 
-# [MUTACIÓN GCP] Habilitar APIs y crear Artifact Registry + identidad de runtime.
+# [MUTACIÓN GCP ya realizada] APIs, Artifact Registry e identidad de runtime.
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com --project="$PROJECT_ID"
 gcloud artifacts repositories describe "$REPOSITORY" --project="$PROJECT_ID" --location="$REGION" >/dev/null 2>&1 || gcloud artifacts repositories create "$REPOSITORY" --repository-format=docker --location="$REGION" --description='NULL//CITY private alpha images' --project="$PROJECT_ID"
 gcloud iam service-accounts describe "$RUN_IDENTITY" --project="$PROJECT_ID" >/dev/null 2>&1 || gcloud iam service-accounts create nullcity-run --display-name='NULL//CITY Cloud Run runtime' --project="$PROJECT_ID"
 
-# Crear secretos en Secret Manager. Introducir valores por prompt oculto; no poner valores en argumentos, Git o logs.
+# Los secretos ya existen y el runtime tiene acceso mediante bindings por recurso.
+# Para una rotación futura, introducir valores por prompt oculto; no ponerlos en argumentos, Git o logs.
 # DATABASE_URL debe corresponder al endpoint de Neon branch nullcity-alpha, no production.
 read -r -s -p 'DATABASE_URL de nullcity-alpha (debe usar sslmode=verify-full): ' DB_SECRET; printf '\n'
 printf '%s' "$DB_SECRET" | gcloud secrets create nullcity-database-url --data-file=- --replication-policy=automatic --project="$PROJECT_ID"
@@ -123,8 +128,7 @@ docker build --platform=linux/amd64 -t "$IMAGE" .
 gcloud auth configure-docker "$REGION-docker.pkg.dev"
 docker push "$IMAGE"
 
-# [CREA SERVICIO PÚBLICO] el alta app exige código secreto; API/salas requieren sesión e invitación.
-# Capturar la revisión previa antes del primer despliegue para poder revertir una actualización.
+# [DESPLIEGUE YA REALIZADO] el alta exige código secreto; API/salas requieren sesión e invitación.
 PREVIOUS_REVISION="$(gcloud run services describe "$SERVICE" --project="$PROJECT_ID" --region="$REGION" --format='value(status.traffic[0].revisionName)' 2>/dev/null || true)"
 gcloud run deploy "$SERVICE" \
   --project="$PROJECT_ID" --region="$REGION" --image="$IMAGE" \
@@ -133,21 +137,21 @@ gcloud run deploy "$SERVICE" \
   --port=8080 --cpu=1 --memory=512Mi --min=0 --max=1 --concurrency=20 \
   --cpu-throttling \
   --timeout=3600 \
-  --set-env-vars=APP_ENV=production,PORT=8080 \
+  --set-env-vars=APP_ENV=production \
   --set-secrets=DATABASE_URL=nullcity-database-url:latest,NULLCITY_ALPHA_INVITE_A=nullcity-alpha-invite-a:latest,NULLCITY_ALPHA_INVITE_B=nullcity-alpha-invite-b:latest
 ```
 
-Después de una actualización, revertir tráfico a la revisión capturada con `gcloud run services update-traffic "$SERVICE" --project="$PROJECT_ID" --region="$REGION" --to-revisions="${PREVIOUS_REVISION}=100"`. Si es el primer despliegue no habrá revisión anterior; la reversión es borrar el servicio (detiene la alfa y desconecta sesiones). Ninguno de estos comandos se ejecutó.
+El primer intento incluyó `PORT` en `--set-env-vars`; Cloud Run rechazó el nombre reservado antes de crear revisión. El comando final lo quitó y Cloud Run inyectó `PORT=8080`. Se creó la revisión `null-city-00001-s87` y recibió 100% de tráfico. Para una actualización, capturar la revisión previa y revertir tráfico con `gcloud run services update-traffic "$SERVICE" --project="$PROJECT_ID" --region="$REGION" --to-revisions="${PREVIOUS_REVISION}=100"`. La revisión anterior no existe en esta primera publicación.
 
 No pasar `--use-http2`, no fijar min instances, no crear Load Balancer/VPC connector/Redis/Cloud SQL. `--allow-unauthenticated` publica archivos estáticos y `/health`; la creación de sesión requiere secreto de alta y las demás API/WebSockets requieren token de sesión. El enlace público no sustituye una revisión de seguridad.
 
-La conexión de `nullcity-alpha` se obtuvo con `neon connection-string nullcity-alpha --project-id ID_PRIVADO --ssl verify-full` y se capturó solo en memoria; la salida visible se limitó a host/base/TLS. El DSN no se escribió en `.env`, Git, logs ni frontend. Falta crear/verificar el rol de aplicación de mínimo privilegio, aplicar migraciones con autorización y guardar el DSN TLS en Secret Manager. El runtime debe recibir `DATABASE_URL` solo desde Secret Manager y con identidad de ejecución de mínimos permisos; nunca pasarla como argumento o `--set-env-vars`.
+La conexión de `nullcity-alpha` se obtuvo con `neon connection-string nullcity-alpha --project-id ID_PRIVADO --ssl verify-full` y se capturó solo en memoria. El DSN no se escribió en `.env`, Git, logs ni frontend. El rol runtime `nullcity_app` es login no superuser, sin crear DB/roles, sin replicación ni bypass RLS; tiene permisos limitados a tablas que usa el backend, no a `schema_migrations`. Su DSN está en `nullcity-database-url`; Cloud Run recibe `DATABASE_URL` solo desde Secret Manager.
 
 ## Migraciones Neon: paso manual, versionado y explícito
 
-El arranque no migra. `go run . migrate` sigue aceptando solo PostgreSQL loopback con DB `test`. `go run . migrate-cloud` requiere `ALLOW_CLOUD_MIGRATIONS=YES`, DSN directo (rechaza `-pooler`) con `sslmode=verify-full`, host exacto de `nullcity-alpha` y DB `neondb`. El historial registra SHA-256 por archivo, rechaza checksum distinto y rechaza versiones registradas sin archivo correspondiente. Para filas antiguas con checksum `NULL`, la primera migración explícita agrega el checksum actual como baseline; eso no prueba el contenido histórico previo. La suite local comprobó migración 001–007, mismatch y versión huérfana. Neon remoto no se migró.
+El arranque no migra. `go run . migrate` sigue aceptando solo PostgreSQL loopback con DB `test`. `go run . migrate-cloud` requiere `ALLOW_CLOUD_MIGRATIONS=YES`, DSN directo (rechaza `-pooler`) con `sslmode=verify-full`, host exacto de `nullcity-alpha` y DB `neondb`. El historial registra SHA-256 por archivo, rechaza checksum distinto y rechaza versiones registradas sin archivo correspondiente. Para filas antiguas con checksum `NULL`, la primera migración explícita agrega el checksum actual como baseline; eso no prueba el contenido histórico previo. La suite local comprobó migración 001–007, mismatch y versión huérfana. En Neon `nullcity-alpha` se verificaron las siete migraciones/checksums después de su aplicación explícita.
 
-Antes de usarlo en `nullcity-alpha`: autorización explícita del dueño para la migración, revisar migración/diff SQL, confirmar que el endpoint y database sean de esa branch, probar la misma migración contra PostgreSQL disposable y pasar `go test -race`. Luego, desde `server-go`, hacer la operación manual en una terminal privada; el comando no se guarda en history y no imprime URL:
+La migración fue autorizada, revisada y ejecutada en `nullcity-alpha` tras probar localmente. Se confirmó por TLS `verify-full` que el destino era la base `neondb` en el endpoint exacto de esa branch. La consulta posterior de solo lectura encontró 7 migraciones con 7 checksums, 0 usuarios, 0 slots reclamados y 0 sesiones activas. Neon `production` no se tocó.
 
 ```sh
 read -r -s -p 'Neon migration URL exacta: ' MIGRATION_DATABASE_URL; printf '\n'
@@ -159,7 +163,7 @@ go run . migrate-cloud
 unset MIGRATION_DATABASE_URL
 ```
 
-El host/base son identificadores no secretos y deben contrastarse con `nullcity-alpha`; la conexión va a una variable temporal. El comando codifica el host de alfa y rechaza producción, host distinto y pooler. No ejecutarlo antes de autorización explícita de migración. Después, verificar checksums y `/health/db` de la rama antes del despliegue. Nunca migrar desde el `ENTRYPOINT` normal.
+El host/base son identificadores no secretos. El comando codifica el host de alfa y rechaza production, host distinto y pooler. Nunca migrar desde el `ENTRYPOINT` normal.
 
 ### Revocar un código alfa
 
@@ -209,13 +213,33 @@ La auditoría local de rutas comprobó que los IDs salen de sesiones bearer (has
 
 El cierre local implementa recuperación con código aleatorio de un solo uso almacenado como hash y rotación, cierre de sesiones y sockets anteriores, revocación de códigos en tabla, 4 KiB por frame WS y 60 mensajes/s por socket. HTTP usa 120 requests/minuto por sesión válida, 120 anónimos/minuto y techo global 600/minuto; poda buckets expirados y limita a 4096 entradas. Ignora `X-Forwarded-For` manipulable. CSP bloquea JS inline/eval general, permite WebAssembly para PGlite y pasó la consulta SQL en navegador. La ejecución manual de JavaScript/TypeScript está explícitamente bloqueada en producción por CSP; la UI explica que no se ejecutó y no registra el intento como correcto. SHA-256 se verifica por migración y se detectan versiones DB sin archivo. No hay identidad nominal detrás de códigos bearer. No se ejecutó aceptación hostil Java ni se desplegó.
 
+## Verificación remota actual
+
+```sh
+curl --fail --silent --show-error https://null-city-fgb3wcbcda-uc.a.run.app/health/db
+PLAYWRIGHT_BASE_URL=https://null-city-fgb3wcbcda-uc.a.run.app \
+  pnpm exec playwright test e2e/cloud-alpha-shell.spec.ts
+```
+
+El 20-dic-2026 `GET /`, `/health` y `/health/db` devolvieron HTTP 200; `/health/db` respondió `{"database":"connected"}`. `cloud-alpha-shell.spec.ts` pasó 1/1 con dos contextos Chromium separados: ambos cargaron la interfaz del juego y la API; cada contexto intentó registro con una cadena falsa y fue rechazado por la puerta de invitación. No se consumieron los códigos reales. Esto comprueba el frontend servido, DB y restricción de alta desde Cloud Run. **No afirma que dos cuentas remotas se hayan unido a una partida**, ni mide CPU/RAM de un soak: la E2E completa con dos usuarios y `docker stats` de cinco minutos siguen siendo pruebas locales. No se canjearán los dos slots de registro durante la prueba remota porque están reservados para las dos personas de la alfa.
+
+Para obtener cada código en un terminal personal y compartirlo en privado con su participante, sin pegarlo en el chat ni registrarlo en shell history:
+
+```sh
+export CLOUDSDK_CORE_ACCOUNT=correo@example.com
+gcloud secrets versions access latest --project=PROYECTO_GCP --secret=nullcity-alpha-invite-a
+gcloud secrets versions access latest --project=PROYECTO_GCP --secret=nullcity-alpha-invite-b
+```
+
+Cada participante debe guardar su código de recuperación fuera del navegador. Si cualquiera de las invitaciones se filtra, detener el servicio y usar el comando `revoke-alpha-invite` descrito arriba antes de reanudar la alfa.
+
 ## Eliminación futura
 
 Tras una autorización, retirar el servicio, imagen y repositorio cuando ya no hagan falta; secretos solo tras confirmar que ninguna revisión/servicio los usa. Borrar Cloud Run detiene los requests, pero Artifact Registry, Secret Manager y Neon permanecen facturables o activos por separado.
 
 ```sh
 gcloud run services delete null-city --region=us-central1 --project=PROYECTO_GCP
-gcloud artifacts docker images delete 'us-central1-docker.pkg.dev/PROYECTO_GCP/nullcity/nullcity:alpha-2026-12-20' --delete-tags --quiet
+gcloud artifacts docker images delete 'us-central1-docker.pkg.dev/PROYECTO_GCP/nullcity/nullcity:alpha-648b78f36cfb' --delete-tags --quiet
 gcloud artifacts repositories delete nullcity --location=us-central1 --project=PROYECTO_GCP
 gcloud secrets delete nullcity-database-url --project=PROYECTO_GCP
 gcloud secrets delete nullcity-alpha-invite-a --project=PROYECTO_GCP
@@ -232,10 +256,10 @@ gcloud run services delete null-city --region=us-central1 --project=PROYECTO_GCP
 
 ## Pendientes que impiden recomendar el despliegue inmediato
 
-- El acceso al proyecto se comprobó con la identidad personal. Aunque el proyecto indicó `billingEnabled=True` en lectura de solo consulta, siguen pendientes autorización para presupuesto/alertas, Secret Manager/servicio, migrar Neon alpha y desplegar. No se realizaron mutaciones GCP con una identidad de la empresa; la consulta de estado fallida indicada arriba fue de solo lectura.
+- El acceso y despliegue se hicieron con la identidad personal fijada por variable de entorno; no se realizaron mutaciones con una identidad de la empresa. La configuración guardada de gcloud puede revertir a la empresa, así que mantener `CLOUDSDK_CORE_ACCOUNT=correo@example.com` en cada comando GCP.
 - Latencia real desde ambos jugadores y uso real del proyecto Neon no medidos.
 - Los códigos de alta y recuperación son credenciales bearer, no identidad nominal. CSP/XSS y límites locales están implementados; falta validar el proxy real de Cloud Run y la experiencia organizativa de resguardo de recuperación.
-- `migrate-cloud`/`revoke-alpha-invite` están preparados para la conexión directa de `nullcity-alpha` (`neondb`) con TLS `verify-full`, host fijado y opt-in; no se ejecutaron. Migraciones 001–007 y chequeos checksum se probaron en PostgreSQL local TLS.
+- `migrate-cloud`/`revoke-alpha-invite` usan la conexión directa de `nullcity-alpha` (`neondb`) con TLS `verify-full`, host fijado y opt-in. `migrate-cloud` se ejecutó explícitamente; migraciones 001–007 y checksums se verificaron en esa branch y en PostgreSQL local TLS.
 - La prueba local prolongada de cinco minutos con dos sesiones pasó; el uso muestreado fue bajo. No se puede afirmar una prueba Cloud Run de horas sin desplegar; 512 MiB todavía no queda certificado para soak Cloud Run.
-- Cloud Run max 1 implica interrupción posible durante reinicio/revisión; WebSockets reconectan, pero la sincronización transitoria se reconstruye tras el join.
+- Cloud Run max 1 implica interrupción posible durante reinicio/revisión; WebSockets reconectan, pero la sincronización transitoria se reconstruye tras el join. El primer despliegue está activo; no borrar el servicio como si aún no existiera.
 - Las competencias/repasos educativos siguen locales y Java no está conectado/habilitado. La web y actividades sí funcionan sin evaluador ni servicios de IA.
