@@ -4,6 +4,8 @@ NULL//CITY es una academia cooperativa de formación Full Stack con Java/Spring 
 
 ## Estado comprobado
 
+El código actual está en el repositorio privado [DARKTOTEM2703/null-city](https://github.com/DARKTOTEM2703/null-city), rama `main`. `.env.local`, `.neon`, dependencias, artefactos de build y capturas locales quedaron fuera del commit; `gitleaks` no halló secretos en los archivos versionados.
+
 - Las salas privadas, autenticación, multijugador Phaser/WebSocket y persistencia PostgreSQL local están comprobados. El movimiento se sincroniza en memoria; cada estudiante conserva su progreso.
 - Los 120 niveles y 12 opcionales de React ahora tienen un contrato declarativo de misión: situación y fallo observable, explicación, código comentado, reto manual, puerta de validación, efecto/recompensa condicionados, actividad individual, revisión 1/3/7/14/30, roles cooperativos, inglés y dificultad individual. Todos siguen `designed`; esto especifica el trabajo pendiente, no afirma 132 misiones jugables.
 - Boot Sequence presenta seis misiones, cinco actividades manuales por nivel, vocabulario A1/A2, borradores individuales y nuevas viñetas cyberpunk con lluvia, el relé y diálogo de pareja/Nova. La escena narrativa no representa una aprobación ni activa recompensas.

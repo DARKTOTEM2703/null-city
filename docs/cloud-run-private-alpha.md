@@ -4,6 +4,8 @@
 
 ## Diseño preparado
 
+El repositorio privado `DARKTOTEM2703/null-city` está publicado en GitHub, rama `main`. El commit inicial excluyó `.env.local`, `.neon`, capturas de pruebas y artefactos generados; `gitleaks` reportó `no leaks found`. El proyecto GCP todavía no tiene habilitadas Cloud Run, Artifact Registry ni Secret Manager; no se crearon recursos.
+
 - Un contenedor `nullcity` multi-stage: Node 24 + pnpm 11.29.1 compila React/Phaser/TypeScript; Go 1.27 compila el servidor con los archivos Vite embebidos en el binario. El runtime es Distroless Debian 12 `nonroot`. Las cuatro imágenes base están fijadas por digest y `pnpm-lock.yaml`/`go.sum` se respetan.
 - `evaluator-java/`, JDK, `javac` y herramientas de Bubblewrap quedan fuera del build context y de la imagen. El evaluador se mantiene cerrado y separado.
 - Producción usa API relativa (`/api/...`) y WebSocket `wss://<mismo-host>/ws`. Desarrollo usa el puerto del servidor separado. El servidor atiende `PORT` o `ADDR`; en Cloud Run `PORT=8080` escucha en `:8080` (todas las interfaces del contenedor).
@@ -85,7 +87,7 @@ export PROJECT_ID='PROYECTO_GCP'
 export REGION='us-central1'
 export REPOSITORY='nullcity'
 export SERVICE='null-city'
-export IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/nullcity:alpha-2026-12-20"
+export IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/nullcity:$(git rev-parse --short=12 HEAD)"
 export RUN_IDENTITY="nullcity-run@$PROJECT_ID.iam.gserviceaccount.com"
 
 # [CONFIGURACIÓN LOCAL] Cuenta explícita: no confiar en la propiedad mutable de gcloud.

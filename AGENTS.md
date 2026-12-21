@@ -1,5 +1,9 @@
 # NULL//CITY — guía de producto y desarrollo
 
+## Repositorio fuente
+
+Código versionado en el repositorio privado `DARKTOTEM2703/null-city`, rama `main`. `.env.local`, `.neon`, `node_modules`, `dist`, Playwright results, screenshots y outputs generados están ignorados. `gitleaks` no encontró secretos en el commit inicial.
+
 ## Alfa privada en Cloud Run (estado: preparada, sin despliegue)
 
 Se dispone de un Dockerfile multi-stage: pnpm compila React/Phaser, Go embebe los estáticos, y el runtime distroless usa UID no root. En producción `/api` y `/ws` son same-origin; no agregar localhost al bundle. El contenedor principal no incluye JDK/evaluador. Cloud Run debe recibir `PORT` y escuchar en `0.0.0.0`; no incorporar migraciones al arranque.
