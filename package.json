@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
-    "test": "vitest run",
+    "test": "vitest run --passWithNoTests --exclude=e2e/**",
     "content:check": "node scripts/check-campaign.mjs && node scripts/check-boot-sequence.mjs",
     "test:java-evaluator": "./evaluator-java/test.sh",
     "test:java-evaluator:hostile": "bash ./evaluator-java/test-hostile.sh",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --grep-invert @cloud",
+    "test:e2e:local": "playwright test --grep-invert @cloud",
+    "test:e2e:cloud": "sh -c 'test -n \"$PLAYWRIGHT_BASE_URL\" || { echo \"Set PLAYWRIGHT_BASE_URL to the deployed service URL\"; exit 2; }; playwright test --grep @cloud'"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

@@ -15,7 +15,7 @@
 - [x] Integración Go en PostgreSQL local disposable TLS `verify-full` y `-race` pasó con migraciones 001–007. Comprobó checksum alterado y versión huérfana, recuperación one-time, revocación, límite de mensajes/frame, falsificación de progreso/inventario y moneda.
 - [x] `pnpm build` y `pnpm content:check` pasaron en la revisión final.
 - [x] Neon `nullcity-alpha` se migró explícitamente con 001–007/checksums y rol runtime `nullcity_app` de privilegios limitados. Consulta de solo lectura: 0 usuarios, 0 slots de alta usados, 0 sesiones; Neon `production` no se tocó.
-- [x] Imagen `alpha-648b78f36cfb`, digest `sha256:6cc7b3b48cb7829dbf23bb5ce1d1481e4e567ac855211837115af6cee012be28`, desplegada como revisión `null-city-00001-s87`: 1 vCPU, 512 MiB, min 0, max 1, concurrency 20, timeout 3600 en `us-central1`. URL: https://null-city-fgb3wcbcda-uc.a.run.app.
+- [x] Imagen `alpha-648b78f36cfb`, digest `sha256:6cc7b3b48cb7829dbf23bb5ce1d1481e4e567ac855211837115af6cee012be28`, desplegada como revisión `null-city-00001-s87`: lectura actual confirma 1 vCPU, 512 MiB, concurrency 20 y timeout 3600 en `us-central1`. URL: https://null-city-fgb3wcbcda-uc.a.run.app.
 - [x] El runtime `nullcity-run` recibe DB e invitaciones por Secret Manager. El endpoint es público, pero el alta requiere dos códigos bearer de un uso; códigos falsos rechazados. Los dos slots reales siguen reservados.
 - [x] Budget de alertas: MXN 10 mensuales, 50/80/100%, filtrado a este proyecto. Es alerta, no límite de gasto.
 - [x] `GET /`, `/health` y `/health/db` en Cloud Run devolvieron 200. Playwright `e2e/cloud-alpha-shell.spec.ts` pasó 1/1 con dos contextos independientes: UI/DB disponible y ambas invitaciones falsas rechazadas, sin gastar códigos reales.
@@ -26,6 +26,7 @@
 - [ ] Confirmar que ambas personas guardan sus códigos de recuperación. Los códigos bearer no verifican identidad nominal.
 - [ ] Revisar si el presupuesto de alertas MXN 10 es suficiente; no es un cap y `max=1` no detiene el gasto.
 - [ ] Mantener Java arbitrario deshabilitado; este despliegue no marca niveles educativos como completados.
+- [ ] La lectura actual del spec Cloud Run no mostró escala min/max; el min 0/max 1 documentado previamente no queda comprobado. Confirmar explícitamente que la nueva revisión tenga esos límites.
 
 Detalles, comandos de operación, costos y limpieza: [docs/cloud-run-private-alpha.md](docs/cloud-run-private-alpha.md). La prueba cloud verificó dos navegadores sin alta; el multiplayer completo de dos cuentas sigue con evidencia local.
 
@@ -126,7 +127,7 @@ Resultados: build, catálogo, `go test ./...`, evaluación Java de fixtures conf
 
 ## Límites y siguiente paso requerido
 
-Playwright verificó el guardado local del borrador, selección independiente de inglés, revisión de compañero y continuidad de sala. El reinicio de Go conservó un registro pendiente de progreso en PostgreSQL, pero no hay progreso Java aprobado: el evaluador no está seguro ni conectado y las actividades/repasos del distrito permanecen en `localStorage`. La persistencia de perfiles/salas existente se conserva; no se cambió su arquitectura. Para habilitar contenido ejecutable aún se necesita ejecutar `SandboxAcceptance` hostil en VM desechable, revisar y probar políticas de recursos/archivos/secretos/red con cuenta dedicada, luego integrar resultados a progreso autenticado y repetir E2E con dos identidades. Ningún nivel D01 queda completado por la compilación de fixtures confiables.
+Playwright verificó el guardado local del borrador, selección independiente de inglés, revisión de compañero y continuidad de sala. El reinicio de Go conservó un registro pendiente de progreso en PostgreSQL, pero no hay progreso Java aprobado: el evaluador no está seguro ni conectado y las actividades/repasos del distrito permnecen en `localStorage`. La persistencia de perfiles/salas existente se conserva; no se cambió su arquitectura. Para habilitar contenido ejecutable aún se necesita ejecutar `SandboxAcceptance` hostil en VM desechable, revisar y probar políticas de recursos/archivos/secretos/red con cuenta dedicada, luego integrar resultados a progreso autenticado y repetir E2E con dos identidades. Ningún nivel D01 queda completado por la compilación de fixtures confiables.
 
 El historial de una migración aditiva previa en Neon production sigue en AGENTS.md/README.md; en esta fase solo se usó PostgreSQL desechable local.
 
@@ -154,3 +155,84 @@ El historial de una migración aditiva previa en Neon production sigue en AGENTS
 - [ ] Los niveles no pueden declararse completados. El tutorial permite comenzar el aprendizaje, pero la alfa educativa todavía necesita aceptación de aislamiento en guest descartable y persistencia autenticada de datos académicos, además de validación pedagógica con las dos personas destinatarias.
 
 La matriz con estados de sistema, límites y evidencia está en [`docs/FEATURE_MATRIX.md`](docs/FEATURE_MATRIX.md). La recuperación de sesión comprobada es local al mismo navegador; recuperación de cuenta multiplataforma, mapa general, viaje rápido, opciones gráficas accesibles y talleres empresariales integrados siguen pendientes. La campaña sigue cerrada en 20 distritos, 120 niveles principales y 12 opcionales de React; todos permanecen diseñados.
+
+## Prólogo RPG cooperativo — verificación local del 20 de diciembre de 2026
+
+- [x] El ingreso al juego comienza en el apartamento compartido. La invitación de sala se puede copiar desde casa; la calle/Phaser sigue montada fuera de vista para que la sesión autenticada WebSocket permanezca viva durante los recorridos a hogar, café y azotea.
+- [x] La narrativa conduce de 02:17 y la mascota a Nova, una conversación ramificada, una pista fija de terminal, el robot de mensajería, la computadora Java y un descanso opcional en Café Lúmen o azotea.
+- [x] Se generaron e integraron sprites pixel art originales de Nova y Tía Pixel, además de fondos originales para café/azotea. Se conservaron los protagonistas animados, mascota y mapa del apartamento. Las capturas de escena muestran ambos avatares en el mismo hogar y café: [hogar A](artifacts/multiplayer/vertical-slice-apartment-a.png), [hogar B](artifacts/multiplayer/vertical-slice-apartment-b.png), [café A](artifacts/multiplayer/vertical-slice-cafe-a.png), [café B](artifacts/multiplayer/vertical-slice-cafe-b.png).
+- [x] El minijuego entrega el mapa a navegación y los botones/instrucciones a operación. Navegación lee y revisa; operación compone F/R/L y prueba. El rol se puede intercambiar. Servidor acepta solo mensajes R/F/L de longitud 1–8. La ruta visual no escribe aprobación, habilidad o monedas.
+- [x] La estación abre una sola introducción Java de D01. La práctica sigue individual, muestra al usuario que javac permanece cerrado y no registra nota. Intento autónomo esconde teoría, ejemplo, starter, micropráctica y pistas visibles; permanece el enunciado/editor y no se emite aprobación.
+- [x] Ambos aportes a la misión del relé activan la recompensa social existente de 20 monedas por persona. Se comprobó compra de lámpara cian y selección compartida en la sala. Café/azotea son recreación opcional.
+- [x] E2E vertical de la interfaz real, dos contextos Chromium: creación/entrada, invitación desde el hogar, ambos protagonistas, Nova, terminal, roles complementarios, intercambio de código/revisión, práctica individual, puerta Java cerrada, recompensa, decoración y diálogo en café. La prueba vertical pasó individualmente; la corrida final de `pnpm exec playwright test e2e/labs-and-rooms.spec.ts` pasó 3/3 en 35.9 s, con rechazo de tercera persona y PGlite. Ningún nivel se marca completado.
+- [ ] No se hizo una sesión humana con los dos estudiantes; automatización confirma flujos, no diversión, legibilidad de diálogos, confianza de principiantes ni calidad pedagógica. Usar preguntas por separado en [`docs/boot-sequence-session.md`](docs/boot-sequence-session.md) antes de iterar.
+- [ ] El estado narrativo/puzzle vive en la sesión de UI y se reinicia al recargar. La identidad, sala, monedas y cosmética usan los mecanismos persistentes ya existentes. Java continúa cerrado y no se usó IA.
+
+En esta iteración local se ejecutaron `pnpm build`, `pnpm content:check` y `cd server-go && go test -race ./...`, todos con código de salida 0. PostgreSQL usado por E2E era el contenedor local desechable `ID_PRIVADO` enlazado a `127.0.0.1:55455`; no se contactó Neon, GCP ni servicios remotos. El E2E vertical usa `?e2e-canvas` para evitar stalls de WebGL en Chromium headless; el cliente normal conserva Phaser `AUTO`. No se desplegó ni amplió campaña.
+
+## Interfaz RPG y bitácora persistente (21 de diciembre de 2026)
+
+- [x] Phaser es la superficie principal en modo ventana; HUD discreto contiene misión, diario, bitácora, inventario, minimapa, interacciones, terminal, ajustes, fullscreen y pausa. Fullscreen API se probó desde gesto del usuario. Cámara sigue al protagonista, limita el mapa y respeta el zoom persistido.
+- [x] Ajustes persistentes por perfil autenticado: gráficos/FPS/escala/zoom/iluminación/partículas/lluvia/sombras, volumen, idioma y banda independiente de inglés, legibilidad/accesibilidad, controles teclado y mapa de botones gamepad. Pausar solo afecta la entrada local, no congela a la pareja.
+- [x] Gamepad API se verificó con `Gamepad` estándar simulado por Chromium: conexión, stick analógico y acceso rápido a bitácora. Teclado puede coexistir. No hay mando Xbox/PlayStation físico probado.
+- [x] Bitácora persistida: alta, edición y borrado; tags/categorías/búsqueda; fragmentos con preview resaltado seguro; vínculo de distrito/nivel/concepto; notas de vocabulario, dudas, errores, entrevistas y evidencias; fecha de repaso, autosave/exportación `.md`; recuperación activa con explicación y variante. Guardar notas no declara habilidad dominada.
+- [x] PostgreSQL vía pgx y migración explícita `008_player_journal.sql`. Privada por defecto; lectura compartida solo para pareja autenticada de la sala y escritura/borrado únicamente por autor. Límites validados. Go `-race` con DB desechable local comprueba reinicio de app y persistencia; Playwright con dos contextos confirma aislamiento, compartir, recarga de página, ajustes y pausa.
+- [x] Capturas inspeccionadas: `artifacts/multiplayer/rpg-notebook-private.png`, `rpg-settings-1280x720.png`, `rpg-fullscreen.png` y `rpg-minimap-1920x1080.png`.
+- [ ] Mandos físicos, GPU móvil y sesión observada de diversión/legibilidad no comprobados. La bitácora no bloquea ayuda externa. Audio usa motivo sintetizado, no hay efectos grabados.
+- [ ] El minimapa actual es una ruta estática con hogar/Nova/relé; todavía no sigue la posición real del jugador.
+- [ ] Java arbitrario sigue cerrado; no conectar Neon ni desplegar. Campaña fija de 20 distritos, 120 niveles y 12 React opcionales; no se añadieron ni completaron niveles.
+
+Verificación: `pnpm build`; `pnpm test` (Vitest no encontró specs unitarios frontend; sale sin error); `pnpm content:check`; `pnpm exec playwright test e2e/immersive-notebook.spec.ts` (4/4); `TEST_DATABASE_URL=... go test -count=1 -race ./...` con PostgreSQL desechable.
+
+## Teclado primero, renderizado adaptable y diagnóstico (21-dic-2026)
+
+- [x] WASD/E/B/M/I/J/Escape y números disponibles para movimiento, interacción, bitácora, mapa, inventario, misiones, pausa y acceso rápido; menú de controles permite reasignar. Los campos de texto y editores suprimen las teclas de juego al escribir.
+- [x] Preferencias guardadas por perfil incluyen renderizador automático o Canvas explícito, resolución interna 50/75/100%, perfiles gráficos, límite FPS automático/30/60/120/144/165/240, zoom y diagnóstico opcional. Escenas limitan delta, normalizan diagonal, envían movimiento con throttling y duermen Phaser al ocultar pestaña; el WebSocket conserva vida.
+- [x] Canvas explícito y Phaser.AUTO/WebGL corrieron en Playwright headless. Añadida y aprobada comprobación que simula que WebGL no está disponible y exige continuar con Canvas. La rutina de E2E también inspecciona el escenario a 1280×720 y 1920×1080, además de comprobar 75% de resolución interna.
+- [x] El overlay opcional mide promedio FPS, 1% low, ms/frame, heap JS disponible, renderer, límite y RTT en ventana móvil de 5 s. En la corrida final Chromium headless: Canvas 60/60 FPS, 16.7 ms, heap JS 78 MiB, 1 ms RTT, límite 144 a 1280×720; AUTO 60/60, 16.6 ms, 73 MiB, 1 ms RTT, sin límite a 1280×720; AUTO 55/46, 18.1 ms, 73 MiB, 1 ms RTT a 1920×1080. Renderer ANGLE/Vulkan SwiftShader (software).
+- [x] PGlite se carga bajo demanda en el laboratorio/ejercicio SQL, no al entrar al juego. El bundle JS inicial bajó en esta build de 2,648 KB (714 KB gzip) a 2,040 KB (562 KB gzip); el chunk adicional quedó en 518 KB (140 KB gzip). Los datos/WASM de PGlite siguen siendo grandes y se descargan al abrir ese laboratorio.
+- [ ] Valores son muestras del entorno headless; no validan aceleración GPU real, rendimiento en dispositivo, funcionamiento con GPU físicamente desactivada, estabilidad de cada límite FPS, sesiones prolongadas o fugas. No se conectó mando físico; Gamepad API simulado solo es una alternativa exploratoria.
+- [x] Verificación de esta fase: `pnpm build`, `pnpm content:check`, `pnpm test`, E2E focalizado (4/4) y PGlite en interfaz (ejecución/resultado/reinicio pasa), además de Go `-race` contra PostgreSQL local desechable limpio. `pnpm test` no encontró suites unitarias frontend.
+- [ ] El intento de ejecutar el conjunto completo de E2E de una sola vez no pasó: el spec `cloud-alpha-shell` esperaba un Cloud Run, no el backend local; en los specs locales antiguos falló una aserción de texto obsoleta y la prueba vertical excedió 120 s en ambiente compartido. Los dos specs locales focalizados de esta fase y la prueba PGlite aislada sí pasaron. No afirmar suite global E2E verde.
+
+## HFR y muestreo de frame (21-dic-2026)
+
+- [x] Phaser usa `requestAnimationFrame`. El modo Automático pone `fps.limit=0`, es decir sin limitador Phaser; las opciones 30, 60, 120, 144, 165 y 240 usan `setFPSLimit` real, con lista blanca en Go y preferencias por perfil. Predeterminado de perfil es Automático. La frecuencia efectiva sigue limitada por RAF, pantalla, navegador y hardware.
+- [x] Movimiento usa delta y normalización diagonal; los avatares remotos interpolan con alfa exponencial basada en delta. El envío de posición se mantiene independiente a 70/80 ms. Lluvia reutiliza los mismos objetos/tweens; el diagnóstico usa un buffer circular/compactado acotado de 5 s. La escena Boot no dibuja una población amplia fuera de cámara.
+- [x] Diagnóstico opcional muestra FPS promedio, 1% low (percentil 99 del delta), ms/frame, renderer, heap JS cuando `performance.memory` existe, RTT y límite activo. Prueba Playwright final, Chromium headless/software, dos tamaños: 1280×720 Canvas 60/60 FPS promedio/1% low, 16.7 ms/frame, heap JS 78 MiB, RTT 1 ms; AUTO WebGL 60/60, 16.6 ms, 73 MiB, RTT 1 ms a 1280×720; AUTO WebGL 55/46, 18.1 ms, 73 MiB, RTT 1 ms a 1920×1080. Renderer ANGLE/Vulkan SwiftShader (software); estas cifras describen esa sesión automatizada, no hardware de usuario.
+- [ ] No se midió pantalla/hardware físico a 120/144/165/240 Hz, ni GPU dedicada frente a integrada, ni sesión prolongada/heap estable. No se afirma 60 FPS estable en equipos modestos ni capacidad 120/240 sin esos equipos. La aplicación aplica delta por frame, no un scheduler de simulación fijo separado del render; queda pendiente si hace falta tras medición en hardware. El E2E global contiene specs remotos/antiguos inestables; solo se declara la suite focalizada aprobada.
+
+## Boot Sequence: circuito cooperativo del generador (21-dic-2026)
+
+- [x] La interacción con el kiosco abre una estación visual de tres interruptores antes del robot. El rol de diagnóstico ve la nota privada de Nova; quien opera recibe los controles, transmite la lectura y espera una revisión explicada por su pareja. Hay reintentos sin cronómetro.
+- [x] Confirmar y energizar el circuito sincroniza a ambos clientes, enciende visualmente el relé mediante su animación y abre el rompecabezas de secuencia del robot. Las acciones WebSocket aceptadas son acotadas por el backend; los payloads de lectura/revisión solo admiten tres bits.
+- [x] La zona de interacción cercana se expone como estado en el contenedor del canvas para que el cliente y Playwright puedan observar el destino actual.
+- [x] `pnpm build`, `pnpm content:check`, `cd server-go && go test ./...` y `git diff --check` pasan. `pnpm exec playwright test e2e/boot-generator.spec.ts --workers=1` pasó 1/1 con dos contextos independientes, cambio visible del generador y transición sincronizada al robot. Capturas: `artifacts/multiplayer/generator-owner.png` y `generator-operator.png`.
+- [x] Las reglas de configuración y trazado del robot se extrajeron a `src/game/coopRules.ts`; `pnpm test` ahora ejecuta tres pruebas Vitest para entradas de interruptores, objetivo y ruta válida/inválida.
+- [x] Playwright local se ejecuta serialmente y su comando normal excluye pruebas remotas. `pnpm test:e2e:local` completó 7 pruebas locales; la prueba de preparación `production-alpha` permanece omitida por opt-in. El shell remoto usa `pnpm test:e2e:cloud` con `PLAYWRIGHT_BASE_URL` y etiqueta `@cloud`.
+- [x] El E2E del generador fuerza una caída del WebSocket y confirma que vuelve a conectar, mantiene la escena del robot y recupera presencia de pareja. `pnpm test:e2e:local`: 7 pasaron, 1 prueba de producción quedó omitida.
+- [x] Imagen candidata local `sha256:0e69251524a71260c726e556980142d61c064869b57e6045988b72a616f2d631`, UID 65532, 35,589,313 bytes. El smoke test del contenedor devolvió 200 en `/` y `/health/db`; Playwright con dos sesiones contra el mismo origen confirmó generador, robot y reconexión. No se subió a Artifact Registry.
+- [x] En PostgreSQL desechable con el rol `nullcity_app` presente, la migración `008_player_journal.sql` concede solo lectura/escritura requerida a preferencias y bitácora, lectura/alta a eventos de práctica y uso de sus secuencias; no concede borrado de notas/eventos ni acceso a `schema_migrations`.
+- [ ] `008_player_journal.sql` (checksum actual `ee0aec17f8902777b3665a69ea09e0b984572d4a5b8aefc225dc495c831b75dc`) pasó localmente; queda pendiente aplicar únicamente en Neon `nullcity-alpha` con autorización. La revisión Cloud Run sigue en `null-city-00001-s87`, imagen `alpha-648b78f36cfb`.
+- [x] El E2E monolítico heredado se dividió: la cooperación generador→robot está en `boot-generator.spec.ts`; sala llena, PGlite, ajustes y navegación tienen pruebas focalizadas. Se corrigieron el estado observable de zona Phaser y un cierre de invitación oculto bajo el diario.
+- [ ] La aventura se conserva durante una reconexión WebSocket, pero el paso narrativo vuelve a `wake` al recargar la página; aún no hay guardado de la fase de misión en PostgreSQL. El generador y el robot son rompecabezas visuales, no compilación Java ni evaluación académica. No conceden dominio, progreso ni recompensa. El evaluador Java sigue deshabilitado. La sesión guiada de 30 minutos está preparada, pero no se ha observado con los dos estudiantes; E2E no demuestra diversión, aprendizaje ni retención.
+
+## Horizonte posterior: aprendizaje continuo y mundo permanente
+
+La campaña de **20 distritos, 120 niveles principales y 12 opcionales de React** es el recorrido estructurado inicial. NULL//CITY está concebido para seguir siendo un espacio de práctica profesional, aprendizaje y convivencia después de esa campaña, sin convertir el juego en una obligación diaria. Esta sección registra dirección de producto; **no marca como implementado ninguno de los sistemas futuros**.
+
+### Puerta actual: validar Boot Sequence con las dos personas destinatarias
+
+- [ ] Realizar una sesión de juego de aproximadamente 30 minutos con ambos estudiantes, por separado y en pareja; recoger claridad, disfrute, frustraciones, cooperación, confianza y deseo de volver.
+- [ ] Observar si ambos pueden explicar y resolver de forma individual una variante sencilla de lógica; distinguir esto de completar el rompecabezas visual o escribir una auto declaración.
+- [ ] Usar sus comentarios y observaciones para ajustar Boot Sequence antes de ampliar el mundo. E2E, capturas y pruebas unitarias no sustituyen esta validación humana.
+
+### Después de superar la puerta, priorizar en etapas pequeñas
+
+1. Reutilizar retos deterministas con variantes y evidencia individual; después, añadir repasos adaptados al desempeño y selección de práctica según competencias demostradas.
+2. Validar una actividad de práctica continua acotada: arena de algoritmos/estructuras, depuración, testing o arquitectura. Solo después considerar un laboratorio libre con exportación de proyectos.
+3. Añadir incidentes empresariales e entrevistas técnicas reproducibles, con revisión individual y cooperación opcional.
+4. Extender el registro individual de fortalezas, errores y temas pendientes; mantener la bitácora y el inglés progresivo y exportable.
+5. Seguir desarrollando hogar, mascota, álbum, decoración, exploración, actividades cooperativas y citas opcionales en función del interés de los jugadores.
+
+Todo contenido ampliable debe usar contratos declarativos versionados, no requerir IA generativa durante la partida y permanecer fuera del conteo de niveles de campaña. Ajustar dificultad por evidencia de competencia individual, no por horas, monedas o experiencia acumulada. No implementar rachas, pérdida por ausencia ni presión de actividad diaria. El criterio de éxito es constancia sostenible, autonomía, retención y capacidad de construir aplicaciones reales.

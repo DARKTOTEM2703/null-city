@@ -23,9 +23,11 @@ import (
 	"os"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 //go:embed migrations/*.sql
@@ -42,20 +44,31 @@ type message struct {
 	X         float64 `json:"x,omitempty"`
 	Y         float64 `json:"y,omitempty"`
 	Action    string  `json:"action,omitempty"`
+	Data      string  `json:"data,omitempty"`
 	Character string  `json:"character,omitempty"`
 	Error     string  `json:"error,omitempty"`
 	Coins     int     `json:"coins,omitempty"`
+	SentAt    float64 `json:"sentAt,omitempty"`
 }
 type hub struct {
 	mu          sync.Mutex
+	wsWriteMu   sync.Mutex
 	rooms       map[string]map[*websocket.Conn]string
 	avatars     map[string]string
 	pendingHugs map[string]string
 	db          *sql.DB
 }
 
+func (h *hub) writeJSON(c *websocket.Conn, value any) error {
+	h.wsWriteMu.Lock()
+	defer h.wsWriteMu.Unlock()
+	_ = c.SetWriteDeadline(time.Now().Add(2 * time.Second))
+	return c.WriteJSON(value)
+}
+
 var validRoom = regexp.MustCompile(`^[A-Z0-9]{4,8}$`)
 var validUser = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
+var robotProgramPattern = regexp.MustCompile(`^[FRL]{1,8}$`)
 var apartmentPrices = map[string]int{"sofa-neon": 15, "lamp-cyan": 5, "bot-rose": 10}
 
 const alphaBranchMigrationHost = "ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech"
@@ -275,23 +288,23 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 	_ = c.SetReadDeadline(time.Now().Add(8 * time.Second))
 	var auth message
 	if c.ReadJSON(&auth) != nil || auth.Type != "authenticate" || len(auth.Token) < 64 {
-		_ = c.WriteJSON(message{Type: "unauthorized"})
+		_ = h.writeJSON(c, message{Type: "unauthorized"})
 		return
 	}
 	var player string
 	if h.db.QueryRowContext(r.Context(), `SELECT user_id FROM user_sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>now()`, hashToken(auth.Token)).Scan(&player) != nil {
-		_ = c.WriteJSON(message{Type: "unauthorized"})
+		_ = h.writeJSON(c, message{Type: "unauthorized"})
 		return
 	}
 	var join message
 	if c.ReadJSON(&join) != nil || join.Type != "join" || !validRoom.MatchString(strings.ToUpper(join.Room)) || len(join.Token) < 32 || (join.Character != "goth" && join.Character != "cyberpunk") {
-		_ = c.WriteJSON(message{Type: "unauthorized"})
+		_ = h.writeJSON(c, message{Type: "unauthorized"})
 		return
 	}
 	room := strings.ToUpper(join.Room)
 	var allowed bool
 	if h.db.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM room_members m JOIN game_rooms g ON g.id=m.room_id WHERE m.room_id=$1 AND m.user_id=$2 AND g.invite_hash=$3 AND g.status='open')`, room, player, hashToken(join.Token)).Scan(&allowed) != nil || !allowed {
-		_ = c.WriteJSON(message{Type: "room-denied"})
+		_ = h.writeJSON(c, message{Type: "room-denied"})
 		return
 	}
 	h.mu.Lock()
@@ -303,13 +316,13 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 	for _, existing := range peers {
 		if existing == player {
 			h.mu.Unlock()
-			_ = c.WriteJSON(message{Type: "already-connected"})
+			_ = h.writeJSON(c, message{Type: "already-connected"})
 			return
 		}
 	}
 	if len(peers) >= 2 {
 		h.mu.Unlock()
-		_ = c.WriteJSON(message{Type: "room-full"})
+		_ = h.writeJSON(c, message{Type: "room-full"})
 		return
 	}
 	if h.avatars == nil {
@@ -323,9 +336,9 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 	peers[c] = player
 	h.mu.Unlock()
 	_ = c.SetReadDeadline(time.Time{})
-	_ = c.WriteJSON(message{Type: "joined", Room: room, PlayerID: player})
+	_ = h.writeJSON(c, message{Type: "joined", Room: room, PlayerID: player})
 	for _, peer := range others {
-		_ = c.WriteJSON(peer)
+		_ = h.writeJSON(c, peer)
 	}
 	h.broadcast(room, message{Type: "peer-joined", PlayerID: player, Character: join.Character})
 	h.broadcast(room, message{Type: "action", PlayerID: player, Action: "avatar", Character: join.Character})
@@ -350,20 +363,32 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 			_ = c.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.ClosePolicyViolation, "message rate exceeded"), time.Now().Add(time.Second))
 			return
 		}
+		if m.Type == "ping" {
+			_ = h.writeJSON(c, message{Type: "pong", SentAt: m.SentAt})
+			continue
+		}
 		if m.Type == "move" && (m.X < 0 || m.X > 900 || m.Y < 0 || m.Y > 420) {
 			continue
 		}
 		if m.Type != "move" && m.Type != "action" {
 			continue
 		}
-		if m.Type == "action" && m.Action != "activate-relay" && m.Action != "apartment-changed" && m.Action != "sit" && m.Action != "dance" && m.Action != "study-pair" && m.Action != "go-home" && m.Action != "go-cafe" && m.Action != "go-roof" && m.Action != "hug-request" && m.Action != "hug-accept" && m.Action != "hug-decline" {
+		if m.Type == "action" && m.Action != "activate-relay" && m.Action != "apartment-changed" && m.Action != "sit" && m.Action != "dance" && m.Action != "study-pair" && m.Action != "go-home" && m.Action != "go-cafe" && m.Action != "go-roof" && m.Action != "hug-request" && m.Action != "hug-accept" && m.Action != "hug-decline" && m.Action != "talk-to-nova" && m.Action != "inspect-terminal" && m.Action != "generator-plan" && m.Action != "generator-review" && m.Action != "generator-run" && m.Action != "robot-plan" && m.Action != "robot-review" && m.Action != "robot-run" && m.Action != "robot-swap" {
+			continue
+		}
+		if m.Type == "action" && (m.Action == "robot-plan" || m.Action == "robot-review") && !validRobotProgram(m.Data) {
+			_ = h.writeJSON(c, message{Type: "action-denied"})
+			continue
+		}
+		if m.Type == "action" && (m.Action == "generator-plan" || m.Action == "generator-review") && !validGeneratorConfig(m.Data) {
+			_ = h.writeJSON(c, message{Type: "action-denied"})
 			continue
 		}
 		if m.Type == "action" && m.Action == "hug-request" {
 			h.mu.Lock()
 			if len(h.rooms[room]) < 2 {
 				h.mu.Unlock()
-				_ = c.WriteJSON(message{Type: "action-denied"})
+				_ = h.writeJSON(c, message{Type: "action-denied"})
 				continue
 			}
 			if h.pendingHugs == nil {
@@ -382,7 +407,7 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 			}
 			h.mu.Unlock()
 			if !valid {
-				_ = c.WriteJSON(message{Type: "action-denied"})
+				_ = h.writeJSON(c, message{Type: "action-denied"})
 				continue
 			}
 			if m.Action == "hug-accept" {
@@ -394,7 +419,7 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 		if m.Type == "action" && m.Action == "activate-relay" {
 			awarded, err := h.contributeApartmentMission(r.Context(), room, player, "relay-first", 20)
 			if err != nil {
-				_ = c.WriteJSON(message{Type: "action-denied"})
+				_ = h.writeJSON(c, message{Type: "action-denied"})
 				continue
 			}
 			if awarded {
@@ -409,6 +434,14 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 		}
 		h.broadcast(room, m)
 	}
+}
+
+func validRobotProgram(program string) bool {
+	return robotProgramPattern.MatchString(program)
+}
+
+func validGeneratorConfig(config string) bool {
+	return len(config) == 3 && (config[0] == '0' || config[0] == '1') && (config[1] == '0' || config[1] == '1') && (config[2] == '0' || config[2] == '1')
 }
 
 // A one-time co-op reward is granted only after both authenticated room members contribute.
@@ -506,8 +539,7 @@ func (h *hub) revokePlayerSockets(player string) {
 }
 func (h *hub) broadcastLocked(room string, m message) {
 	for c := range h.rooms[room] {
-		_ = c.SetWriteDeadline(time.Now().Add(2 * time.Second))
-		if c.WriteJSON(m) != nil {
+		if h.writeJSON(c, m) != nil {
 			_ = c.Close()
 			delete(h.rooms[room], c)
 		}
@@ -586,6 +618,492 @@ func requestRateKey(r *http.Request, db *sql.DB) string {
 	// Unauthenticated traffic shares one bounded bucket instead of trusting IP headers.
 	return "anonymous"
 }
+
+type notebookPayload struct {
+	Category   string   `json:"category"`
+	Title      string   `json:"title"`
+	Tags       []string `json:"tags"`
+	Concept    string   `json:"concept"`
+	District   *int     `json:"district"`
+	Level      *int     `json:"level"`
+	Language   string   `json:"language"`
+	Body       string   `json:"body"`
+	ReviewOn   string   `json:"reviewOn"`
+	Visibility string   `json:"visibility"`
+	Room       string   `json:"room"`
+}
+
+type notebookEntry struct {
+	ID         int64     `json:"id"`
+	OwnerID    string    `json:"ownerId"`
+	Category   string    `json:"category"`
+	Title      string    `json:"title"`
+	Tags       []string  `json:"tags"`
+	Concept    string    `json:"concept"`
+	District   *int      `json:"district,omitempty"`
+	Level      *int      `json:"level,omitempty"`
+	Language   string    `json:"language"`
+	Body       string    `json:"body"`
+	ReviewOn   string    `json:"reviewOn,omitempty"`
+	Visibility string    `json:"visibility"`
+	Shared     bool      `json:"shared"`
+	CreatedAt  time.Time `json:"createdAt"`
+	UpdatedAt  time.Time `json:"updatedAt"`
+}
+
+type practiceEvent struct {
+	District int    `json:"district"`
+	Level    int    `json:"level"`
+	Activity string `json:"activity"`
+	Concept  string `json:"concept"`
+	Hints    int    `json:"hintsUsed"`
+}
+
+type playerPreferences struct {
+	GraphicsQuality string            `json:"graphicsQuality"`
+	Renderer        string            `json:"renderer"`
+	InternalRes     float64           `json:"internalResolution"`
+	Diagnostics     bool              `json:"diagnostics"`
+	UIScale         float64           `json:"uiScale"`
+	FPSLimit        int               `json:"fpsLimit"`
+	CameraZoom      float64           `json:"cameraZoom"`
+	Lighting        bool              `json:"lighting"`
+	Particles       bool              `json:"particles"`
+	Rain            bool              `json:"rain"`
+	Shadows         bool              `json:"shadows"`
+	MasterVolume    int               `json:"masterVolume"`
+	MusicVolume     int               `json:"musicVolume"`
+	EffectsVolume   int               `json:"effectsVolume"`
+	AmbientVolume   int               `json:"ambientVolume"`
+	InterfaceVolume int               `json:"interfaceVolume"`
+	Language        string            `json:"language"`
+	EnglishBand     int               `json:"englishBand"`
+	Translations    bool              `json:"translations"`
+	ReducedMotion   bool              `json:"reducedMotion"`
+	ReduceFlashes   bool              `json:"reduceFlashes"`
+	HighContrast    bool              `json:"highContrast"`
+	Sensitivity     float64           `json:"sensitivity"`
+	Deadzone        float64           `json:"deadzone"`
+	Keys            map[string]string `json:"keys"`
+	GamepadButtons  map[string]int    `json:"gamepadButtons"`
+}
+
+func defaultPlayerPreferences() playerPreferences {
+	return playerPreferences{
+		GraphicsQuality: "high", Renderer: "auto", InternalRes: 1, UIScale: 1, FPSLimit: 0, CameraZoom: 1.04,
+		Lighting: true, Particles: true, Rain: true, Shadows: true,
+		MasterVolume: 70, MusicVolume: 45, EffectsVolume: 70, AmbientVolume: 45, InterfaceVolume: 60,
+		Language: "es", EnglishBand: 1, Translations: true, Sensitivity: 1, Deadzone: .18,
+		Keys:           map[string]string{"up": "W", "down": "S", "left": "A", "right": "D", "interact": "E", "journal": "B", "missions": "J", "inventory": "I", "map": "M", "pause": "ESC"},
+		GamepadButtons: map[string]int{"interact": 0, "journal": 3, "inventory": 4, "map": 1, "pause": 9},
+	}
+}
+
+func validPlayerPreferences(p playerPreferences) bool {
+	if p.GraphicsQuality != "low" && p.GraphicsQuality != "medium" && p.GraphicsQuality != "high" {
+		return false
+	}
+	if p.Renderer != "auto" && p.Renderer != "canvas" || p.InternalRes != .5 && p.InternalRes != .75 && p.InternalRes != 1 || p.UIScale < .8 || p.UIScale > 1.4 || p.FPSLimit != 0 && p.FPSLimit != 30 && p.FPSLimit != 60 && p.FPSLimit != 120 && p.FPSLimit != 144 && p.FPSLimit != 165 && p.FPSLimit != 240 || p.CameraZoom < .75 || p.CameraZoom > 1.6 {
+		return false
+	}
+	for _, v := range []int{p.MasterVolume, p.MusicVolume, p.EffectsVolume, p.AmbientVolume, p.InterfaceVolume} {
+		if v < 0 || v > 100 {
+			return false
+		}
+	}
+	if p.Language != "es" && p.Language != "en" || p.EnglishBand < 1 || p.EnglishBand > 6 || p.Sensitivity < .25 || p.Sensitivity > 2 || p.Deadzone < .05 || p.Deadzone > .4 {
+		return false
+	}
+	if len(p.Keys) != 10 {
+		return false
+	}
+	allowed := map[string]bool{"up": true, "down": true, "left": true, "right": true, "interact": true, "journal": true, "missions": true, "inventory": true, "map": true, "pause": true}
+	used := map[string]bool{}
+	keyPattern := regexp.MustCompile(`^[A-Z0-9]{1,16}$|^ESC$`)
+	for name, value := range p.Keys {
+		if !allowed[name] || !keyPattern.MatchString(value) {
+			return false
+		}
+		if name != "pause" && used[value] {
+			return false
+		}
+		used[value] = true
+	}
+	if len(p.GamepadButtons) != 5 {
+		return false
+	}
+	allowedButtons := map[string]bool{"interact": true, "journal": true, "inventory": true, "map": true, "pause": true}
+	usedButtons := map[int]bool{}
+	for name, value := range p.GamepadButtons {
+		if !allowedButtons[name] || value < 0 || value > 16 || usedButtons[value] {
+			return false
+		}
+		usedButtons[value] = true
+	}
+	return true
+}
+
+func validNotebookPayload(p notebookPayload) bool {
+	allowedCategory := map[string]bool{"note": true, "code": true, "error": true, "question": true, "glossary": true, "english": true, "review": true, "interview": true, "evidence": true}
+	allowedLanguage := map[string]bool{"text": true, "java": true, "sql": true, "javascript": true, "typescript": true, "html": true, "css": true, "go": true, "english": true}
+	if !allowedCategory[p.Category] || !allowedLanguage[p.Language] || p.Visibility != "private" && p.Visibility != "shared" {
+		return false
+	}
+	if !utf8.ValidString(p.Title) || !utf8.ValidString(p.Body) || strings.ContainsRune(p.Title, '\x00') || strings.ContainsRune(p.Body, '\x00') || len([]byte(strings.TrimSpace(p.Title))) == 0 || len([]byte(p.Title)) > 120 || len([]byte(p.Body)) > 6000 || len(p.Tags) > 10 || len([]byte(p.Concept)) > 100 {
+		return false
+	}
+	if p.District != nil && (*p.District < 1 || *p.District > 20) || p.Level != nil && (*p.Level < 1 || *p.Level > 6) {
+		return false
+	}
+	for _, tag := range p.Tags {
+		if !utf8.ValidString(tag) || len([]byte(tag)) == 0 || len([]byte(tag)) > 32 || strings.ContainsRune(tag, '\x00') {
+			return false
+		}
+	}
+	if p.ReviewOn != "" {
+		if _, err := time.Parse("2006-01-02", p.ReviewOn); err != nil {
+			return false
+		}
+	}
+	if p.Visibility == "shared" && !validRoom.MatchString(strings.ToUpper(strings.TrimSpace(p.Room))) {
+		return false
+	}
+	return true
+}
+
+func (h *hub) roomMember(ctx context.Context, room, player string) (bool, error) {
+	var member bool
+	err := h.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM room_members WHERE room_id=$1 AND user_id=$2)`, room, player).Scan(&member)
+	return member, err
+}
+
+func (h *hub) notebook(w http.ResponseWriter, r *http.Request) {
+	player, ok := requireUser(w, r, h.db)
+	if !ok {
+		return
+	}
+	switch r.Method {
+	case http.MethodGet:
+		room := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("room")))
+		if room != "" {
+			if !validRoom.MatchString(room) {
+				http.Error(w, "invalid room", http.StatusBadRequest)
+				return
+			}
+			member, err := h.roomMember(r.Context(), room, player)
+			if err != nil {
+				http.Error(w, "database error", 500)
+				return
+			}
+			if !member {
+				http.Error(w, "room access denied", 403)
+				return
+			}
+		}
+		rows, err := h.db.QueryContext(r.Context(), `SELECT id,owner_id,category,title,tags,concept,district,level,language,body,review_on,visibility,created_at,updated_at FROM notebook_entries WHERE (owner_id=$1 AND visibility='private') OR (visibility='shared' AND room_id=$2) ORDER BY updated_at DESC,id DESC LIMIT 100`, player, room)
+		if err != nil {
+			http.Error(w, "database error", 500)
+			return
+		}
+		defer rows.Close()
+		entries := []notebookEntry{}
+		for rows.Next() {
+			var entry notebookEntry
+			var tags []byte
+			var district, level sql.NullInt64
+			var review sql.NullTime
+			if err := rows.Scan(&entry.ID, &entry.OwnerID, &entry.Category, &entry.Title, &tags, &entry.Concept, &district, &level, &entry.Language, &entry.Body, &review, &entry.Visibility, &entry.CreatedAt, &entry.UpdatedAt); err != nil {
+				http.Error(w, "database error", 500)
+				return
+			}
+			_ = json.Unmarshal(tags, &entry.Tags)
+			if district.Valid {
+				value := int(district.Int64)
+				entry.District = &value
+			}
+			if level.Valid {
+				value := int(level.Int64)
+				entry.Level = &value
+			}
+			if review.Valid {
+				entry.ReviewOn = review.Time.Format("2006-01-02")
+			}
+			entry.Shared = entry.Visibility == "shared"
+			entries = append(entries, entry)
+		}
+		jsonOut(w, 200, entries)
+	case http.MethodPost:
+		var payload notebookPayload
+		if !body(w, r, &payload) {
+			return
+		}
+		if !validNotebookPayload(payload) {
+			http.Error(w, "invalid notebook entry", 400)
+			return
+		}
+		room := strings.ToUpper(strings.TrimSpace(payload.Room))
+		var roomValue any
+		if payload.Visibility == "shared" {
+			member, err := h.roomMember(r.Context(), room, player)
+			if err != nil {
+				http.Error(w, "database error", 500)
+				return
+			}
+			if !member {
+				http.Error(w, "room access denied", 403)
+				return
+			}
+			roomValue = room
+		}
+		tags, _ := json.Marshal(payload.Tags)
+		var review any
+		if payload.ReviewOn != "" {
+			review = payload.ReviewOn
+		}
+		tx, err := h.db.BeginTx(r.Context(), nil)
+		if err != nil {
+			http.Error(w, "database error", 500)
+			return
+		}
+		defer tx.Rollback()
+		if _, err = tx.ExecContext(r.Context(), `SELECT pg_advisory_xact_lock(hashtext($1))`, player); err != nil {
+			http.Error(w, "database error", 500)
+			return
+		}
+		var count, used int
+		if err = tx.QueryRowContext(r.Context(), `SELECT count(*),coalesce(sum(octet_length(title)+octet_length(body)),0) FROM notebook_entries WHERE owner_id=$1`, player).Scan(&count, &used); err != nil {
+			http.Error(w, "database error", 500)
+			return
+		}
+		if count >= 100 || used+len(payload.Title)+len(payload.Body) > 524288 {
+			http.Error(w, "notebook storage limit reached", http.StatusInsufficientStorage)
+			return
+		}
+		var id int64
+		if err = tx.QueryRowContext(r.Context(), `INSERT INTO notebook_entries(owner_id,room_id,visibility,category,title,tags,concept,district,level,language,body,review_on) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12) RETURNING id`, player, roomValue, payload.Visibility, payload.Category, strings.TrimSpace(payload.Title), string(tags), strings.TrimSpace(payload.Concept), payload.District, payload.Level, payload.Language, payload.Body, review).Scan(&id); err != nil {
+			http.Error(w, "database error", 500)
+			return
+		}
+		if err = tx.Commit(); err != nil {
+			http.Error(w, "database error", 500)
+			return
+		}
+		jsonOut(w, 201, map[string]any{"id": id})
+	default:
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	}
+}
+
+func (h *hub) notebookItem(w http.ResponseWriter, r *http.Request) {
+	player, ok := requireUser(w, r, h.db)
+	if !ok {
+		return
+	}
+	id, err := strconv.ParseInt(strings.TrimPrefix(r.URL.Path, "/api/notebook/"), 10, 64)
+	if err != nil || id <= 0 {
+		http.Error(w, "invalid notebook id", 400)
+		return
+	}
+	if r.Method == http.MethodDelete {
+		result, err := h.db.ExecContext(r.Context(), `DELETE FROM notebook_entries WHERE id=$1 AND owner_id=$2`, id, player)
+		if err != nil {
+			http.Error(w, "database error", 500)
+			return
+		}
+		count, _ := result.RowsAffected()
+		if count == 0 {
+			http.Error(w, "notebook entry not found", 404)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if r.Method != http.MethodPut {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var payload notebookPayload
+	if !body(w, r, &payload) {
+		return
+	}
+	if !validNotebookPayload(payload) {
+		http.Error(w, "invalid notebook entry", 400)
+		return
+	}
+	room := strings.ToUpper(strings.TrimSpace(payload.Room))
+	var roomValue any
+	if payload.Visibility == "shared" {
+		member, err := h.roomMember(r.Context(), room, player)
+		if err != nil {
+			http.Error(w, "database error", 500)
+			return
+		}
+		if !member {
+			http.Error(w, "room access denied", 403)
+			return
+		}
+		roomValue = room
+	}
+	tags, _ := json.Marshal(payload.Tags)
+	var review any
+	if payload.ReviewOn != "" {
+		review = payload.ReviewOn
+	}
+	tx, err := h.db.BeginTx(r.Context(), nil)
+	if err != nil {
+		http.Error(w, "database error", 500)
+		return
+	}
+	defer tx.Rollback()
+	if _, err = tx.ExecContext(r.Context(), `SELECT pg_advisory_xact_lock(hashtext($1))`, player); err != nil {
+		http.Error(w, "database error", 500)
+		return
+	}
+	var owned bool
+	if err = tx.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM notebook_entries WHERE id=$1 AND owner_id=$2)`, id, player).Scan(&owned); err != nil {
+		http.Error(w, "database error", 500)
+		return
+	}
+	if !owned {
+		http.Error(w, "notebook entry not found", 404)
+		return
+	}
+	var used int
+	if err = tx.QueryRowContext(r.Context(), `SELECT coalesce(sum(octet_length(title)+octet_length(body)),0) FROM notebook_entries WHERE owner_id=$1 AND id<>$2`, player, id).Scan(&used); err != nil {
+		http.Error(w, "database error", 500)
+		return
+	}
+	if used+len(payload.Title)+len(payload.Body) > 524288 {
+		http.Error(w, "notebook storage limit reached", http.StatusInsufficientStorage)
+		return
+	}
+	result, err := tx.ExecContext(r.Context(), `UPDATE notebook_entries SET room_id=$3,visibility=$4,category=$5,title=$6,tags=$7::jsonb,concept=$8,district=$9,level=$10,language=$11,body=$12,review_on=$13,updated_at=now() WHERE id=$1 AND owner_id=$2`, id, player, roomValue, payload.Visibility, payload.Category, strings.TrimSpace(payload.Title), string(tags), strings.TrimSpace(payload.Concept), payload.District, payload.Level, payload.Language, payload.Body, review)
+	if err != nil {
+		http.Error(w, "database error", 500)
+		return
+	}
+	if count, _ := result.RowsAffected(); count == 0 {
+		http.Error(w, "notebook entry not found", 404)
+		return
+	}
+	if err = tx.Commit(); err != nil {
+		http.Error(w, "database error", 500)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *hub) notebookPractice(w http.ResponseWriter, r *http.Request) {
+	player, ok := requireUser(w, r, h.db)
+	if !ok {
+		return
+	}
+	if r.Method == http.MethodGet {
+		rows, err := h.db.QueryContext(r.Context(), `SELECT district,level,activity,concept,hints_used,result,created_at FROM notebook_practice_events WHERE player_id=$1 ORDER BY created_at DESC LIMIT 100`, player)
+		if err != nil {
+			http.Error(w, "database error", 500)
+			return
+		}
+		defer rows.Close()
+		out := []map[string]any{}
+		for rows.Next() {
+			var district, level, hints int
+			var activity, concept, result string
+			var created time.Time
+			if rows.Scan(&district, &level, &activity, &concept, &hints, &result, &created) == nil {
+				out = append(out, map[string]any{"district": district, "level": level, "activity": activity, "concept": concept, "hintsUsed": hints, "result": result, "createdAt": created})
+			}
+		}
+		jsonOut(w, 200, out)
+		return
+	}
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var event practiceEvent
+	if !body(w, r, &event) {
+		return
+	}
+	activities := map[string]bool{"write": true, "rebuild": true, "debug": true, "predict": true, "transfer": true, "explain": true}
+	if event.District < 1 || event.District > 20 || event.Level < 1 || event.Level > 6 || !activities[event.Activity] || event.Hints < 0 || event.Hints > 20 || len(event.Concept) > 100 || !utf8.ValidString(event.Concept) {
+		http.Error(w, "invalid practice event", 400)
+		return
+	}
+	tx, err := h.db.BeginTx(r.Context(), nil)
+	if err != nil {
+		http.Error(w, "database error", 500)
+		return
+	}
+	defer tx.Rollback()
+	if _, err = tx.ExecContext(r.Context(), `SELECT pg_advisory_xact_lock(hashtext($1))`, player); err != nil {
+		http.Error(w, "database error", 500)
+		return
+	}
+	var count int
+	if err = tx.QueryRowContext(r.Context(), `SELECT count(*) FROM notebook_practice_events WHERE player_id=$1`, player).Scan(&count); err != nil {
+		http.Error(w, "database error", 500)
+		return
+	}
+	if count >= 10000 {
+		http.Error(w, "practice history limit reached", http.StatusInsufficientStorage)
+		return
+	}
+	if _, err = tx.ExecContext(r.Context(), `INSERT INTO notebook_practice_events(player_id,district,level,activity,concept,hints_used) VALUES($1,$2,$3,$4,$5,$6)`, player, event.District, event.Level, event.Activity, event.Concept, event.Hints); err != nil {
+		http.Error(w, "database error", 500)
+		return
+	}
+	if err = tx.Commit(); err != nil {
+		http.Error(w, "database error", 500)
+		return
+	}
+	jsonOut(w, 201, map[string]string{"result": "not-evaluated"})
+}
+
+func (h *hub) preferences(w http.ResponseWriter, r *http.Request) {
+	player, ok := requireUser(w, r, h.db)
+	if !ok {
+		return
+	}
+	if r.Method == http.MethodGet {
+		var raw []byte
+		err := h.db.QueryRowContext(r.Context(), `SELECT preferences FROM player_preferences WHERE player_id=$1`, player).Scan(&raw)
+		if errors.Is(err, sql.ErrNoRows) {
+			jsonOut(w, 200, defaultPlayerPreferences())
+			return
+		}
+		if err != nil {
+			http.Error(w, "database error", 500)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(raw)
+		return
+	}
+	if r.Method != http.MethodPut {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var p playerPreferences
+	if !body(w, r, &p) {
+		return
+	}
+	if !validPlayerPreferences(p) {
+		http.Error(w, "invalid player preferences", 400)
+		return
+	}
+	data, err := json.Marshal(p)
+	if err != nil {
+		http.Error(w, "invalid player preferences", 400)
+		return
+	}
+	if _, err = h.db.ExecContext(r.Context(), `INSERT INTO player_preferences(player_id,preferences) VALUES($1,$2::jsonb) ON CONFLICT(player_id) DO UPDATE SET preferences=EXCLUDED.preferences,updated_at=now()`, player, string(data)); err != nil {
+		http.Error(w, "database error", 500)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h *hub) routes() http.Handler {
 	mux := http.NewServeMux()
 	limiter := &requestLimiter{entries: map[string]rateEntry{}}
@@ -1140,6 +1658,10 @@ func (h *hub) routes() http.Handler {
 		}
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	})
+	mux.HandleFunc("/api/notebook", h.notebook)
+	mux.HandleFunc("/api/notebook/", h.notebookItem)
+	mux.HandleFunc("/api/notebook/practice", h.notebookPractice)
+	mux.HandleFunc("/api/preferences", h.preferences)
 	mux.HandleFunc("/ws", h.ws)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {

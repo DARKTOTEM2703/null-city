@@ -10,7 +10,7 @@
       { "height": 115, "id": 4, "name": "relay-cabinet", "rotation": 0, "type": "device", "visible": true, "width": 38, "x": 862, "y": 198 }
     ], "opacity": 1, "type": "objectgroup", "visible": true, "x": 0, "y": 0 },
     { "draworder": "topdown", "id": 2, "name": "interactions", "objects": [
-      { "height": 110, "id": 5, "name": "terminal", "rotation": 0, "type": "inspect", "visible": true, "width": 78, "x": 48, "y": 218 },
+      { "height": 110, "id": 5, "name": "terminal", "rotation": 0, "type": "inspect", "visible": true, "width": 120, "x": 28, "y": 205 },
       { "height": 104, "id": 6, "name": "relay", "rotation": 0, "type": "activate", "visible": true, "width": 80, "x": 780, "y": 220 },
       { "height": 90, "id": 7, "name": "nova", "rotation": 0, "type": "talk", "visible": true, "width": 118, "x": 386, "y": 307 }
     ], "opacity": 1, "type": "objectgroup", "visible": true, "x": 0, "y": 0 }

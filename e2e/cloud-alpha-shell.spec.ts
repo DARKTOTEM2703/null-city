@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 
-test('Cloud Run alpha serves the game to two independent browser contexts and keeps signup gated', async ({browser, request}) => {
+test('@cloud Cloud Run alpha serves the game to two independent browser contexts and keeps signup gated', async ({browser, request}) => {
   const firstContext = await browser.newContext();
   const secondContext = await browser.newContext();
   const first = await firstContext.newPage();

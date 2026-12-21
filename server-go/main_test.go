@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -61,6 +62,29 @@ func TestWebSocketMessageRateAndSizePolicy(t *testing.T) {
 		t.Fatal("websocket rate window did not reset")
 	}
 }
+
+func TestRobotProgramPayloadAllowsOnlyBoundedDirections(t *testing.T) {
+	for _, tc := range []struct {
+		program string
+		valid   bool
+	}{{"RFFLF", true}, {"F", true}, {"", false}, {"FFFFFFFFF", false}, {"R;DROP", false}, {"R1F", false}, {" RFF", false}} {
+		if got := validRobotProgram(tc.program); got != tc.valid {
+			t.Errorf("validRobotProgram(%q)=%t want %t", tc.program, got, tc.valid)
+		}
+	}
+}
+
+func TestGeneratorConfigPayloadIsExactlyThreeBinarySwitches(t *testing.T) {
+	for _, tc := range []struct {
+		config string
+		valid  bool
+	}{{"000", true}, {"101", true}, {"111", true}, {"", false}, {"10", false}, {"1010", false}, {"1x1", false}, {" 01", false}} {
+		if got := validGeneratorConfig(tc.config); got != tc.valid {
+			t.Errorf("validGeneratorConfig(%q)=%t want %t", tc.config, got, tc.valid)
+		}
+	}
+}
+
 func TestMigrationTargetRequiresLocalTestDatabaseAndAcknowledgement(t *testing.T) {
 	for _, tc := range []struct {
 		name, dsn string
@@ -307,6 +331,160 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	} else {
 		r.Body.Close()
 	}
+	if r := req("GET", "/api/notebook", "", nil); r.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated notebook status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	privateNote := map[string]any{"category": "code", "title": "Private Java note", "tags": []string{"variables"}, "concept": "variables", "district": 1, "level": 2, "language": "java", "body": "int charge = 5;", "reviewOn": "", "visibility": "private", "room": ""}
+	createdNote := req("POST", "/api/notebook", s1, privateNote)
+	if createdNote.StatusCode != http.StatusCreated {
+		t.Fatalf("private note create status %d", createdNote.StatusCode)
+	}
+	var privateID struct {
+		ID int64 `json:"id"`
+	}
+	_ = json.NewDecoder(createdNote.Body).Decode(&privateID)
+	createdNote.Body.Close()
+	if privateID.ID == 0 {
+		t.Fatal("private notebook id missing")
+	}
+	if r := req("GET", "/api/notebook?room="+room.ID, s2, nil); r.StatusCode != 200 {
+		body, _ := io.ReadAll(r.Body)
+		r.Body.Close()
+		t.Fatalf("partner notebook list status %d: %s", r.StatusCode, body)
+	} else {
+		var entries []notebookEntry
+		_ = json.NewDecoder(r.Body).Decode(&entries)
+		r.Body.Close()
+		for _, entry := range entries {
+			if entry.ID == privateID.ID {
+				t.Fatal("partner could read a private note")
+			}
+		}
+	}
+	sharedNote := map[string]any{"category": "note", "title": "Shared study plan", "tags": []string{"pair"}, "concept": "sequence", "district": 1, "level": 1, "language": "text", "body": "We will alternate roles.", "reviewOn": "", "visibility": "shared", "room": room.ID}
+	createdShared := req("POST", "/api/notebook", s1, sharedNote)
+	if createdShared.StatusCode != http.StatusCreated {
+		t.Fatalf("shared note create status %d", createdShared.StatusCode)
+	}
+	var sharedID struct {
+		ID int64 `json:"id"`
+	}
+	_ = json.NewDecoder(createdShared.Body).Decode(&sharedID)
+	createdShared.Body.Close()
+	if r := req("GET", "/api/notebook?room="+room.ID, s2, nil); r.StatusCode != 200 {
+		body, _ := io.ReadAll(r.Body)
+		r.Body.Close()
+		t.Fatalf("shared notebook list status %d: %s", r.StatusCode, body)
+	} else {
+		var entries []notebookEntry
+		_ = json.NewDecoder(r.Body).Decode(&entries)
+		r.Body.Close()
+		found := false
+		for _, entry := range entries {
+			if entry.ID == sharedID.ID && entry.OwnerID == p1 && entry.Shared {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("partner did not receive the explicitly shared note")
+		}
+	}
+	if r := req("GET", "/api/notebook?room="+room.ID, s3, nil); r.StatusCode != http.StatusForbidden {
+		r.Body.Close()
+		t.Fatalf("unrelated user entered shared notebook: %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("PUT", fmt.Sprintf("/api/notebook/%d", privateID.ID), s2, privateNote); r.StatusCode != http.StatusNotFound {
+		r.Body.Close()
+		t.Fatalf("partner modified a private note: %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("PUT", fmt.Sprintf("/api/notebook/%d", sharedID.ID), s2, sharedNote); r.StatusCode != http.StatusNotFound {
+		r.Body.Close()
+		t.Fatalf("partner modified another player's shared note: %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("POST", "/api/notebook", s1, map[string]any{"category": "note", "title": "<script>alert(1)</script>", "tags": []string{}, "concept": "", "district": 1, "level": 1, "language": "text", "body": strings.Repeat("x", 6001), "reviewOn": "", "visibility": "private", "room": ""}); r.StatusCode != http.StatusBadRequest {
+		r.Body.Close()
+		t.Fatalf("oversized notebook body accepted: %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	defaults := defaultPlayerPreferences()
+	if defaults.FPSLimit != 0 {
+		t.Fatal("automatic FPS mode must leave Phaser's frame limiter disabled")
+	}
+	defaults.CameraZoom = 1.25
+	defaults.Renderer = "canvas"
+	defaults.InternalRes = .75
+	defaults.FPSLimit = 240
+	if r := req("PUT", "/api/preferences", s1, defaults); r.StatusCode != http.StatusNoContent {
+		r.Body.Close()
+		t.Fatalf("preferences update status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("GET", "/api/preferences?player="+p2, s1, nil); r.StatusCode != http.StatusOK {
+		r.Body.Close()
+		t.Fatalf("preferences get status %d", r.StatusCode)
+	} else {
+		var got playerPreferences
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		r.Body.Close()
+		if got.CameraZoom != 1.25 || got.Renderer != "canvas" || got.InternalRes != .75 || got.FPSLimit != 240 {
+			t.Fatal("preferences were not persisted for the authenticated player")
+		}
+	}
+	if r := req("GET", "/api/preferences", s2, nil); r.StatusCode != http.StatusOK {
+		r.Body.Close()
+		t.Fatalf("second player preferences get status %d", r.StatusCode)
+	} else {
+		var got playerPreferences
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		r.Body.Close()
+		if got.CameraZoom == 1.25 {
+			t.Fatal("preferences leaked between players")
+		}
+	}
+	practice := map[string]any{"district": 1, "level": 2, "activity": "explain", "concept": "variables", "hintsUsed": 1}
+	if r := req("POST", "/api/notebook/practice", s1, practice); r.StatusCode != http.StatusCreated {
+		r.Body.Close()
+		t.Fatalf("practice event status %d", r.StatusCode)
+	} else {
+		var got map[string]string
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		r.Body.Close()
+		if got["result"] != "not-evaluated" {
+			t.Fatal("journal activity was misrepresented as an academic approval")
+		}
+	}
+	// Recreate the HTTP/WebSocket application over the same disposable PostgreSQL
+	// database to exercise durable notes/preferences across an app-process restart.
+	server.Close()
+	h = &hub{rooms: map[string]map[*websocket.Conn]string{}, db: db}
+	server = httptest.NewServer(h.routes())
+	if r := req("GET", "/api/notebook", s1, nil); r.StatusCode != http.StatusOK {
+		r.Body.Close()
+		t.Fatalf("notebook did not recover after app restart: %d", r.StatusCode)
+	} else {
+		var entries []notebookEntry
+		_ = json.NewDecoder(r.Body).Decode(&entries)
+		r.Body.Close()
+		found := false
+		for _, entry := range entries {
+			if entry.ID == privateID.ID && entry.Title == "Private Java note" {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("private note disappeared after app restart")
+		}
+	}
 	if r := req("POST", "/api/rooms/join", s3, map[string]string{"room": room.ID, "token": strings.Repeat("x", 64)}); r.StatusCode != 403 {
 		t.Fatalf("unauthorized room access status %d", r.StatusCode)
 	} else {
@@ -347,6 +525,24 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	defer a.Close()
 	b := dial(s2, room.Token)
 	defer b.Close()
+	if err := a.WriteJSON(message{Type: "ping", SentAt: 123.5}); err != nil {
+		t.Fatal(err)
+	}
+	var pong message
+	gotPong := false
+	for i := 0; i < 6; i++ {
+		_ = a.SetReadDeadline(time.Now().Add(time.Second))
+		if a.ReadJSON(&pong) != nil {
+			break
+		}
+		if pong.Type == "pong" {
+			gotPong = true
+			break
+		}
+	}
+	if !gotPong || pong.SentAt != 123.5 {
+		t.Fatalf("latency ping was not echoed privately: %+v", pong)
+	}
 	_ = a.WriteJSON(message{Type: "move", PlayerID: p3, X: 222, Y: 333})
 	var received message
 	found := false
