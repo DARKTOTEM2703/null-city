@@ -3,21 +3,165 @@
   "height": 10,
   "infinite": false,
   "layers": [
-    { "draworder": "topdown", "id": 1, "name": "collision", "objects": [
-      { "height": 175, "id": 1, "name": "workstations", "rotation": 0, "type": "furniture", "visible": true, "width": 300, "x": 296, "y": 34 },
-      { "height": 110, "id": 2, "name": "kitchen", "rotation": 0, "type": "furniture", "visible": true, "width": 275, "x": 610, "y": 0 },
-      { "height": 190, "id": 3, "name": "bed", "rotation": 0, "type": "furniture", "visible": true, "width": 190, "x": 650, "y": 245 },
-      { "height": 155, "id": 4, "name": "sofa", "rotation": 0, "type": "furniture", "visible": true, "width": 100, "x": 0, "y": 200 }
-    ], "opacity": 1, "type": "objectgroup", "visible": true, "x": 0, "y": 0 },
-    { "draworder": "topdown", "id": 2, "name": "interactions", "objects": [
-      { "height": 58, "id": 5, "name": "computer-ada", "rotation": 0, "type": "computer", "visible": true, "width": 80, "x": 325, "y": 238 },
-      { "height": 58, "id": 6, "name": "computer-grace", "rotation": 0, "type": "computer", "visible": true, "width": 80, "x": 475, "y": 238 },
-      { "height": 70, "id": 7, "name": "resting-couch", "rotation": 0, "type": "social", "visible": true, "width": 115, "x": 2, "y": 306 },
-      { "height": 85, "id": 8, "name": "bedroom", "rotation": 0, "type": "rest", "visible": true, "width": 186, "x": 655, "y": 290 }
-    ], "opacity": 1, "type": "objectgroup", "visible": true, "x": 0, "y": 0 }
+    {
+      "draworder": "topdown",
+      "id": 1,
+      "name": "collision",
+      "objects": [
+        {
+          "height": 128,
+          "id": 1,
+          "name": "desks",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 295,
+          "x": 305,
+          "y": 40
+        },
+        {
+          "height": 168,
+          "id": 2,
+          "name": "kitchen",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 275,
+          "x": 610,
+          "y": 0
+        },
+        {
+          "height": 92,
+          "id": 3,
+          "name": "plant-top-left",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 72,
+          "x": 15,
+          "y": 60
+        },
+        {
+          "height": 237,
+          "id": 4,
+          "name": "sofa",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 92,
+          "x": 18,
+          "y": 168
+        },
+        {
+          "height": 75,
+          "id": 5,
+          "name": "plant-bottom-left",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 78,
+          "x": 15,
+          "y": 395
+        },
+        {
+          "height": 127,
+          "id": 6,
+          "name": "coffee-table",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 106,
+          "x": 172,
+          "y": 245
+        },
+        {
+          "height": 207,
+          "id": 7,
+          "name": "bed",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 191,
+          "x": 693,
+          "y": 205
+        },
+        {
+          "height": 65,
+          "id": 8,
+          "name": "plant-bottom-right",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 148,
+          "x": 738,
+          "y": 405
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "draworder": "topdown",
+      "id": 2,
+      "name": "interactions",
+      "objects": [
+        {
+          "height": 62,
+          "id": 20,
+          "name": "computer-ada",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 110,
+          "x": 335,
+          "y": 168
+        },
+        {
+          "height": 62,
+          "id": 21,
+          "name": "computer-grace",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 110,
+          "x": 460,
+          "y": 168
+        },
+        {
+          "height": 100,
+          "id": 22,
+          "name": "resting-couch",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 58,
+          "x": 110,
+          "y": 250
+        },
+        {
+          "height": 130,
+          "id": 23,
+          "name": "bedroom",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 56,
+          "x": 636,
+          "y": 250
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
+    }
   ],
   "nextlayerid": 3,
-  "nextobjectid": 9,
+  "nextobjectid": 40,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tilesets": [],

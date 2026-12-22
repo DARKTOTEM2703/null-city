@@ -36,3 +36,6 @@ export function walkFrameAtDistance(facing: Facing, distance: number, stridePerF
   return directionRow[facing] * 8 + walkFrameIndex(distance, stridePerFrame);
 }
 
+
+/** Escala de los protagonistas. Antes .27 los hacía diminutos frente al mobiliario dibujado. */
+export const AVATAR_SCALE = 0.4;
