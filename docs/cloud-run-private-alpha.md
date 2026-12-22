@@ -287,3 +287,10 @@ gcloud run services update-traffic null-city --project=PROYECTO_GCP --region=us-
 La versión Cloud Run same-origin permanece accesible. La URL nueva y Cloud Run no comparten `localStorage`; la recuperación entre orígenes necesita el código de recuperación individual.
 
 No se midió uso real antes/después de CDN ni se certifica ahorro GCP: cualquier WebSocket abierto mantiene activa la instancia. Faltan sesión de juego real con ambos jugadores, latencia/FPS/dispositivos físicos, y comparación de métricas de transferencia/costo. El evaluador Java sigue cerrado.
+
+## Despliegue de Data Vault (21-dic-2026)
+
+- Neon `nullcity-alpha` (host `ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech`, `neondb`): se aplicó solo `010_story_checkpoints.sql` con `migrate-cloud` (SHA-256 `1fb992d32065a135575024c8d4c6808cd285dcf30d9823981e860e15c9ff385a`); ledger 001–010 y grants `INSERT/SELECT/UPDATE` para `nullcity_app` en `player_story_checkpoints`. `production` no se modificó.
+- Imagen `datavault-a9c85adeb23e`, digest `sha256:6ab1c324f91fdbfb35824c1e442cc18b77c62d04c977bbd7a2a17b61e476290b`. Revisión `null-city-00005-rey` (la 00004 falló al crearse por un tag demasiado corto y no sirvió tráfico). Se verificó sin tráfico (`/`, `/health`, `/health/db` 200; API sin token 401; CORS 204 solo para el origen Vercel; WSS 101; 1 vCPU, 512 MiB, concurrency 20, timeout 3600, maxScale 1; secretos como referencias) y luego pasó a 100%. `null-city-00003-zek` queda para rollback: `gcloud run services update-traffic null-city --project=PROYECTO_GCP --region=us-central1 --to-revisions=null-city-00003-zek=100`.
+- Vercel: deployment `dpl_ETX1whrXucrAYReECqG2fRPR6MRb` READY en el alias `https://null-city-tau.vercel.app`; el chunk de Data Vault y su Worker responden 200 con `worker-src 'self' blob:`. `e2e/vercel-cloud-origin.spec.ts` remoto 1/1.
+- No probado en remoto: la misión con cuentas reales (para no consumir las dos invitaciones) ni rendimiento en equipos reales.
