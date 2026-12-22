@@ -995,3 +995,27 @@ func TestRequestLimiterCapsAndBoundsEntries(t *testing.T) {
 		t.Fatal("expired rate limiter entries were not pruned")
 	}
 }
+
+func TestVaultActionPayloadsAreBoundedText(t *testing.T) {
+	long := strings.Repeat("a", 801)
+	cases := []struct {
+		action, data string
+		valid        bool
+	}{
+		{"vault-plan", "columnas=name;filtro=stock = 0", true},
+		{"vault-plan", strings.Repeat("a", 241), false},
+		{"vault-query", "SELECT name FROM products", true},
+		{"vault-query", long, false},
+		{"vault-query", "SELECT 1\x00", false},
+		{"vault-verdict", "ok", true},
+		{"vault-verdict", "mastered", false},
+		{"vault-swap", "", true},
+		{"vault-swap", "x", false},
+		{"vault-other", "", false},
+	}
+	for _, tc := range cases {
+		if got := validVaultData(tc.action, tc.data); got != tc.valid {
+			t.Errorf("validVaultData(%q,%q)=%t want %t", tc.action, tc.data, got, tc.valid)
+		}
+	}
+}
