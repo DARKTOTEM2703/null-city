@@ -1,0 +1,16 @@
+.env
+.env.*
+.neon
+server-go/
+backend-legacy/
+evaluator-java/
+docs/
+e2e/
+playwright*.config.ts
+artifacts/
+test-results/
+playwright-report/
+AGENTS.md
+ROADMAP.md
+README.md
+promt.md
