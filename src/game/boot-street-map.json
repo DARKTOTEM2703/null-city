@@ -7,11 +7,11 @@
       { "height": 198, "id": 1, "name": "shopfronts", "rotation": 0, "type": "building", "visible": true, "width": 900, "x": 0, "y": 0 },
       { "height": 42, "id": 2, "name": "street-edge", "rotation": 0, "type": "barrier", "visible": true, "width": 900, "x": 0, "y": 378 },
       { "height": 110, "id": 3, "name": "terminal-kiosk", "rotation": 0, "type": "device", "visible": true, "width": 54, "x": 0, "y": 205 },
-      { "height": 115, "id": 4, "name": "relay-cabinet", "rotation": 0, "type": "device", "visible": true, "width": 38, "x": 862, "y": 198 }
+      { "height": 115, "id": 4, "name": "relay-cabinet", "rotation": 0, "type": "device", "visible": true, "width": 38, "x": 690, "y": 230 }
     ], "opacity": 1, "type": "objectgroup", "visible": true, "x": 0, "y": 0 },
     { "draworder": "topdown", "id": 2, "name": "interactions", "objects": [
-      { "height": 110, "id": 5, "name": "terminal", "rotation": 0, "type": "inspect", "visible": true, "width": 120, "x": 28, "y": 205 },
-      { "height": 104, "id": 6, "name": "relay", "rotation": 0, "type": "activate", "visible": true, "width": 80, "x": 780, "y": 220 },
+      { "height": 145, "id": 5, "name": "terminal", "rotation": 0, "type": "inspect", "visible": true, "width": 120, "x": 28, "y": 205 },
+      { "height": 104, "id": 6, "name": "relay", "rotation": 0, "type": "activate", "visible": true, "width": 80, "x": 640, "y": 236 },
       { "height": 90, "id": 7, "name": "nova", "rotation": 0, "type": "talk", "visible": true, "width": 118, "x": 386, "y": 307 }
     ], "opacity": 1, "type": "objectgroup", "visible": true, "x": 0, "y": 0 }
   ],

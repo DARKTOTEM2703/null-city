@@ -10,8 +10,8 @@
       { "height": 155, "id": 4, "name": "sofa", "rotation": 0, "type": "furniture", "visible": true, "width": 100, "x": 0, "y": 200 }
     ], "opacity": 1, "type": "objectgroup", "visible": true, "x": 0, "y": 0 },
     { "draworder": "topdown", "id": 2, "name": "interactions", "objects": [
-      { "height": 74, "id": 5, "name": "computer-ada", "rotation": 0, "type": "computer", "visible": true, "width": 80, "x": 325, "y": 78 },
-      { "height": 74, "id": 6, "name": "computer-grace", "rotation": 0, "type": "computer", "visible": true, "width": 80, "x": 475, "y": 78 },
+      { "height": 58, "id": 5, "name": "computer-ada", "rotation": 0, "type": "computer", "visible": true, "width": 80, "x": 325, "y": 238 },
+      { "height": 58, "id": 6, "name": "computer-grace", "rotation": 0, "type": "computer", "visible": true, "width": 80, "x": 475, "y": 238 },
       { "height": 70, "id": 7, "name": "resting-couch", "rotation": 0, "type": "social", "visible": true, "width": 115, "x": 2, "y": 306 },
       { "height": 85, "id": 8, "name": "bedroom", "rotation": 0, "type": "rest", "visible": true, "width": 186, "x": 655, "y": 290 }
     ], "opacity": 1, "type": "objectgroup", "visible": true, "x": 0, "y": 0 }
