@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 ## Compatibilidad móvil (Playwright emulado comprobado localmente)
-x
+
 - [x] Se mantienen WASD, flechas, Gamepad API y accesos de escritorio. En pantallas táctiles aparecen joystick virtual y botón contextual en ciudad/apartamento. La entrada usa el delta de Phaser y no aumenta frecuencia de mensajes WebSocket.
 - [x] En vertical se muestra una indicación no bloqueante para girar durante la exploración; el editor/estudio queda en vertical. Los editores Java, práctica y SQL tienen barra táctil `{ } [ ] ( ) ;`, mantienen el caret y no fuerzan cierre del teclado.
 - [x] Ajustes Baja/Media/Alta/Automática, viewport con safe areas y targets táctiles de 44 px. Automática reduce efectos mediante señales locales del navegador. Canvas fallback, WebGL y límites FPS existentes se conservan.
@@ -391,3 +391,10 @@ No se modificó infraestructura, Neon, despliegues ni la política del evaluador
 - [x] Verificación: 26 tests Vitest (sandbox, datasets, progreso), test Go de payloads, `go test -race`, `pnpm build`, `pnpm test:e2e:local` 27 pasaron/1 omitida; `e2e/datavault-mission.spec.ts` (solitario con timeout/DML/hardcode, y pareja con relevo de plan→consulta→veredicto→intercambio) y `e2e/sql-challenges.spec.ts`.
 - [ ] Solo la misión 1 (SELECT/FROM/WHERE/ORDER BY). Faltan agregados, JOIN y las otras cinco misiones. El modo libre/retos de `SqlPlayground` sigue en el laboratorio y no está unificado con las misiones.
 - [ ] El progreso es local al navegador (no se sincroniza entre dispositivos ni va a PostgreSQL). Las pistas de la ronda cooperativa dependen de que ambos hablen; no hay evidencia humana de claridad ni diversión. El timeout depende de `Worker.terminate()`; no se midió en móviles físicos.
+
+## Pulido de movimiento, escala y UI (22-dic-2026, comprobado localmente)
+
+- [x] Áreas caminables medidas sobre el arte real y definidas en `src/game/walkAreas.ts` (hogar, café, azotea, balcón y calle) con deslizamiento por ejes. Antes el hogar bloqueaba la mitad superior (`y` mínimo 270) y los bloqueos del hogar se aplicaban también en café/azotea/balcón. Las zonas de interacción de computadoras, sofá, cama, terminal, relé y Nova quedaron junto a los objetos dibujados.
+- [x] Escala de protagonistas .27 → .40 (`AVATAR_SCALE`); mascota nueva en pixel art (`scripts/make-pet-sprite.py`); panel de ajustes rediseñado; Nova y el relé de la calle reubicados sobre el asfalto/equipo real.
+- [x] Bugs reales corregidos: Phaser se quedaba con W/A/S/D/E/espacio y no se podía teclear en editores (pruebas con teclado real en `e2e/typing-in-fields.spec.ts`); `.scene-label` con `top` y `bottom` tapaba el lado izquierdo de la calle; el lienzo de la calle usaba `object-fit: cover` y recortaba terminal y relé en pantallas 16:9/16:10.
+- [ ] Verificado en Chromium emulado y capturas; no en equipos físicos ni en Edge/Safari. La suite completa puede rozar el límite de 120 peticiones/IP/minuto del backend (diseño intencional): si falla por «Failed to fetch», reiniciar el backend o correr por archivos.
