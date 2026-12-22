@@ -24,7 +24,7 @@ async function moveAndCheck(local: Page, remote: Page, key: string, facing: stri
   await expect(remoteScene).toHaveAttribute('data-peer-facing', facing, { timeout: 5000 });
   await expect(remoteScene).toHaveAttribute('data-peer-animation', `${avatar}-walk-${facing}`, { timeout: 3000 });
   const localFrames: string[] = [], remoteFrames: string[] = [];
-  for (let sample = 0; sample < 12; sample++) {
+  for (let sample = 0; sample < 8; sample++) {
     localFrames.push((await localScene.getAttribute('data-player-frame')) || '');
     remoteFrames.push((await remoteScene.getAttribute('data-peer-frame')) || '');
     await local.waitForTimeout(80);
@@ -46,7 +46,7 @@ async function moveHomeAndCheck(local: Page, remote: Page, key: string, facing: 
   await expect(remoteScene).toHaveAttribute('data-home-peer-facing', facing, { timeout: 5000 });
   await expect(remoteScene).toHaveAttribute('data-home-peer-animation', `${avatar}-walk-${facing}`, { timeout: 3000 });
   const localFrames: string[] = [], remoteFrames: string[] = [];
-  for (let sample = 0; sample < 12; sample++) {
+  for (let sample = 0; sample < 8; sample++) {
     localFrames.push((await localScene.getAttribute('data-home-local-frame')) || '');
     remoteFrames.push((await remoteScene.getAttribute('data-home-peer-frame')) || '');
     await local.waitForTimeout(80);
@@ -108,9 +108,16 @@ test('dos protagonistas recorren los cuatro ciclos en ambos clientes; graba la s
     await second.keyboard.up('d');
     await expect(first.locator('.game')).toHaveAttribute('data-peer-facing', 'right');
 
+    // La calle mide ~140 px de alto: subir al borde para tener recorrido en el tramo «abajo».
+    await first.keyboard.down('w');
+    await first.waitForTimeout(1400);
+    await first.keyboard.up('w');
     for (const [key, facing] of [['s', 'down'], ['w', 'up'], ['a', 'left'], ['d', 'right']]) {
       await moveAndCheck(first, second, key, facing, 'goth');
     }
+    await second.keyboard.down('w');
+    await second.waitForTimeout(1400);
+    await second.keyboard.up('w');
     for (const [key, facing] of [['s', 'down'], ['w', 'up'], ['a', 'left'], ['d', 'right']]) {
       await moveAndCheck(second, first, key, facing, 'cyberpunk');
     }

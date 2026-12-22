@@ -1,7 +1,7 @@
 # Hoja de ruta
 
 ## Compatibilidad móvil (Playwright emulado comprobado localmente)
-
+x
 - [x] Se mantienen WASD, flechas, Gamepad API y accesos de escritorio. En pantallas táctiles aparecen joystick virtual y botón contextual en ciudad/apartamento. La entrada usa el delta de Phaser y no aumenta frecuencia de mensajes WebSocket.
 - [x] En vertical se muestra una indicación no bloqueante para girar durante la exploración; el editor/estudio queda en vertical. Los editores Java, práctica y SQL tienen barra táctil `{ } [ ] ( ) ;`, mantienen el caret y no fuerzan cierre del teclado.
 - [x] Ajustes Baja/Media/Alta/Automática, viewport con safe areas y targets táctiles de 44 px. Automática reduce efectos mediante señales locales del navegador. Canvas fallback, WebGL y límites FPS existentes se conservan.

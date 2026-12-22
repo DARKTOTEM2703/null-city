@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import apartmentMap from './apartment-map.json';
-import { SPAWNS, WALK_AREAS, blockedAt, resolveMove, type Place } from './walkAreas';
+import streetMap from './boot-street-map.json';
+import { SPAWNS, STREET_AREA, STREET_SPAWNS, WALK_AREAS, blockedAt, resolveMove, type Place } from './walkAreas';
 
 type Zone = { name: string; x: number; y: number; width: number; height: number };
 const zones = ((apartmentMap.layers as { name: string; objects?: Zone[] }[]).find((l) => l.name === 'interactions')?.objects ?? []);
@@ -39,5 +40,31 @@ describe('áreas caminables', () => {
     expect(WALK_AREAS.cafe.blockers).not.toBe(WALK_AREAS.home.blockers);
     expect(blockedAt(WALK_AREAS.cafe, 450, 300)).toBe(false);
     expect(blockedAt(WALK_AREAS.balcony, 450, 380)).toBe(false);
+  });
+});
+
+describe('calle de Boot Sequence', () => {
+  const zones = ((streetMap.layers as { name: string; objects?: Zone[] }[]).find((l) => l.name === 'interactions')?.objects ?? []);
+  it('los puntos de aparición están en el asfalto', () => {
+    for (const [x, y] of [STREET_SPAWNS.owner, STREET_SPAWNS.guest]) expect(blockedAt(STREET_AREA, x, y)).toBe(false);
+  });
+  it('no se puede caminar sobre los tejados ni las fachadas', () => {
+    expect(blockedAt(STREET_AREA, 400, 360)).toBe(true);
+    expect(blockedAt(STREET_AREA, 400, 150)).toBe(true);
+    expect(blockedAt(STREET_AREA, 400, 300)).toBe(false);
+  });
+  it('terminal, relé y Nova tienen suelo transitable dentro de su zona', () => {
+    expect(zones.map((z) => z.name).sort()).toEqual(['nova', 'relay', 'terminal']);
+    for (const z of zones) {
+      let found = false;
+      for (let x = z.x; x <= z.x + z.width && !found; x += 4)
+        for (let y = z.y; y <= z.y + z.height && !found; y += 4) found = !blockedAt(STREET_AREA, x, y);
+      expect(found, z.name).toBe(true);
+    }
+  });
+  it('los equipos de la calle bloquean el paso', () => {
+    expect(blockedAt(STREET_AREA, 30, 230)).toBe(true); // quiosco
+    expect(blockedAt(STREET_AREA, 860, 220)).toBe(true); // relé
+    expect(resolveMove(STREET_AREA, 300, 340, 300, 380).y).toBe(345); // el borde inferior frena en Y
   });
 });

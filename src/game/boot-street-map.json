@@ -3,20 +3,110 @@
   "height": 9,
   "infinite": false,
   "layers": [
-    { "draworder": "topdown", "id": 1, "name": "collision", "objects": [
-      { "height": 198, "id": 1, "name": "shopfronts", "rotation": 0, "type": "building", "visible": true, "width": 900, "x": 0, "y": 0 },
-      { "height": 42, "id": 2, "name": "street-edge", "rotation": 0, "type": "barrier", "visible": true, "width": 900, "x": 0, "y": 378 },
-      { "height": 110, "id": 3, "name": "terminal-kiosk", "rotation": 0, "type": "device", "visible": true, "width": 54, "x": 0, "y": 205 },
-      { "height": 115, "id": 4, "name": "relay-cabinet", "rotation": 0, "type": "device", "visible": true, "width": 38, "x": 690, "y": 230 }
-    ], "opacity": 1, "type": "objectgroup", "visible": true, "x": 0, "y": 0 },
-    { "draworder": "topdown", "id": 2, "name": "interactions", "objects": [
-      { "height": 145, "id": 5, "name": "terminal", "rotation": 0, "type": "inspect", "visible": true, "width": 120, "x": 28, "y": 205 },
-      { "height": 104, "id": 6, "name": "relay", "rotation": 0, "type": "activate", "visible": true, "width": 80, "x": 640, "y": 236 },
-      { "height": 90, "id": 7, "name": "nova", "rotation": 0, "type": "talk", "visible": true, "width": 118, "x": 386, "y": 307 }
-    ], "opacity": 1, "type": "objectgroup", "visible": true, "x": 0, "y": 0 }
+    {
+      "draworder": "topdown",
+      "id": 1,
+      "name": "collision",
+      "objects": [
+        {
+          "height": 198,
+          "id": 1,
+          "name": "shopfronts",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 900,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "height": 68,
+          "id": 2,
+          "name": "terminal-kiosk",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 58,
+          "x": 8,
+          "y": 190
+        },
+        {
+          "height": 96,
+          "id": 3,
+          "name": "relay-cabinet",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 50,
+          "x": 836,
+          "y": 160
+        },
+        {
+          "height": 8,
+          "id": 4,
+          "name": "nova",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 16,
+          "x": 437,
+          "y": 328
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "draworder": "topdown",
+      "id": 2,
+      "name": "interactions",
+      "objects": [
+        {
+          "height": 110,
+          "id": 20,
+          "name": "terminal",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 100,
+          "x": 60,
+          "y": 205
+        },
+        {
+          "height": 105,
+          "id": 21,
+          "name": "relay",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 112,
+          "x": 770,
+          "y": 235
+        },
+        {
+          "height": 65,
+          "id": 22,
+          "name": "nova",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 120,
+          "x": 385,
+          "y": 285
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
+    }
   ],
   "nextlayerid": 3,
-  "nextobjectid": 8,
+  "nextobjectid": 40,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tileheight": 50,

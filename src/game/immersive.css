@@ -23,3 +23,8 @@ html:has(.rpg-app),body:has(.rpg-app),body:has(.rpg-app) #root{height:100%;margi
 .city-context-prompt{position:absolute;z-index:20;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #78e8dc;border-radius:5px;background:#0b0d19ed;color:#f5f0f5;box-shadow:0 5px 22px #05060bd9;font:700 11px ui-monospace,monospace;pointer-events:none}.city-context-prompt kbd{padding:3px 6px;border:1px solid #72e0d7;border-radius:3px;background:#172522;color:#9bf2e9}.city-context-prompt small{color:#aaa6b5;font:9px ui-monospace,monospace}.city-context-prompt+.touch-controls{bottom:0}
 .map-player-pulse{fill:#81f4e3;stroke:#071217;stroke-width:2;filter:drop-shadow(0 0 4px #85fff0);animation:map-pulse 1.8s ease-in-out infinite alternate}@keyframes map-pulse{to{r:7;opacity:.65}}
 .scene-transition{position:fixed;z-index:115;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#12131e 0%,#090a14 72%);animation:scene-crossfade 420ms ease-out both}@keyframes scene-crossfade{0%{opacity:0}24%{opacity:1}100%{opacity:0}}
+/* La etiqueta de escena tenía top y bottom a la vez y se estiraba como una columna que tapaba el terminal. */
+.rpg-app .rpg-canvas .scene-label{top:auto;height:auto;max-width:min(320px,60vw)}
+/* La calle (900×420) es más panorámica que casi cualquier pantalla: con `cover` se recortaban los lados
+   (terminal y relé quedaban fuera de vista). `contain` muestra el mundo completo. */
+.rpg-app .rpg-canvas .game canvas{object-fit:contain!important}

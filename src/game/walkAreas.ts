@@ -2,6 +2,7 @@
 // Los bloqueos son la huella de los muebles en el piso, no el dibujo completo: la parte alta del
 // personaje puede pasar por delante o detrás de un mueble sin que el cuerpo choque con él.
 import apartmentMap from './apartment-map.json';
+import streetMap from './boot-street-map.json';
 
 export type Place = 'home' | 'cafe' | 'roof' | 'balcony';
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -11,10 +12,15 @@ export type WalkArea = { minX: number; maxX: number; minY: number; maxY: number;
 export const FEET = { halfW: 11, up: 5, down: 4 } as const;
 
 type TiledObject = { x: number; y: number; width: number; height: number };
-const layerObjects = (name: string): TiledObject[] =>
-  ((apartmentMap.layers as { name: string; objects?: TiledObject[] }[]).find((l) => l.name === name)?.objects ?? []);
+const objectsOf = (map: { layers: unknown }, name: string): TiledObject[] =>
+  ((map.layers as { name: string; objects?: TiledObject[] }[]).find((l) => l.name === name)?.objects ?? []);
+const toRects = (objs: TiledObject[]): Rect[] => objs.map((o) => ({ x: o.x, y: o.y, w: o.width, h: o.height }));
 
-export const homeBlockers: Rect[] = layerObjects('collision').map((o) => ({ x: o.x, y: o.y, w: o.width, h: o.height }));
+export const homeBlockers: Rect[] = toRects(objectsOf(apartmentMap, 'collision'));
+
+/** Calle de Boot Sequence (900×420): el asfalto termina en y≈345; más abajo están los tejados. */
+export const STREET_AREA: WalkArea = { minX: 30, maxX: 862, minY: 205, maxY: 345, blockers: toRects(objectsOf(streetMap, 'collision')) };
+export const STREET_SPAWNS = { owner: [275, 320], guest: [350, 320] } as const;
 
 export const WALK_AREAS: Record<Place, WalkArea> = {
   home: { minX: 22, maxX: 878, minY: 108, maxY: 470, blockers: homeBlockers },
