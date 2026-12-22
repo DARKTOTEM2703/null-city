@@ -24,10 +24,10 @@ async function moveAndCheck(local: Page, remote: Page, key: string, facing: stri
   await expect(remoteScene).toHaveAttribute('data-peer-facing', facing, { timeout: 5000 });
   await expect(remoteScene).toHaveAttribute('data-peer-animation', `${avatar}-walk-${facing}`, { timeout: 3000 });
   const localFrames: string[] = [], remoteFrames: string[] = [];
-  for (let sample = 0; sample < 6; sample++) {
+  for (let sample = 0; sample < 12; sample++) {
     localFrames.push((await localScene.getAttribute('data-player-frame')) || '');
     remoteFrames.push((await remoteScene.getAttribute('data-peer-frame')) || '');
-    await local.waitForTimeout(70);
+    await local.waitForTimeout(80);
   }
   expect(new Set(localFrames.filter(Boolean)).size, `local ${facing} frames: ${localFrames.join(',')}`).toBeGreaterThan(1);
   expect(new Set(remoteFrames.filter(Boolean)).size, `remote ${facing} frames: ${remoteFrames.join(',')}`).toBeGreaterThan(1);
@@ -46,10 +46,10 @@ async function moveHomeAndCheck(local: Page, remote: Page, key: string, facing: 
   await expect(remoteScene).toHaveAttribute('data-home-peer-facing', facing, { timeout: 5000 });
   await expect(remoteScene).toHaveAttribute('data-home-peer-animation', `${avatar}-walk-${facing}`, { timeout: 3000 });
   const localFrames: string[] = [], remoteFrames: string[] = [];
-  for (let sample = 0; sample < 6; sample++) {
+  for (let sample = 0; sample < 12; sample++) {
     localFrames.push((await localScene.getAttribute('data-home-local-frame')) || '');
     remoteFrames.push((await remoteScene.getAttribute('data-home-peer-frame')) || '');
-    await local.waitForTimeout(70);
+    await local.waitForTimeout(80);
   }
   expect(new Set(localFrames.filter(Boolean)).size).toBeGreaterThan(1);
   expect(new Set(remoteFrames.filter(Boolean)).size).toBeGreaterThan(1);

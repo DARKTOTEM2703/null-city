@@ -11,7 +11,7 @@ async function createSession(page:import('@playwright/test').Page){
 test('NULL//VOICE abre desde el mundo y productividad; respuesta escrita, guía y nota privada',async({page})=>{
  await createSession(page);
  await page.getByTestId('open-voice').click();await expect(page.getByTestId('voice-academy')).toBeVisible();
- await page.getByRole('button',{name:/Café Lúmen/}).click();await expect(page.getByText('What drink would you like?')).toBeVisible();
+ await page.getByRole('button',{name:/Café Lúmen A1/}).click();await expect(page.getByText('What drink would you like?')).toBeVisible();
  mkdirSync('artifacts/voice',{recursive:true});await page.screenshot({path:'artifacts/voice/cafe-a1-desktop.png'});
  await page.getByTestId('voice-answer').fill('A coffee, please. Could I also have some water?');await page.getByTestId('voice-check').click();
  await expect(page.getByTestId('voice-feedback')).toContainText('El pedido se entiende');
@@ -24,7 +24,7 @@ test('NULL//VOICE abre desde el mundo y productividad; respuesta escrita, guía 
 });
 
 test('interactuar con Nova abre la conversación de inglés desde el escenario',async({page})=>{
- await createSession(page);await page.getByTestId('quest-journal').click();await page.getByTestId('adventure-wake').click();await page.getByTestId('quest-journal').click();
+ await createSession(page);await page.getByRole('dialog',{name:'Invitación privada'}).getByRole('button',{name:'×'}).click();await page.getByTestId('quest-journal').click();await page.getByTestId('adventure-wake').click();await page.getByTestId('quest-journal').click();
  await walkToInteraction(page,'nova',{minX:390,maxX:480,minY:315,maxY:390});
  await page.keyboard.down('e');await page.waitForTimeout(160);await page.keyboard.up('e');
  await expect(page.getByTestId('voice-academy')).toBeVisible();
