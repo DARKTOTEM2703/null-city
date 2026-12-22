@@ -1,5 +1,14 @@
 # Hoja de ruta
 
+## Compatibilidad móvil (Playwright emulado comprobado localmente)
+
+- [x] Se mantienen WASD, flechas, Gamepad API y accesos de escritorio. En pantallas táctiles aparecen joystick virtual y botón contextual en ciudad/apartamento. La entrada usa el delta de Phaser y no aumenta frecuencia de mensajes WebSocket.
+- [x] En vertical se muestra una indicación no bloqueante para girar durante la exploración; el editor/estudio queda en vertical. Los editores Java, práctica y SQL tienen barra táctil `{ } [ ] ( ) ;`, mantienen el caret y no fuerzan cierre del teclado.
+- [x] Ajustes Baja/Media/Alta/Automática, viewport con safe areas y targets táctiles de 44 px. Automática reduce efectos mediante señales locales del navegador. Canvas fallback, WebGL y límites FPS existentes se conservan.
+- [x] Manifest PWA y service worker cachean únicamente shell/recursos estáticos; API y WebSocket son network-only. La misma identidad autorizada puede recuperar el slot existente de sala en otra sesión, sin admitir un tercer jugador.
+- [x] E2E local Chromium/Pixel 7 emulado comprobó PWA, orientación, joystick, movimiento con sesión PC, barra de símbolos y editor. Capturas: `artifacts/multiplayer/mobile-portrait-editor.png`, `mobile-landscape-exploration.png`, `mobile-pc-shared-party.png`.
+- [ ] No se comprobaron equipos Android/iOS reales, instalación de pantalla de inicio en móviles físicos, Bluetooth, batería ni FPS/uso térmico en dispositivos. No hay modo offline de partidas. App switching y reconexión prolongada necesitan validación en hardware físico.
+
 ## Alfa privada en GCP — desplegada y verificada parcialmente
 
 - [x] Código publicado en GitHub como repositorio privado `DARKTOTEM2703/null-city`, rama `main`; `gitleaks` no detectó secretos entre los archivos versionados.
@@ -236,3 +245,138 @@ La campaña de **20 distritos, 120 niveles principales y 12 opcionales de React*
 5. Seguir desarrollando hogar, mascota, álbum, decoración, exploración, actividades cooperativas y citas opcionales en función del interés de los jugadores.
 
 Todo contenido ampliable debe usar contratos declarativos versionados, no requerir IA generativa durante la partida y permanecer fuera del conteo de niveles de campaña. Ajustar dificultad por evidencia de competencia individual, no por horas, monedas o experiencia acumulada. No implementar rachas, pérdida por ausencia ni presión de actividad diaria. El criterio de éxito es constancia sostenible, autonomía, retención y capacidad de construir aplicaciones reales.
+
+## NULL//WORKSPACE: primera entrega funcional local
+
+- [x] Se agregó al HUD una entrada a `NULL//WORKSPACE`, donde se abre un tablero de tres columnas para organizar tareas de estudio/trabajo sin salir del juego.
+- [x] Las tareas guardan título, detalle, estado, prioridad y fecha opcional en PostgreSQL mediante la migración versionada `009_workspace_tasks.sql` y API autenticada.
+- [x] Privacidad por defecto: tareas personales solo para su dueño; compartir requiere membresía autenticada de la misma sala. La pareja puede leer las compartidas, pero el backend rechaza editar/borrar tareas ajenas. Sin monedas, rachas, puntos ni aprobación académica.
+- [x] Backend valida campos, fechas y estados; limita a 100 tareas/512 KiB por persona y utiliza consultas parametrizadas. Migración ejecutada solo en PostgreSQL local desechable, no en Neon.
+- [x] `pnpm build`, `pnpm test` (6 pruebas), `pnpm content:check`, `git diff --check`, migración local y `TEST_DATABASE_URL=... go test -count=1 -race ./...` pasaron. Playwright `pnpm exec playwright test e2e/workspace.spec.ts --workers=1` pasó 1/1 con dos identidades locales: compartir/solo lectura, aislamiento de tarea privada, cambio de estado y recarga desde API al reabrir el panel.
+- [ ] No está publicado ni migrado en Neon; hacerlo requerirá autorización explícita.
+- [ ] No hay validación humana todavía. Calendario mensual, arrastrar tarjetas, Pomodoro, flashcards independientes, proyectos y Git de Studio, portafolio y shell de `NULL//OS` no están implementados. La agenda actual solo lista fechas opcionales de tareas.
+
+## Mapa de los cinco módulos
+
+- `NULL//LIFE`: hogar cooperativo inicial comprobado; cocina jugable, ropa amplia, álbum permanente y más actividades siguen pendientes.
+- `NULL//ACADEMY`: campaña 20/120 y 12 React opcionales conservada. El catálogo sigue diseñado y el evaluador Java arbitrario está cerrado.
+- `NULL//WORKSPACE`: tablero personal/compartido arriba descrito, comprobado localmente; el resto del organizador sigue pendiente.
+- `NULL//STUDIO`: clientes ficticios, PR, pruebas, seguridad y exportación de portafolio todavía no son una empresa jugable.
+- `NULL//OS`: no implementado; definirlo después de validar las herramientas productivas. Debe funcionar sin Phaser y no limitarse a pantallas sin acciones.
+
+El alcance educativo no cambia. La siguiente fase debe basarse en observación de uso; no crear servicios facturables, conectar Neon ni desplegar sin autorización.
+
+## Móvil: autenticación entre dispositivos y productividad independiente
+
+- [x] La autenticación existente permite recuperar la cuenta en otro navegador con código de un solo uso rotado; el flujo de entrada devuelve el rol autoritativo de la plaza. El servidor permite reemplazar el WebSocket anterior de la misma identidad, no crea un segundo slot, cierra el socket anterior (4001) y protege la plaza del cleanup tardío. Sala sigue siendo máximo dos identidades; invitación y controles no se debilitaron.
+- [x] Cliente detiene reconexiones terminales/reemplazadas y enseña estado desconectado. La conexión vuelve al regresar a aventura. La app dormida deja Phaser inactivo y el flujo probado tras cambio de visibilidad se reconecta.
+- [x] Modo productividad accesible desde menú y HUD. Phaser/Apartment cargan con import dinámico y se desmontan al salir del mundo. Al entrar directo a productividad no se solicita el módulo del juego ni se abre el WebSocket `/ws`; al volver a aventura se vuelve a conectar.
+- [x] Reutiliza servicios actuales: agenda de fechas opcionales de Kanban, tareas personales/compartidas, bitácora, plantillas y práctica manual, Boot Sequence e inglés. “Proyectos en pareja” actualmente es planificación con tareas compartidas; no es editor colaborativo. No se implementa un calendario mensual, flashcard separado o proyecto multarchivo sincronizado.
+- [x] Service worker no intercepta `/api/` ni `/ws`, ni guarda sesiones/información privada en Cache Storage. Los recursos estáticos versionados siguen cacheables.
+- [x] Pruebas añadidas en `e2e/mobile-auth-productivity.spec.ts`: dos móviles emulados, recuperación/cambio de dispositivo, transferencia del socket, reanudación simulada tras background, productividad sin Phaser/WS y retorno al juego. `labs-and-rooms.spec.ts` cubre tercera identidad; `mobile-compatibility.spec.ts`, escritorio+móvil; `boot-generator.spec.ts`, dos escritorios.
+- [ ] Pruebas emuladas no verifican teléfonos/tabletas físicos, suspensión larga, iOS PWA instalada, Bluetooth, batería, datos celulares ni rendimiento térmico. No desplegado ni validado contra Neon.
+
+### Aceptación local (21 de diciembre de 2026)
+
+- [x] PostgreSQL 16 desechable, solo loopback `127.0.0.1:55482`, base `nullcity_test`: migraciones explícitas locales y `TEST_DATABASE_URL=... go test -count=1 -race ./...` pasó. La integración prueba traspaso de socket de misma identidad y que el reemplazo no duplique plaza; también conserva rechazo de tercera identidad y recuperación de un solo uso.
+- [x] `pnpm build`, `pnpm content:check`, `pnpm test` (2 archivos/6 pruebas) y `git diff --check` pasaron.
+- [x] Playwright focalizado: `pnpm exec playwright test e2e/mobile-auth-productivity.spec.ts e2e/mobile-compatibility.spec.ts e2e/labs-and-rooms.spec.ts e2e/boot-generator.spec.ts --workers=1`: 6/6. Incluye PC+PC, PC+Pixel emulado, Pixel+iPhone emulados, recuperación en contexto nuevo con rotación, cambio de socket, reconexión tras simular app en background, rechazo de tercero y productividad sin Phaser ni WebSocket de juego.
+- [x] La prueba abre productividad desde aventura y confirma que el canvas desaparece y el socket autenticado se cierra; regresar monta el juego y conecta de nuevo. Otro contexto abre productividad directamente desde menú y verifica que no solicita módulos de City/Apartment ni ruta `/ws` del juego.
+- [ ] Pruebas de navegador emulado no prueban suspensión larga o navegación de fondo en teléfonos físicos, instalación PWA real, Bluetooth ni batería. No hubo publicación ni acceso a Neon/GCP. Java arbitrario permanece cerrado.
+
+La migración 009 de Workspace se utilizó exclusivamente en la base desechable local descrita; no se aplicó a Neon. No se desplegó ni creó infraestructura.
+
+## Hogar: primera ampliación del espacio compartido
+
+- [x] Se añadió el balcón como cuarto espacio del apartamento existente. Fondo cyberpunk/gótico/cozy de arte de desarrollo `src/assets/apartment-balcony-night.webp` (WebP de 167 KB en la compilación), mesa/tazas y plantas integrados en una escena amplia. No requiere shader ni servicio remoto.
+- [x] Navegar al balcón y volver a casa se comunica como acción de sala autenticada. Ambos clientes actualizan la escena; “Compartir un té en silencio” reutiliza la pose social de sentarse y no da recompensas/progreso.
+- [x] `pnpm exec playwright test e2e/apartment-balcony.spec.ts --workers=1` pasó 1/1 con dos contextos Chromium. Capturas: `artifacts/multiplayer/shared-balcony-owner.png` y `shared-balcony-partner.png`.
+- [x] Build y checks de contenido/unitarios previos a la prueba pasaron; `go test -count=1 -race ./...` con PostgreSQL desechable loopback pasó con la acción de balcón incluida en la allowlist de acciones.
+- [ ] La ubicación del hogar, fases narrativas y personalización propia del balcón no se persisten como un nuevo dato. Cocina, dormitorio interactivo, jardín, pesca, cocina/jardinería funcional, álbum persistente y minijuegos recreativos no están implementados por esta entrega.
+- [ ] No hubo sesión humana observada ni prueba en teléfonos físicos. No conectar Neon, crear recursos ni desplegar sin autorización.
+
+## Corrección de entrada y presencia del apartamento (comprobada localmente, 21-dic-2026)
+
+- [x] El segundo sprite del apartamento ahora permanece oculto si la pareja está ausente; aparece al confirmar la presencia por WebSocket. El HUD ya no muestra visualmente dos personas cuando solo hay una conectada.
+- [x] Se añadió una guía de controles dentro de la escena. WASD/flechas siguen movimiento; la entrada también se recoge directamente a nivel de ventana para evitar que dependa del foco del canvas; `E` abre la computadora. Escritura en formularios/editores no mueve al personaje.
+- [x] Playwright con dos sesiones sobre PostgreSQL 16 desechable loopback confirmó: sprite ausente antes de entrar la segunda persona, ambos presentes después, movimiento de A y posición remota de B sincronizados, y `E` abre el laboratorio. `pnpm exec playwright test e2e/apartment-balcony.spec.ts --workers=1`: 1/1. Build y 9 unit tests también pasan.
+- [ ] El estilo pixel art es deliberado; esta corrección no cambia los recursos artísticos ni declara mejorada la resolución en pantallas físicas. No se midió rendimiento real ni se probó hardware móvil.
+- [x] La corrección cliente quedó publicada en Vercel como `dpl_9B6XyDEoZ4Q1n47CbyyaNuimzNgc`; smoke remoto `e2e/vercel-cloud-origin.spec.ts` pasó 1/1. No cambió el backend Cloud Run ni Neon.
+
+## Rediseño visual del menú inicial (21 de diciembre de 2026)
+
+- [x] El menú de inicio ahora usa una ilustración original de NULL//CITY a pantalla completa, paleta nocturna púrpura/magenta/ámbar, lluvia ligera, marca propia y navegación vertical para continuar, nueva partida, unirse y música ambiental opcional.
+- [x] Crear partida, unirse y recuperar cuenta tienen pantallas secundarias. Los formularios conservan los endpoints y validaciones existentes; no se relajó el acceso restringido de alfa.
+- [x] La selección muestra retratos de los sprites existentes y animación breve de reposo; permite escoger avatar y nombre. No hay personalización individual de pelo/ropa ni preview de atuendos todavía.
+- [x] Las pantallas se inspeccionaron en Chromium a 1440×900 y 390×844. Capturas: `artifacts/title/main-menu-1440x900.png`, `new-game-1440x900.png`, `new-game-mobile-390x844.png`.
+- [x] `pnpm build`, `pnpm test` (6/6), `pnpm content:check`, `git diff --check` y `pnpm test:e2e:local` pasaron. Playwright local: 13 pasaron, 1 prueba remota se omitió; incluye navegación real del menú, dos participantes, recuperación móvil, trabajo, apartamento y fallback Canvas.
+- [ ] Esta entrega rediseña el menú y ordena el acceso a pantallas existentes; no significa que todo el mundo tenga un rediseño integral. Las escenas de apartamento/café/azotea/calle usan recursos artísticos ya existentes. Falta revisar y mejorar escenas de distrito, atlas de mobiliario y sprites de NPC, además de ropa/cabello personalizables.
+- [ ] Las capturas y pruebas son de navegador local. No se tocó Neon, GCP ni bases remotas; no hubo despliegue. El evaluador arbitrario Java sigue deshabilitado.
+
+## NULL//VOICE: conversación inicial A1/A2 (21 de diciembre de 2026)
+
+- [x] Academia accesible desde el HUD del mundo, la interacción de E con Nova, el menú social de Café Lúmen y una pestaña de NULL//WORKSPACE. Usa escenas locales predeterminadas; no depende de servicios de IA.
+- [x] Tres actividades reproducibles: conocer a Nova, pedir una bebida y un standup técnico breve. A1 usa frases cortas; A2 añade contexto y una pregunta profesional. Cambiar de A1/A2 se guarda por identidad en el navegador.
+- [x] Subtítulos en inglés, traducción opcional, ejemplo repetible, velocidad de voz ajustable, tarjetas de vocabulario y repaso con intervalos 1/3/7/14/30 días. Historial y fechas de vocabulario quedan en almacenamiento local por identidad/navegador.
+- [x] Respuesta escrita siempre disponible. El reconocimiento del navegador, cuando existe, requiere aceptación de un aviso y acción de pulsar para hablar; la transcripción queda editable. `speechSynthesis` del navegador/OS reproduce las frases. La aplicación no captura ni almacena audio.
+- [x] Al pulsar guardar, la transcripción y retroalimentación de práctica se crean como nota privada autenticada de bitácora con repaso sugerido al día siguiente. No se registra audio.
+- [x] La retroalimentación determinista revisa patrones elementales de vocabulario/estructura, da señales de claridad y sugiere cambios. No califica acento, pronunciación ni fluidez real, y no certifica nivel.
+- [x] `pnpm test` pasa 9 unit tests. `e2e/voice-academy.spec.ts` pasa 3 E2E con interfaz: abrir desde HUD/área social y NPC Nova, escribir y guardar nota, usar desde productividad sin canvas, y exigir consentimiento antes de una transcripción simulada.
+- [x] Verificación final local: `pnpm build`, `pnpm test`, `pnpm content:check`, `git diff --check`, `TEST_DATABASE_URL=... go test -count=1 -race ./...` y `pnpm test:e2e:local` pasaron. E2E local completo: 16 pasaron, 1 prueba remota de producción fue omitida por opt-in. Incluye la conversación con Nova y la continuación del diálogo narrativo al cerrar NULL//VOICE; pruebas locales únicamente, sin Neon/GCP.
+- [ ] La API SpeechRecognition la controla el navegador/proveedor y podría procesar audio externamente; no ofrecemos reconocimiento local garantizado. El E2E simula esa API, no valida micrófonos reales ni permisos de Android/iOS/Safari. Siempre se muestra la alternativa escrita.
+- [ ] Diagnóstico de nivel, B1/B2/C1, adaptatividad real, historia de errores sincronizada entre dispositivos, pronunciación, fluidez, llamadas o diálogo abierto no están implementados. El vocabulario/intervalos e historial reciente son locales; solo las transcripciones que el usuario guarda se sincronizan mediante la bitácora.
+- [ ] No hay aprendizaje certificado ni integración con un proveedor IA. No se añadieron endpoints, migraciones ni infraestructura; la nota usa la API de bitácora existente. No se tocó Neon/GCP.
+
+## Frontend Vercel + backend Cloud Run (desplegado y verificado)
+
+- [x] Se hizo visible la invitación cuando la pareja aún no está conectada. El dueño copia un link que lleva la sala/token en el fragmento URL; al abrirlo, la pareja llega al formulario con la invitación cargada, y desaparecen los campos manuales redundantes. El mensaje 403 diferencia código de alta inválido de invitación/sala denegada.
+- [x] La caminata usa dos poses alternadas a menor frecuencia, velocidad algo menor y orientación horizontal estable; se mantiene la interpolación WebSocket existente. No equivale a una validación visual humana de animación en los dispositivos de la pareja.
+- [x] Playwright local comprobó creación y presentación de invitación mediante API simulada, copia/fallback, parseo de invitación válida e incompleta y apertura directa del link (3/3). Smoke remoto (1/1) comprobó el shell, assets versionados, REST sin sesión y handshake WSS. No se consumieron códigos reales ni se probó el alta real de la pareja.
+- [x] Vercel production deployment `dpl_3m4kqPz5zJsde5UwSmHvJEW3hTjE` quedó READY en `https://null-city-tau.vercel.app`. No se modificaron Cloud Run ni Neon.
+
+- [x] Miniatura social con metadatos Open Graph/Twitter large card. El arte de portada original se sirve como JPEG versionado `public/og-nullcity-v2.jpg` (1600×900, 302 KB) para compatibilidad de crawlers; HTML revalida y la imagen usa caché immutable.
+- [x] Vercel production actualizado a deployment `dpl_76gjhnY1ZZEdkyB1FD4D1CKZ4fU9`, READY y asignado al alias `https://null-city-tau.vercel.app`. HTML y JPEG responden 200 al user-agent `Discordbot/2.0`; `e2e/vercel-cloud-origin.spec.ts` pasa 1/1 remoto. Discord puede conservar previews viejos; probar enlace con query nuevo. No se tocó Cloud Run ni Neon.
+- [x] Vercel Hobby del usuario `darktotem2703` confirmado; proyecto `null-city` creado en el equipo `darktotem2703s-projects`, sin planes/add-ons de pago. Producción: [https://null-city-tau.vercel.app](https://null-city-tau.vercel.app), deployment vigente `dpl_76gjhnY1ZZEdkyB1FD4D1CKZ4fU9`, estado READY. La ruta `/` responde 200 sin inicio de sesión Vercel; acceso académico sigue bajo autenticación del juego. Assets con hash usan cache immutable; HTML/service worker/manifest revalidan.
+- [x] `.vercelignore` excluye `.env*`, `.neon`, backend Go, evaluador, docs y E2E del upload. `VITE_BACKEND_ORIGIN` es el origen público de Cloud Run, nunca credenciales. No hay funciones serverless ni proxy WebSocket.
+- [x] Neon migración 009 aplicada exclusivamente en proyecto `ID_PRIVADO` (`null-city-game`, `aws-us-east-2`), branch `nullcity-alpha` `ID_PRIVADO`, DB `neondb`. Checksum `7825e3b0d46054d3a7d26b91ca7fa92175ad1d24610c4bd4e41438e2f48bbfff`; post-check ledger 001–009 coincide con los nueve SQL locales. Grants confirmados para `nullcity_app` (SELECT/INSERT/UPDATE/DELETE en tabla y USAGE de secuencia). `production` (`ID_PRIVADO`) no se modificó.
+- [x] Imagen `ID_PRIVADO`, digest `sha256:867f19ccfe099001e182706befb0c6349d10f2848bcd308834d37caa25b95bf2`, subida al Artifact Registry ya existente. Cloud Run nueva revisión `null-city-00003-zek`, 100% tráfico; revisión anterior `null-city-00002-pb8` conservada. Variable de origen exacta `https://null-city-tau.vercel.app`. No se creó otro servicio/recurso.
+- [x] Servicio permanece con 1 vCPU, 512 MiB, min 0 (valor por defecto), max 1, concurrencia 20 y timeout 3600 s. `DATABASE_URL` y códigos permanecen como referencias a Secret Manager; no se mostraron sus valores ni se consumieron invitaciones.
+- [x] Salud real de la revisión: `/`, `/health`, `/health/db` → 200; `/api/workspace/tasks` sin token → 401, CORS preflight → 204 y ACAO exacto; handshake WSS desde el origen Vercel → 101. Playwright remoto `PLAYWRIGHT_BASE_URL=https://null-city-tau.vercel.app pnpm exec playwright test e2e/vercel-cloud-origin.spec.ts --workers=1`: 1/1. Verificó shell, asset immutable, API sin sesión y WSS sin enviar token.
+- [x] Antes del despliegue: PostgreSQL desechable local migrado 001–009; `go test -count=1 -race ./...` pasó. La imagen local respondió `/health/db` 200 y el E2E de dos orígenes contra ella pasó 5/5 (PC+PC, PC+móvil y móvil+móvil emulados). Build Vercel local 22 MB/31 archivos; bundle dirigido a producción sin localhost ni marcadores de URL PostgreSQL.
+- [ ] No se creó una partida remota ni se probaron cuentas reales para respetar las dos invitaciones reservadas. La operación de sesión completa con las personas autorizadas aún falta. Vercel y Cloud Run ya tienen handshake/REST compatibles, pero no se comprobó jugabilidad remota con esas cuentas.
+- [ ] No hay comparación de CDN contra uso anterior en métricas de Cloud Run ni medición de carga/FPS/transferencia desde equipos reales. El WebSocket abierto mantiene activa la instancia Cloud Run; no se promete reducción de costos por separar estáticos.
+- [ ] La vista de lista de migraciones fue leída con cuenta `neondb_owner`; no se expusieron credenciales. La migración fue aditiva, sin deletes ni backfill de datos.
+
+Rollback de tráfico Cloud Run: `gcloud run services update-traffic null-city --project=PROYECTO_GCP --region=us-central1 --to-revisions=null-city-00002-pb8=100`. La producción estática de Vercel puede repromoverse desde el deployment previo de Vercel; Cloud Run conserva también su frontend same-origin.
+
+## Revisión de gameplay Boot Sequence (local, 21-dic-2026)
+
+- [x] La cámara sigue al protagonista con interpolación normalizada al tiempo de frame, de modo que el seguimiento no dependa de 60 Hz. Ambos avatares voltean según dirección horizontal y reproducen cuatro poses al caminar; la posición remota se interpola desde mensajes WebSocket limitados, no desde cada frame.
+- [x] `E` o el botón táctil contextual activa Nova, la terminal y el relé cuando el jugador está en rango. Nova y la terminal producen una burbuja de diálogo dentro de Phaser; la secuencia del robot hace que un robot visible recorra el mapa hasta el repetidor y el relé responde con un flash. Una pequeña señal sintetizada localmente confirma las interacciones y respeta los volúmenes de efectos.
+- [x] Los cambios entre apartamento, calle y espacios sociales usan una transición breve superpuesta. La primera pista de controles se enseña durante el onboarding, y la ayuda de interacción aparece únicamente al acercarse a un objeto. El checkpoint narrativo individual (despertar, Nova, misterio, generador, robot, práctica, recompensa/descanso) usa una ruta autenticada de backend y una fila por identidad; si el servicio está temporalmente inaccesible, el navegador usa su respaldo local.
+- [x] La migración aditiva `010_story_checkpoints.sql` y las pruebas de propietario/aislamiento se aplicaron exclusivamente a PostgreSQL desechable local. La suite Go con `-race` pasó contra esa DB; checksum de `010_story_checkpoints.sql`: `1fb992d32065a135575024c8d4c6808cd285dcf30d9823981e860e15c9ff385a`. No se aplicó a Neon `nullcity-alpha` ni a production.
+- [x] La prueba final de dos contextos recorrió despertar, presencia de pareja, terminal/diálogo, pista asimétrica del generador, programación, revisión y animación del robot, cierre/reapertura y recuperación del checkpoint narrativo, además de movimiento y reconexión. Playwright objetivo pasó 8/8: `VITE_BACKEND_ORIGIN=http://127.0.0.1:8080 pnpm exec playwright test e2e/boot-generator.spec.ts e2e/apartment-balcony.spec.ts e2e/title-screen.spec.ts e2e/private-invite-first-account.spec.ts --workers=1`.
+- [x] Capturas verificadas de las escenas de apartamento, generador y robot se guardan en `artifacts/multiplayer/`; el recorrido produce `generator-owner.png`, `generator-operator.png` y `robot-reached-relay.png`.
+- [x] El robot de servicio usa el sprite pixel-art original `src/assets/service-robot-pixel.png`; la captura `robot-reached-relay.png` confirma que ambos protagonistas y el robot quedan visibles al terminar la secuencia. Los dos jugadores aparecen en posiciones separadas al entrar, incluso si el WebSocket entrega presencia antes de que Phaser termine de crear la escena.
+- [x] El panel extenso de misión se cierra después de una ejecución visual; se puede volver a abrir desde MISIÓN. Los controles aparecen durante la guía inicial y la banda duplicada del HUD desaparece al cerrar la guía. La prueba E2E verifica la guía/ocultamiento. La secuencia de caminar usa el ciclo animado también en movimiento vertical; el atlas actual no tiene vista posterior, por lo que no se declara animación trasera completa.
+- [x] La primera guía del apartamento aparece dentro del mundo y avanza de “moverse” a “acercarse a la computadora” después de la primera caminata. El marcador y el aviso de `E · Usar computadora` ahora aparecen en cuanto el personaje se acerca, aunque la guía siga visible. El botón táctil queda deshabilitado fuera de alcance; `E` abre el laboratorio al llegar. El formulario de invitación en móvil puede desplazarse, y su CTA no queda fuera del alcance por el alto de la tarjeta.
+- [x] El minimapa lee la posición actual del canvas de ciudad o del apartamento. La prueba confirma que el marcador cambia al mover al personaje dentro de casa.
+- [x] El cliente cierra una conexión rechazada con código WebSocket personalizado válido (`4003`), no con el código reservado `1008` que el navegador rechaza desde `WebSocket.close()`. La prueba de invitación en móvil verifica que el contenedor permite desplazarse hasta el botón de entrada.
+- [x] Verificación local: `pnpm build` pasó; `pnpm test` pasó (3 archivos, 9 pruebas); `VITE_BACKEND_ORIGIN=http://127.0.0.1:8080 pnpm exec playwright test e2e/apartment-balcony.spec.ts --workers=1` pasó (1/1, dos contextos); `VITE_BACKEND_ORIGIN=http://127.0.0.1:8080 pnpm exec playwright test e2e/apartment-balcony.spec.ts e2e/title-screen.spec.ts e2e/private-invite-first-account.spec.ts --workers=1` pasó (7/7). Los recorridos usaron el backend local y PostgreSQL desechable; no consumieron invitaciones reales ni conectaron Neon/GCP.
+- [x] Capturas locales de los dos participantes en el balcón: `artifacts/multiplayer/shared-balcony-owner.png` y `artifacts/multiplayer/shared-balcony-partner.png`. La prueba también comprobó el paso por la computadora, sincronización de presencia/movimiento y descanso compartido.
+- [ ] La primera prueba del aviso de escritorio falló porque el aviso solo se renderizaba tras ocultar la guía; se cambió para que aparezca por proximidad y la repetición pasó. Esto no constituye validación con jugadores.
+- [ ] No se ha observado una sesión humana de 30 minutos ni se puede afirmar todavía que la aventura sea divertida, que la guía sea comprendida sin ayuda o que ambos recuerden los conceptos. Hacen falta las opiniones de los dos estudiantes. Tampoco se verificó una partida remota en esta fase.
+- [ ] El checkpoint persiste la posición narrativa por jugador, no toda la posición exacta del avatar ni el estado efímero de cada rompecabezas. No otorga aprobación educativa.
+- [x] La imagen Docker multi-stage candidata `nullcity:boot-ID_PRIVADO` se construyó localmente (37,227,713 bytes; usuario runtime 65532, imagen distroless y sin JDK/evaluador). Al correrla contra PostgreSQL disposable local con `APP_ENV=development`, `/`, `/health` y `/health/db` respondieron 200. El E2E de esa imagen pasó aventura + apartamento 2/2 y, tras reiniciar el proceso para respetar su rate limit por IP, alta/menú 6/6. Una corrida conjunta inicial alcanzó el limitador normal; no se redujeron límites para las pruebas. No se validó el arranque con `APP_ENV=production`, que exige TLS `verify-full` y DNS Neon, ni se usó Neon para fingirlo.
+- [ ] Para publicar esta candidata se necesitaría aplicar `010_story_checkpoints.sql` únicamente a Neon `nullcity-alpha` y actualizar Cloud Run/Vercel de forma coordinada. Esas operaciones remotas siguen pendientes de autorización explícita; conservar la revisión vigente para rollback.
+- [ ] El build conserva avisos de chunks grandes de PGlite y `eval` dentro de esa dependencia; no se cambió esa parte en esta revisión.
+
+No se modificó infraestructura, Neon, despliegues ni la política del evaluador Java.
+
+## Ciclos direccionales de protagonistas (comprobación local, 21-dic-2026)
+
+- [x] Atlas PNG transparentes originales para ambos protagonistas: caminar e idle, 8 celdas por fila y 4 direcciones. Marcos recortados y pies alineados a un origen común; los ciclos de marcha avanzan por distancia realmente recorrida, también para el avatar remoto interpolado. FPS de Phaser y ritmo WebSocket permanecen independientes.
+- [x] Se conserva la hoja de poses sociales previa para sentarse/abrazarse/bailar; caminar/idle cambia de estado por avatar y rumbo. El movimiento del cabello/ropa está incluido en las poses dibujadas, no como rig o simulación física independiente.
+- [x] Playwright local con dos sesiones independientes comprobó abajo/arriba/izquierda/derecha para ambos avatares, local y remoto, tanto en la calle como en el apartamento; comprobó cambio de frames, idle al soltar, y posiciones separadas por rol al entrar a casa. `pnpm exec playwright test e2e/character-animation.spec.ts --workers=1`: 1/1.
+- [x] Video side-by-side de ambas perspectivas: `artifacts/animations/directional-coop-review.mp4` (19.5 s, 1920×640); capturas: `artifacts/animations/two-characters-city.png`, `partner-view-city.png` y `two-characters-apartment.png`. Se inspeccionaron visualmente el atlas, las capturas y fotogramas del video; no se hizo todavía una evaluación humana de naturalidad con los estudiantes ni prueba física móvil.
+- [ ] No se midieron FPS, latencia ni consumo; esta entrega no afirma rendimiento de hardware ni sustituye la opinión visual de la pareja.

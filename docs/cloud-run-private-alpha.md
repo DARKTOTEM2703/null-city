@@ -267,3 +267,23 @@ gcloud run services delete null-city --region=us-central1 --project=PROYECTO_GCP
 - La prueba local prolongada de cinco minutos con dos sesiones pasó; el uso muestreado fue bajo. No se puede afirmar una prueba Cloud Run de horas sin desplegar; 512 MiB todavía no queda certificado para soak Cloud Run.
 - La intención es desplegar con max 1, pero el spec actual no mostró ese campo; verificar o fijarlo antes de considerar invariable el límite. Una interrupción de revisión puede cerrar WebSockets; reconectan, pero el estado transitorio se reconstruye al unirse. El servicio existente está activo; no borrarlo como si aún no existiera.
 - Las competencias/repasos educativos siguen locales y Java no está conectado/habilitado. La web y actividades sí funcionan sin evaluador ni servicios de IA.
+
+## Corte de frontend Vercel Hobby (21-dic-2026)
+
+Se desplegó el frontend estático del repositorio a Vercel Hobby personal (`darktotem2703`), proyecto `null-city`, equipo `darktotem2703s-projects`. El deployment `dpl_7onpzZ1NbTgs6J94hMWwGWTnXVTF` quedó READY y alias de producción `https://null-city-tau.vercel.app`. La cuenta ya estaba autenticada con Vercel CLI. La URL pública respondió 200; el origen sólo hospeda recursos estáticos. No se contrataron add-ons/planes.
+
+Antes de crear la revisión Go se leyó la branch Neon de forma explícita: proyecto `ID_PRIVADO`, branch `nullcity-alpha` `ID_PRIVADO`, base `neondb`, host `ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech`. El host de `production` es diferente. Ledger previo 001–008; se presentó el pendiente exacto `009_workspace_tasks.sql` con SHA-256 `7825e3b0d46054d3a7d26b91ca7fa92175ad1d24610c4bd4e41438e2f48bbfff`. Se aplicó solo con `migrate-cloud`, opt-in explícito y TLS `verify-full`; ledger posterior registra 001–009 con ese checksum y grants de SELECT/INSERT/UPDATE/DELETE más USAGE de secuencia para `nullcity_app`. Neon `production` no fue modificado.
+
+La imagen local `ID_PRIVADO` pasó build, Go `-race`, migraciones locales 001–009 y E2E cross-origin 5/5 contra PostgreSQL disposable. Se subió al Artifact Registry existente con digest `sha256:867f19ccfe099001e182706befb0c6349d10f2848bcd308834d37caa25b95bf2`. Cloud Run creó `null-city-00003-zek` con 1 vCPU/512 MiB, min 0/max 1, concurrency 20, timeout 3600, `APP_ENV=production`, mismo service account/secrets y `NULLCITY_ALLOWED_ORIGINS=https://null-city-tau.vercel.app`. Primero se etiquetó sin tráfico, se verificaron health/DB, CORS y handshake WSS, luego pasó a 100%. La revisión `null-city-00002-pb8` sigue preservada para rollback.
+
+Validación remota sin códigos reales: `/`, `/health`, `/health/db` en la revisión candidata 200; GET sin token a `/api/workspace/tasks` 401; CORS preflight 204 con ACAO sólo para el origen Vercel; handshake WSS con `Origin` Vercel 101, sin enviar token. Playwright sobre la URL Vercel pasó `e2e/vercel-cloud-origin.spec.ts` 1/1: carga de UI, asset cacheable immutable, API protegida por auth y WSS. Ninguna invitación fue consumida; tampoco se crearon cuentas remotas. La conexión de dos cuentas autorizadas todavía no se probó.
+
+Rollback de tráfico conservado:
+
+```sh
+gcloud run services update-traffic null-city --project=PROYECTO_GCP --region=us-central1 --to-revisions=null-city-00002-pb8=100
+```
+
+La versión Cloud Run same-origin permanece accesible. La URL nueva y Cloud Run no comparten `localStorage`; la recuperación entre orígenes necesita el código de recuperación individual.
+
+No se midió uso real antes/después de CDN ni se certifica ahorro GCP: cualquier WebSocket abierto mantiene activa la instancia. Faltan sesión de juego real con ambos jugadores, latencia/FPS/dispositivos físicos, y comparación de métricas de transferencia/costo. El evaluador Java sigue cerrado.

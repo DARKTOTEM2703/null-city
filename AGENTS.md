@@ -104,6 +104,10 @@ El proceso normal de Go no ejecuta migraciones. El único comando es `go run . m
 
 La identidad nueva es ID opaco generado por backend; `/api/users` solo acepta displayName. JSON debe ser un único objeto, sin campos desconocidos ni contenido concatenado. Las migraciones no corren al iniciar el servicio.
 
+## Compatibilidad móvil y PWA
+
+Conservar WASD/flechas y controles existentes. La UI también ofrece joystick y acción táctil; los editores pueden mostrar `{ } [ ] ( ) ;`. El perfil gráfico `auto` es una preferencia persistida y usa señales del navegador para reducir efectos, sin prometer una tasa de FPS. La PWA no debe cachear rutas `/api` ni WebSocket. E2E Pixel/iPhone emulado no demuestra funcionamiento físico Android/iOS, Bluetooth ni autonomía. No desplegar cambios móviles sin autorización; mantener la ejecución arbitraria Java cerrada.
+
 ## Arte narrativo y pareja
 
 Se integró `src/assets/nullcity-couple-sprites.png`, atlas pixel art original de dos protagonistas adultos (hombre gótico y mujer alternativa cyberpunk). Sus secuencias del atlas alimentan poses de espera, pasos, sentada, abrazo y baile en Phaser. El prólogo cinematográfico introduce a la pareja y a Nova (ES + frase inglesa traducida) y deja el relato opcionalmente descartable. Café Lúmen y la azotea tienen composición, diálogos de NPC y transición visual. No son niveles educativos. El atlas conserva transparencia y se empaqueta localmente; no carga recursos remotos.
@@ -139,3 +143,47 @@ La prioridad inmediata sigue siendo validar Boot Sequence con sus dos estudiante
 Después de esa puerta, cualquier expansión será incremental y basada en contratos declarativos versionados, sin IA generativa en partida ni nuevos niveles de campaña: variantes deterministas, repasos adaptados a evidencia individual, selección de práctica por competencias demostradas, arena de algoritmos, laboratorio personal, incidentes empresariales e entrevistas reproducibles, portafolio exportable, bitácora e inglés continuos, e historial individual de fortalezas, errores y temas pendientes. Son objetivos futuros, no funciones actuales.
 
 La casa, recuerdos, mascota, decoración, exploración, actividades cooperativas y citas virtuales opcionales pueden acompañar la formación de manera permanente. No añadir rachas punitivas, pérdida por ausencia, presión diaria ni mecánicas adictivas. Medir el éxito por práctica sostenible, autonomía técnica, retención y capacidad de construir software real, no por horas jugadas o niveles marcados.
+
+## Módulos incrementales del universo (estado local comprobado)
+
+- `NULL//LIFE`: está implementado el apartamento cooperativo inicial, personalización pequeña, mascota, café y azotea. No declarar implementados cocina jugable, ropa amplia, álbum persistente ni sistemas sociales adicionales.
+- `NULL//ACADEMY`: conservar campaña declarativa 20/120 + 12 opcionales. Boot Sequence tiene interfaz y práctica, pero no aprobación Java de estudiantes; el evaluador arbitrario continúa deshabilitado.
+- `NULL//WORKSPACE`: entrega local inicial en `src/game/WorkspacePanel.tsx`: tablero con tareas personales privadas por defecto, estados, prioridad/fecha opcional y compartir voluntariamente con la pareja. El backend deriva autor de la sesión, valida sala/propietario, contenido y límites de 100 tareas/512 KiB por jugador. La pareja puede leer una tarea compartida; solo su autor puede cambiarla o borrarla. `server-go/migrations/009_workspace_tasks.sql` se aplicó y probó solo en PostgreSQL local desechable. No conectar Neon ni desplegar esta migración sin autorización.
+- `NULL//STUDIO`: dirección de producto; clientes ficticios, flujo de PR, requerimientos y portafolio todavía no son una empresa jugable.
+- `NULL//OS`: no implementado. No añadir un shell que solo parezca funcional; cualquier futura superficie productiva debe demostrar acciones reales y poder abrirse sin cargar Phaser.
+
+La primera entrega de Workspace pasó build, Vitest, `content:check`, `go test -race` contra PostgreSQL local desechable y `e2e/workspace.spec.ts` con dos sesiones independientes. No se midió aceptación humana. Calendario mensual, tablero ampliado, temporizador, flashcards independientes, proyectos de Studio y shell de OS siguen pendientes.
+
+## Compatibilidad móvil y productividad independiente (verificación local)
+
+El mismo flujo de sesión/invitación admite escritorio y navegadores móviles. `/api/rooms/join` deja revalidar a una identidad ya miembro sin crear otra plaza, devuelve el rol real y sigue rechazando una tercera identidad. Un WebSocket autenticado nuevo de la misma identidad reemplaza su conexión anterior; el servidor quita el socket viejo antes de insertar el nuevo y su cleanup tardío no borra la plaza actual. El socket anterior recibe cierre 4001, el cliente no entra en bucle de reconexión y muestra desconectado. Mantener autenticación, invitaciones, rate limits y autorización sin relajaciones.
+
+`NULL//WORKSPACE` se abre desde HUD o menú como una pantalla independiente. Cambiar de aventura desmonta City/Phaser y cierra su WebSocket; entrar directo desde menú tampoco importa los chunks de City/Apartment ni abre `/ws`. Reutiliza Kanban autenticado, bitácora, plantillas/editor, práctica manual y Boot Sequence/inglés. Agenda muestra fechas de tareas; “Proyectos en pareja” organiza tareas compartidas, no edita un proyecto multarchivo en vivo. No anunciar calendario completo, flashcards separadas ni colaboración de código en tiempo real. El service worker ignora API y WebSocket y cachea recursos estáticos.
+
+Playwright local emulado verificó PC+PC, PC+Android emulado, Android+iOS emulados, recuperación con código rotado en otro contexto/dispositivo, reemplazo de socket sin tercera plaza, reanudación tras simular app en segundo plano, rechazo de tercera identidad y productividad sin canvas/chunk de Phaser/WebSocket de juego. No certifica equipos físicos Android/iOS, instalación PWA física, Bluetooth ni duración real de suspensión móvil. No tocar Neon ni desplegar por esta verificación.
+
+## Entrega cozy incremental: balcón
+
+Se añadió una escena de balcón a la vivienda existente, usando el WebSocket autenticado para sincronizar transición y sentarse. Fondo pixel art de desarrollo: `src/assets/apartment-balcony-night.webp`; no requiere servicios remotos al jugar. El E2E de `e2e/apartment-balcony.spec.ts` con dos contextos Chromium verifica visita sincronizada, acción social opcional y retorno a casa. No describe persistencia de ubicación, decoración nueva, pesca, cocina o jardinería; siguen pendientes y requieren entregas aparte. No ejecutar IA durante el juego ni habilitar Java arbitrario.
+
+## Menú visual y pantallas de acceso
+
+`src/main.tsx` presenta el menú de título antes de mostrar formularios de alta, unión o recuperación. El menú usa una ilustración local original (`src/assets/nullcity-title-screen.webp`), overlays CSS livianos y acceso opcional a sonido sintetizado. No cambiar handlers de auth ni permitir alta nueva sin los controles existentes. La selección actual guarda avatar y nombre; no afirmar personalización de ropa/cabello, galería de atuendos o preview de ropa.
+
+Verificación local reportada: captura/Playwright `e2e/title-screen.spec.ts`, suite `pnpm test:e2e:local` (13 passed, 1 Cloud Run omitida), build, unit tests, catálogo y Go race sobre PostgreSQL desechable. No tocar Neon/GCP para arte/UI. El rediseño del título no certifica renovación integral de mapas y NPCs.
+
+## NULL//VOICE: seguridad y límites de la entrega actual
+
+`src/voice/VoiceAcademy.tsx` ofrece actividades cerradas A1/A2; reglas de práctica en `voiceRules.ts`. Mantener siempre alternativa escrita y los avisos: SpeechRecognition pertenece al navegador/proveedor y puede procesar audio fuera del juego; solo iniciar tras consentimiento y click explícitos. La aplicación no conserva audio. `speechSynthesis` también depende de las voces/browser/OS disponibles. No afirmar reconocimiento local ni pruebas físicas sin comprobarlos.
+
+Las transcripciones solo se mandan a `/api/notebook` al pulsar Guardar y siempre se guardan privadas con el token autenticado; nunca incluir audio. Nivel, tarjetas e historial acotado de intentos se guardan localmente con clave derivada del ID autenticado en ese navegador, no se sincronizan en la cuenta. Las reglas no califican pronunciación/fluidez ni certifican A1/A2. B1/C1, diagnóstico y adaptación continúan pendientes. Prueba local verificada: `pnpm test` (9), `e2e/voice-academy.spec.ts` (3) y `pnpm test:e2e:local` (16 pasaron, 1 prueba remota omitida); `go test -race` y build también pasaron. FakeRecognition prueba consentimiento/edición, no hardware.
+
+## Frontend Vercel + backend Cloud Run (estado desplegado)
+
+Producción Vercel `https://null-city-tau.vercel.app` usa `VITE_BACKEND_ORIGIN` público con Go en Cloud Run y WebSocket WSS directo; no agregar proxies/funciones. En Cloud Run, `NULLCITY_ALLOWED_ORIGINS` autoriza únicamente el origen Vercel exacto. CSP, CORS y `CheckOrigin` deben continuar limitados; no usar wildcard. PWA nunca cachea API/WS ni datos privados. El cambio de dominio separa localStorage; para otra sesión/dispositivo usar recuperación one-time.
+
+Despliegue verificado: Vercel Hobby personal, proyecto `null-city`; Cloud Run revisión `null-city-00003-zek` (100%), 1 vCPU, 512 MiB, min 0, max 1, concurrency 20, timeout 3600; `null-city-00002-pb8` queda para rollback. Neon solo `nullcity-alpha` recibió migración 009; SHA-256 `7825e3b0d46054d3a7d26b91ca7fa92175ad1d24610c4bd4e41438e2f48bbfff`; production no se tocó. No consumir las dos invitaciones reales en pruebas. E2E de dos orígenes local 5/5; smoke remoto desde Vercel 1/1, sin sesión/invitación; Go race local y health DB pasan. No afirmar juego de cuentas reales, rendimiento físico ni ahorro GCP sin mediciones.
+
+La miniatura social de Vercel está publicada con Open Graph/Twitter large card y arte existente `public/og-nullcity-v2.jpg` (JPEG 1600×900); deployment vigente `dpl_9B6XyDEoZ4Q1n47CbyyaNuimzNgc`. HTML y JPEG responden 200 al user-agent `Discordbot/2.0`; el smoke E2E remoto pasa. Los embeds pueden conservar caché propia de cada plataforma; para una URL que ya se compartió, probar query string nuevo.
+
+En el apartamento, el sprite remoto solo se muestra cuando el estado autenticado de pareja conectada es true. Los controles locales deben conservar teclado incluso si el canvas perdió foco; entradas en campos/editor no deben mover al personaje. La E2E `e2e/apartment-balcony.spec.ts` comprueba presencia, movimiento sincronizado y tecla `E` con PostgreSQL desechable.

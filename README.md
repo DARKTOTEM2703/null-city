@@ -31,6 +31,12 @@ El evaluador continúa deshabilitado para estudiantes: no se ejecutó `SandboxAc
 - SQL educativo: PGlite local, aislado de la base del juego.
 - Evaluador Java: proceso separado en `evaluator-java/`, loopback local solamente; no está conectado al servidor Go ni habilitado para estudiantes.
 
+## Móvil y PWA
+
+La UI web añade joystick virtual, interacción táctil, layouts para estudio vertical y exploración horizontal, y una barra de símbolos en los editores. La PWA usa manifest y service worker; API y WebSocket no se cachean. La cobertura móvil ejecutable es `pnpm test:e2e:mobile` con Playwright Chromium y contexto Pixel emulado, usando backend Go/PostgreSQL local desechable. Esto no afirma pruebas en teléfonos Android/iOS físicos ni soporte probado de teclado Bluetooth. Las cuentas, bitácora y preferencias persistidas pueden utilizarse desde PC o celular; cada integrante entra con su identidad y la invitación privada de la sala.
+
+Para explorar desde un dispositivo en la misma red, iniciar Vite con `pnpm dev --host 0.0.0.0`, iniciar Go con `ADDR=0.0.0.0:8080` y definir `NULLCITY_ALLOWED_ORIGINS=http://<IP-LAN-DEL-PC>:5173`; abrir esa URL desde el teléfono. Usar una base local desechable y permitir solo la IP privada elegida en el firewall. En HTTP de LAN, el navegador normalmente no instala el service worker: la instalación PWA física debe probarse desde un origen HTTPS confiable. Esta versión móvil no se ha desplegado.
+
 Neon está configurado en el proyecto, pero las pruebas de juego usaron PostgreSQL desechable local y no conectaron Neon production. La branch schema-only `nullcity-alpha` ya existía, sin filas de production; al verificarla marcaba 0 segundos de compute. El plan/cuota del proyecto no se consultó. No se desplegó ni creó infraestructura GCP.
 
 ## Alfa privada desplegada en Cloud Run
@@ -156,6 +162,14 @@ El kiosco abre un rompecabezas de circuito: una persona consulta el diagnóstico
 
 `pnpm test:e2e` y `pnpm test:e2e:local` ejecutan Chromium en serie contra el servidor local y excluyen la prueba `@cloud`. Para una verificación remota explícita: `PLAYWRIGHT_BASE_URL=https://<servicio> pnpm test:e2e:cloud`. `pnpm test` ejecuta ahora las reglas unitarias de circuitos y secuencias del robot. La ejecución arbitraria Java sigue deshabilitada.
 
+## NULL//WORKSPACE · primera entrega local
+
+Desde el HUD del juego, **TRABAJO** abre un tablero personal de tres columnas. Guarda tareas, detalles, prioridad, fecha opcional y estado en PostgreSQL. Cada tarea es privada por defecto; la persona autora puede compartirla con la pareja de la sala. La pareja puede leerla, mientras que edición y borrado siguen autorizados solo para su autora/autor. Este módulo no modifica progreso académico ni otorga recompensas.
+
+La migración `server-go/migrations/009_workspace_tasks.sql` pasó en PostgreSQL local desechable y después se aplicó en la rama independiente `nullcity-alpha`; checksum remoto/local verificado. La revisión Cloud Run `null-city-00003-zek` ya incluye las rutas Workspace. Pruebas: `go test -count=1 -race ./...`, `pnpm build`, `pnpm test`, `pnpm content:check` y `pnpm exec playwright test e2e/workspace.spec.ts --workers=1`; Playwright usó dos sesiones locales y comprobó privacidad, lectura compartida, solo lectura para la pareja y persistencia al volver a abrir.
+
+Calendario mensual, Kanban con arrastre, Pomodoro, flashcards separadas, empresa simulada `NULL//STUDIO` y shell `NULL//OS` siguen pendientes. La agenda actual solo lista fechas opcionales de tareas. No se agregaron niveles: se mantiene la campaña 20/120 + 12 React opcionales. Ninguno de estos cambios fue desplegado.
+
 ## Visión después de la campaña
 
 Los 20 distritos, 120 niveles principales y 12 niveles opcionales de React forman la ruta estructurada inicial. El objetivo a largo plazo es que NULL//CITY siga siendo un lugar de práctica profesional, aprendizaje y convivencia en pareja después de esa ruta. La arena de algoritmos, las variantes y repasos adaptativos, el laboratorio personal, los incidentes empresariales, las entrevistas reproducibles y el historial individual son ideas de expansión; no se ofrecen como sistemas implementados actualmente.
@@ -163,3 +177,45 @@ Los 20 distritos, 120 niveles principales y 12 niveles opcionales de React forma
 La prioridad antes de ampliar es jugar Boot Sequence con los dos estudiantes destinatarios, escuchar a cada uno y comprobar si disfrutan, entienden la cooperación y quieren volver. Las pruebas automatizadas verifican comportamiento técnico, no diversión ni aprendizaje. Las futuras extensiones deberán ser incrementales, usar contenido declarativo versionado y ajustar la dificultad mediante competencias observadas. No se añadirán niveles para sostener la práctica continua.
 
 El mundo puede continuar con hogar, recuerdos, mascota, decoración y actividades opcionales. No habrá castigo por ausentarse, pérdida de rachas ni presión para conectarse a diario. El progreso educativo debe servir a la autonomía técnica, la retención y la construcción de software real, no a aumentar el tiempo de juego.
+
+## Móvil y modo productividad
+
+El juego conserva aventura táctil en horizontal preferente; Boot Sequence, bitácora y herramientas se pueden usar en vertical. En el menú autenticado, “ABRIR MODO PRODUCTIVIDAD” abre agenda de fechas de tareas, Kanban privado/compartido, bitácora, plantillas y práctica de código, además de Boot Sequence e inglés. Desde aventura, el HUD incluye PRODUCTIVIDAD. Esta pantalla no monta Phaser y cierra el WebSocket de aventura; al volver, la conexión autenticada se restablece. Agenda y proyectos compartidos son las funciones existentes de fechas y tareas, no un calendario avanzado ni edición de código colaborativa.
+
+Para pasar la cuenta a otro dispositivo se requiere el código de recuperación de un solo uso; el servidor lo rota y revoca la sesión anterior. Después se vuelve a entrar a la sala con su invitación. La misma identidad recupera su plaza: su nuevo socket reemplaza al anterior, y la sala continúa limitada a dos identidades. El service worker solo cachea shell/recursos estáticos; API y WebSocket permanecen en red.
+
+Pruebas locales Playwright: `pnpm exec playwright test e2e/mobile-auth-productivity.spec.ts e2e/mobile-compatibility.spec.ts e2e/labs-and-rooms.spec.ts e2e/boot-generator.spec.ts --workers=1`. Son navegadores emulados; falta validar dispositivos Android/iOS físicos. Ejecución Java arbitraria permanece deshabilitada. No se publica ni se conecta Neon en estas pruebas.
+
+## Entrega cozy: balcón compartido
+
+El apartamento tiene ahora un cuarto balcón jugable, con fondo pixel art original en `src/assets/apartment-balcony-night.webp`, dos espacios para los avatares, lluvia ambiental dibujada en la escena y una acción opcional para sentarse con té. Cambiar al balcón, volver a casa y la acción de descanso se sincronizan por el WebSocket autenticado existente. Esto no cambia progreso académico ni agrega moneda.
+
+Verificación local: `pnpm exec playwright test e2e/apartment-balcony.spec.ts --workers=1` pasó con dos sesiones Chromium independientes; ambas vieron el balcón, la pausa sincronizada y el regreso al hogar. El asset se generó para el proyecto y se convirtió a WebP; no hay IA generativa durante la partida. No se creó infraestructura ni se tocó Neon.
+
+## Menú de NULL//CITY
+
+El inicio abre una escena ilustrada de pantalla completa con navegación de juego. Los flujos de crear, unirse y recuperar cuenta se abren en pantallas separadas; la selección de protagonista utiliza los sprites existentes y conserva el alta/invitaciones del backend. Música ambiental opcional se sintetiza localmente tras una acción del usuario.
+
+Verificación local de interfaz: `pnpm exec playwright test e2e/title-screen.spec.ts --workers=1`; capturas de escritorio y móvil en `artifacts/title/`. La suite local completa terminó con 13 pruebas pasadas y una prueba de Cloud Run omitida. El arte del menú no representa que los mapas y cosméticos de toda la campaña estén completos; la personalización de cabello/vestimenta y la renovación visual de otras escenas continúan pendientes.
+
+## NULL//VOICE
+
+La primera entrega A1/A2 ofrece conversación guiada con Nova, un pedido en Café Lúmen y un standup breve. Se abre desde el HUD, la interacción con Nova, el menú social y NULL//WORKSPACE. Incluye audio de texto del navegador/OS, velocidad ajustable, subtítulos/traducción y respuesta escrita. Si el navegador ofrece SpeechRecognition, el jugador debe aceptar un aviso y pulsar para hablar; el proveedor del navegador podría procesar el audio externamente. La app no guarda audio. El modo escrito no requiere micrófono.
+
+La retroalimentación usa reglas pequeñas de vocabulario y estructura, no evalúa pronunciación ni certifica el nivel. Nivel, vocabulario/repasos e historial corto se guardan localmente por identidad/navegador; el usuario puede guardar una transcripción en su bitácora privada autenticada y dejar el repaso sugerido para mañana. Aún faltan diagnóstico, adaptación real y B1–C1. Validación local: `pnpm test` (9 unit tests), `pnpm exec playwright test e2e/voice-academy.spec.ts --workers=1` (3 E2E, con reconocimiento simulado, no micrófono físico) y `pnpm test:e2e:local` (16 pasaron, 1 prueba remota omitida).
+
+## Frontend Vercel + backend Cloud Run
+
+El frontend estático está publicado en [https://null-city-tau.vercel.app](https://null-city-tau.vercel.app) bajo la cuenta Hobby personal del usuario, proyecto `null-city`. Vercel sirve los assets con hash; Go/API/PostgreSQL y WebSocket siguen en el servicio existente de Cloud Run, bajo WSS directo. `VITE_BACKEND_ORIGIN` contiene únicamente el origen público. `.vercelignore` excluye `.env*`, `.neon`, backend/evaluador y material de pruebas. No se añadieron funciones, proxies, planes/add-ons ni servicios GCP.
+
+Para empezar una partida: una persona crea la sala y pulsa **COPIAR LINK PARA INVITAR**; la otra abre el enlace y la invitación queda cargada, sin escribir sala ni token. Si su cuenta es nueva, además necesita su código personal de alta de la alfa. Es distinto al link. No compartir códigos de recuperación. Si la invitación falla, no creen otra sala; compartan de nuevo el link desde la sala correcta.
+
+El menú se adapta a móvil y escritorio. La página incluye miniatura para enlaces (Open Graph/Twitter) en `og-nullcity-v2.jpg`; HTML e imagen fueron comprobados con el user-agent de Discord tras el deployment `dpl_76gjhnY1ZZEdkyB1FD4D1CKZ4fU9`. Discord puede conservar previews anteriores; usa `https://null-city-tau.vercel.app/?share=2` para pedir uno nuevo.
+
+Cloud Run `null-city-00003-zek` tiene 100% del tráfico y autoriza solo `https://null-city-tau.vercel.app`; la revisión previa `null-city-00002-pb8` sigue disponible. Se conserva 1 vCPU, 512 MiB, min 0, max 1, concurrency 20 y timeout 3600. La rama Neon `nullcity-alpha` (proyecto `ID_PRIVADO`, `ID_PRIVADO`, `neondb`) recibió solo `009_workspace_tasks.sql`, checksum `7825e3b0d46054d3a7d26b91ca7fa92175ad1d24610c4bd4e41438e2f48bbfff`; Neon `production` no se modificó.
+
+Verificación: E2E local cross-origin `pnpm test:e2e:two-origin` (5/5), Go race sobre PostgreSQL local 001–009, y smoke remoto `PLAYWRIGHT_BASE_URL=https://null-city-tau.vercel.app pnpm exec playwright test e2e/vercel-cloud-origin.spec.ts --workers=1` (1/1). El smoke inspeccionó UI, cache immutable, CORS de una ruta protegida y handshake WSS sin token; no usó invitaciones ni cuentas reales. `/`, `/health/db` dieron 200 y `/api/workspace/tasks` sin sesión devolvió 401. No equivale a una partida real con ambos jugadores.
+
+Rollback de tráfico: `gcloud run services update-traffic null-city --project=PROYECTO_GCP --region=us-central1 --to-revisions=null-city-00002-pb8=100`. El sitio de Vercel puede repromoverse desde Deployment History y el frontend same-origin permanece en Cloud Run. Las cuentas `localStorage` no se comparten entre dominios: usar el código de recuperación para pasar al dominio nuevo.
+
+No se midió ahorro de Cloud Run ni tiempos/FPS reales en dispositivos. Conexiones WebSocket abiertas mantienen activa la instancia, por lo que separar assets no garantiza ahorro. El Hobby tiene cuotas y Vercel lo limita a uso personal/no comercial; ver [plan](https://vercel.com/docs/plans/hobby) y [términos](https://vercel.com/legal/terms). La revisión actual se comprobó con smoke remoto; los dos códigos de invitación siguen reservados para la pareja.
