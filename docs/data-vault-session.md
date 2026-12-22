@@ -4,15 +4,53 @@
 
 **Duración estimada: 45 minutos** (Supuesto: no hay datos de tiempo reales; es una estimación. Si se alarga, pausen y continúen otro día. Anoten cuánto tardaron realmente: ese dato todavía no existe).
 
-## Antes de la sesión (facilitador, 15 min)
+## Estado verificado (22-dic-2026)
+
+| Pieza | Estado | Evidencia |
+| --- | --- | --- |
+| Sitio | https://null-city-tau.vercel.app | Vercel en 200; prueba remota `e2e/vercel-cloud-origin.spec.ts` 1/1 |
+| Servidor | Cloud Run `null-city-00005-rey` al 100% | `/health` y `/health/db` en 200 |
+| Base | Neon `nullcity-alpha` con migraciones 001–010 | `production` no se toca |
+| Misión completa | Probada **solo en local** con 2 navegadores | `e2e/datavault-mission.spec.ts` |
+| **Alta con códigos reales y partida remota** | **No probada** | Se guardaron los dos códigos para ustedes |
+
+El único paso sin ensayo remoto es la primera alta con los códigos reales. Es el punto de mayor riesgo del día: planeen para él (ver «Alta de las dos personas»).
+
+## Antes de la sesión (facilitador, 20 min)
 
 | Verificar | Cómo | Nota |
 | --- | --- | --- |
-| Versión correcta | Data Vault está desplegado desde el 21-dic-2026: Vercel `dpl_ETX1whrXucrAYReECqG2fRPR6MRb` (https://null-city-tau.vercel.app) y Cloud Run `null-city-00005-rey`; Neon `nullcity-alpha` tiene la migración 010. Para ensayar sin gastar invitaciones, correr todo en local (README). | Neon `production` nunca se tocó. |
-| Cuentas | No consumir las dos invitaciones reales en pruebas. Hacer un ensayo con cuentas locales desechables. | Cada persona anota su código de recuperación. |
-| Equipo | Escritorio o laptop para ambas, Chromium o Chrome. | Móvil físico no está validado. |
-| Primera carga | Abrir la misión una vez antes: PGlite tarda unos segundos en arrancar. | Si pasa de ~10 s, anotarlo. |
+| Sitio y servidor vivos | Abrir https://null-city-tau.vercel.app en una ventana normal y otra de incógnito. | Cloud Run baja a 0 instancias: la **primera** carga del día puede tardar varios segundos. Ábranlo 5 min antes. |
+| Ensayo sin gastar códigos | Correr el juego en local (README) con dos navegadores y hacer la misión completa. | Da un tiempo real de referencia y revela dudas antes de la sesión. |
+| Códigos | Tener a mano los dos códigos de alta (uno por persona) y el enlace de invitación. | No los peguen en chats ni capturas. Si alguno falla, **no reintentar a ciegas**: puede quedar consumido. |
+| Equipo | Laptop o PC con Chrome o Chromium para cada persona. | Edge funciona, pero el micrófono de NULL//VOICE falla seguido; no usen voz en esta sesión. Móvil físico no está validado. |
+| Primera carga de la misión | Abrirla una vez (la que ensaye el facilitador) para calentar el sitio. | PGlite tarda unos segundos en arrancar en cada navegador nuevo; si pasa de ~10 s, anotarlo. |
 | Hoja de registro | Una copia por persona (ver abajo). | No grabar audio ni video salvo que ambas lo acuerden. |
+| Plan B | Tener el juego local listo en una laptop. | Si la nube falla, se juega igual sin perder la sesión. |
+
+## Alta de las dos personas (10 min, antes del juego)
+
+1. Persona A abre el sitio → **Nueva partida**, escribe su nombre, ingresa su código de alta y crea la partida.
+2. **Anota el código de recuperación** que aparece (una sola vez; rota al usarse). Sin él no se puede entrar desde otro navegador.
+3. Persona A pulsa **Invitar a mi pareja** y comparte el enlace (se abre ya con la invitación cargada).
+4. Persona B abre el enlace → **Unirse**, escribe su nombre e ingresa **su** código de alta.
+5. Confirmar que ambas ven «PAREJA EN LÍNEA».
+6. Si el alta falla: no reintentar con el mismo código más de una vez; revisar el mensaje (el juego distingue «código de alta inválido» de «invitación o sala denegada»).
+
+## Cómo llegar a la misión (3 min)
+
+Hogar → **Juntos** (corazón) → **Café Lúmen** → acercarse y pulsar `E` (o el botón «Hablar con Tía Pixel») → **Ayudar con el inventario (Data Vault)**. Si alguien no encuentra el camino, anótenlo como hallazgo: es parte de lo que se prueba.
+
+## Si algo falla
+
+| Síntoma | Qué hacer |
+| --- | --- |
+| La página tarda o muestra error al entrar | Esperar 30 s y recargar: Cloud Run arranca desde cero. |
+| «Failed to fetch» al crear la partida | Recargar con Ctrl+F5 y reintentar una vez. Si persiste, pasar al plan B local. |
+| La consulta dice que superó el límite de tiempo | Es el límite de seguridad (4 s). Revisar que no escriban consultas gigantes; reiniciar la misión no pierde nada. |
+| Una persona se desconecta | Vuelve sola; si no, entrar con su código de recuperación. El avance de la misión queda en **su navegador**. |
+| Una persona cambia de navegador | Su avance de misión empieza de cero (es local). Avisar y repetir el paso. |
+| No se puede escribir en un campo | No debería pasar (corregido el 21-dic). Si ocurre, anotar el navegador exacto. |
 
 ## Acuerdos al empezar (3 min)
 
