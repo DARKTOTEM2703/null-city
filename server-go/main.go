@@ -71,6 +71,12 @@ var validUser = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
 var robotProgramPattern = regexp.MustCompile(`^[FRL]{1,8}$`)
 var fingerprintedAssetName = regexp.MustCompile(`-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$`)
 var apartmentPrices = map[string]int{"sofa-neon": 15, "lamp-cyan": 5, "bot-rose": 10}
+var storyCheckpoints = map[string]struct{}{"wake": {}, "nova": {}, "mystery": {}, "generator": {}, "puzzle": {}, "lesson": {}, "practice": {}, "reward": {}, "social": {}}
+
+func validStoryCheckpoint(value string) bool {
+	_, ok := storyCheckpoints[value]
+	return ok
+}
 
 const alphaBranchMigrationHost = "ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech"
 
@@ -131,8 +137,7 @@ func requestOriginAllowed(r *http.Request, configured string) bool {
 }
 
 var upgrader = websocket.Upgrader{CheckOrigin: func(r *http.Request) bool {
-	origin := r.Header.Get("Origin")
-	return origin == "" || requestOriginAllowed(r, os.Getenv("NULLCITY_ALLOWED_ORIGINS"))
+	return requestOriginAllowed(r, os.Getenv("NULLCITY_ALLOWED_ORIGINS"))
 }}
 
 func isDefaultApartmentItem(id string) bool {
@@ -325,14 +330,14 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 		peers = map[*websocket.Conn]string{}
 		h.rooms[room] = peers
 	}
-	for _, existing := range peers {
-		if existing == player {
-			h.mu.Unlock()
-			_ = h.writeJSON(c, message{Type: "already-connected"})
-			return
+	var replaced *websocket.Conn
+	for existing, existingPlayer := range peers {
+		if existingPlayer == player {
+			replaced = existing
+			break
 		}
 	}
-	if len(peers) >= 2 {
+	if len(peers) >= 2 && replaced == nil {
 		h.mu.Unlock()
 		_ = h.writeJSON(c, message{Type: "room-full"})
 		return
@@ -342,11 +347,20 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 	}
 	others := []message{}
 	for _, id := range peers {
-		others = append(others, message{Type: "peer-joined", PlayerID: id, Character: h.avatars[id]})
+		if id != player {
+			others = append(others, message{Type: "peer-joined", PlayerID: id, Character: h.avatars[id]})
+		}
 	}
 	h.avatars[player] = join.Character
+	if replaced != nil {
+		delete(peers, replaced)
+	}
 	peers[c] = player
 	h.mu.Unlock()
+	if replaced != nil {
+		_ = replaced.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(4001, "session moved to another device"), time.Now().Add(time.Second))
+		_ = replaced.Close()
+	}
 	_ = c.SetReadDeadline(time.Time{})
 	_ = h.writeJSON(c, message{Type: "joined", Room: room, PlayerID: player})
 	for _, peer := range others {
@@ -356,12 +370,15 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 	h.broadcast(room, message{Type: "action", PlayerID: player, Action: "avatar", Character: join.Character})
 	defer func() {
 		h.mu.Lock()
-		delete(h.rooms[room], c)
-		delete(h.pendingHugs, room)
-		h.broadcastLocked(room, message{Type: "peer-left", PlayerID: player})
-		if len(h.rooms[room]) == 0 {
-			delete(h.rooms, room)
+		// A replaced socket's deferred cleanup must not remove the new device's slot.
+		if h.rooms[room][c] == player {
+			delete(h.rooms[room], c)
 			delete(h.pendingHugs, room)
+			h.broadcastLocked(room, message{Type: "peer-left", PlayerID: player})
+			if len(h.rooms[room]) == 0 {
+				delete(h.rooms, room)
+				delete(h.pendingHugs, room)
+			}
 		}
 		h.mu.Unlock()
 	}()
@@ -385,7 +402,7 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 		if m.Type != "move" && m.Type != "action" {
 			continue
 		}
-		if m.Type == "action" && m.Action != "activate-relay" && m.Action != "apartment-changed" && m.Action != "sit" && m.Action != "dance" && m.Action != "study-pair" && m.Action != "go-home" && m.Action != "go-cafe" && m.Action != "go-roof" && m.Action != "hug-request" && m.Action != "hug-accept" && m.Action != "hug-decline" && m.Action != "talk-to-nova" && m.Action != "inspect-terminal" && m.Action != "generator-plan" && m.Action != "generator-review" && m.Action != "generator-run" && m.Action != "robot-plan" && m.Action != "robot-review" && m.Action != "robot-run" && m.Action != "robot-swap" {
+		if m.Type == "action" && m.Action != "activate-relay" && m.Action != "apartment-changed" && m.Action != "sit" && m.Action != "dance" && m.Action != "study-pair" && m.Action != "go-home" && m.Action != "go-cafe" && m.Action != "go-roof" && m.Action != "go-balcony" && m.Action != "hug-request" && m.Action != "hug-accept" && m.Action != "hug-decline" && m.Action != "talk-to-nova" && m.Action != "inspect-terminal" && m.Action != "generator-plan" && m.Action != "generator-review" && m.Action != "generator-run" && m.Action != "robot-plan" && m.Action != "robot-review" && m.Action != "robot-run" && m.Action != "robot-swap" {
 			continue
 		}
 		if m.Type == "action" && (m.Action == "robot-plan" || m.Action == "robot-review") && !validRobotProgram(m.Data) {
@@ -562,7 +579,7 @@ func setSecurityHeaders(w http.ResponseWriter) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
 	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
-	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+	w.Header().Set("Permissions-Policy", "camera=(), microphone=(self), geolocation=()")
 	w.Header().Set("X-Frame-Options", "DENY")
 }
 
@@ -712,7 +729,7 @@ func defaultPlayerPreferences() playerPreferences {
 }
 
 func validPlayerPreferences(p playerPreferences) bool {
-	if p.GraphicsQuality != "low" && p.GraphicsQuality != "medium" && p.GraphicsQuality != "high" {
+	if p.GraphicsQuality != "auto" && p.GraphicsQuality != "low" && p.GraphicsQuality != "medium" && p.GraphicsQuality != "high" {
 		return false
 	}
 	if p.Renderer != "auto" && p.Renderer != "canvas" || p.InternalRes != .5 && p.InternalRes != .75 && p.InternalRes != 1 || p.UIScale < .8 || p.UIScale > 1.4 || p.FPSLimit != 0 && p.FPSLimit != 30 && p.FPSLimit != 60 && p.FPSLimit != 120 && p.FPSLimit != 144 && p.FPSLimit != 165 && p.FPSLimit != 240 || p.CameraZoom < .75 || p.CameraZoom > 1.6 {
@@ -1135,33 +1152,38 @@ func (h *hub) routes() http.Handler {
 			return
 		}
 		var in struct {
-			Name       string `json:"name"`
-			SignupCode string `json:"signupCode"`
+			Name        string `json:"name"`
+			SignupCode  string `json:"signupCode"`
+			Room        string `json:"room"`
+			InviteToken string `json:"inviteToken"`
 		}
 		if !body(w, r, &in) {
 			return
-		}
-		slot := 0
-		if signupCodeConfigured() {
-			slot = alphaInviteSlot(in.SignupCode)
-			if slot == 0 {
-				http.Error(w, "valid unused alpha invitation required", http.StatusForbidden)
-				return
-			}
-			var revoked bool
-			if e := h.db.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM revoked_alpha_invites WHERE code_hash=$1)`, hashToken(in.SignupCode)).Scan(&revoked); e != nil {
-				http.Error(w, "registration unavailable", http.StatusServiceUnavailable)
-				return
-			}
-			if revoked {
-				http.Error(w, "valid unused alpha invitation required", http.StatusForbidden)
-				return
-			}
 		}
 		in.Name = strings.TrimSpace(in.Name)
 		if len(in.Name) < 1 || len(in.Name) > 40 {
 			http.Error(w, "invalid profile", 400)
 			return
+		}
+		slot := 0
+		claimRoom := validRoom.MatchString(strings.ToUpper(in.Room)) && len(in.InviteToken) == 64
+		if signupCodeConfigured() {
+			slot = alphaInviteSlot(in.SignupCode)
+			if slot == 0 && !claimRoom {
+				http.Error(w, "valid unused alpha invitation or private room invitation required", http.StatusForbidden)
+				return
+			}
+			if slot != 0 {
+				var revoked bool
+				if e := h.db.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM revoked_alpha_invites WHERE code_hash=$1)`, hashToken(in.SignupCode)).Scan(&revoked); e != nil {
+					http.Error(w, "registration unavailable", http.StatusServiceUnavailable)
+					return
+				}
+				if revoked {
+					http.Error(w, "valid unused alpha invitation required", http.StatusForbidden)
+					return
+				}
+			}
 		}
 		idEntropy, e := randomToken(16)
 		if e != nil {
@@ -1185,7 +1207,49 @@ func (h *hub) routes() http.Handler {
 			return
 		}
 		defer tx.Rollback()
-		if slot != 0 {
+		var room string
+		if claimRoom {
+			room = strings.ToUpper(in.Room)
+			var lockedRoom string
+			if e = tx.QueryRowContext(r.Context(), `SELECT id FROM game_rooms WHERE id=$1 AND invite_hash=$2 AND status='open' FOR UPDATE`, room, hashToken(in.InviteToken)).Scan(&lockedRoom); e != nil {
+				http.Error(w, "private room invitation required", http.StatusForbidden)
+				return
+			}
+			var count int
+			if e = tx.QueryRowContext(r.Context(), `SELECT count(*) FROM room_members WHERE room_id=$1`, room).Scan(&count); e != nil || count >= 2 {
+				http.Error(w, "room unavailable", http.StatusForbidden)
+				return
+			}
+			// Serialize claims across rooms so only the two alpha identity slots can be occupied.
+			if signupCodeConfigured() {
+				if _, e = tx.ExecContext(r.Context(), `SELECT pg_advisory_xact_lock(hashtext('nullcity-alpha-registration-slots'))`); e != nil {
+					http.Error(w, "registration unavailable", http.StatusServiceUnavailable)
+					return
+				}
+				var slotARevoked, slotBRevoked bool
+				if e = tx.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM revoked_alpha_invites WHERE code_hash=$1), EXISTS(SELECT 1 FROM revoked_alpha_invites WHERE code_hash=$2)`, hashToken(os.Getenv("NULLCITY_ALPHA_INVITE_A")), hashToken(os.Getenv("NULLCITY_ALPHA_INVITE_B"))).Scan(&slotARevoked, &slotBRevoked); e != nil {
+					http.Error(w, "registration unavailable", http.StatusServiceUnavailable)
+					return
+				}
+				if !slotARevoked {
+					if e = tx.QueryRowContext(r.Context(), `SELECT CASE WHEN EXISTS(SELECT 1 FROM app_users WHERE alpha_slot=1) THEN 0 ELSE 1 END`).Scan(&slot); e != nil {
+						http.Error(w, "registration unavailable", http.StatusServiceUnavailable)
+						return
+					}
+				}
+				if slot == 0 && !slotBRevoked {
+					if e = tx.QueryRowContext(r.Context(), `SELECT CASE WHEN EXISTS(SELECT 1 FROM app_users WHERE alpha_slot=2) THEN 0 ELSE 2 END`).Scan(&slot); e != nil {
+						http.Error(w, "registration unavailable", http.StatusServiceUnavailable)
+						return
+					}
+				}
+				if slot == 0 {
+					http.Error(w, "alpha registration unavailable", http.StatusForbidden)
+					return
+				}
+			}
+		}
+		if slot != 0 && !claimRoom {
 			codeHash := hashToken(in.SignupCode)
 			if _, e = tx.ExecContext(r.Context(), `SELECT pg_advisory_xact_lock(hashtext($1))`, codeHash); e != nil {
 				http.Error(w, "registration unavailable", 503)
@@ -1209,6 +1273,12 @@ func (h *hub) routes() http.Handler {
 			}
 			return
 		}
+		if claimRoom {
+			if _, e = tx.ExecContext(r.Context(), `INSERT INTO room_members(room_id,user_id) VALUES($1,$2)`, room, id); e != nil {
+				http.Error(w, "room unavailable", http.StatusForbidden)
+				return
+			}
+		}
 		if _, e = tx.ExecContext(r.Context(), `INSERT INTO user_sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '30 days')`, hashToken(token), id); e != nil {
 			http.Error(w, "session unavailable", 500)
 			return
@@ -1221,7 +1291,12 @@ func (h *hub) routes() http.Handler {
 			http.Error(w, "session unavailable", 500)
 			return
 		}
-		jsonOut(w, 201, map[string]string{"id": id, "name": in.Name, "sessionToken": token, "recoveryCode": recoveryCode})
+		out := map[string]string{"id": id, "name": in.Name, "sessionToken": token, "recoveryCode": recoveryCode}
+		if claimRoom {
+			out["room"] = room
+			out["roleSlot"] = "guest"
+		}
+		jsonOut(w, 201, out)
 	})
 	mux.HandleFunc("/api/recovery", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -1412,6 +1487,30 @@ func (h *hub) routes() http.Handler {
 			http.Error(w, "room unavailable", 403)
 			return
 		}
+		var alreadyMember bool
+		if e = tx.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM room_members WHERE room_id=$1 AND user_id=$2)`, in.Room, player).Scan(&alreadyMember); e != nil {
+			http.Error(w, "room unavailable", 403)
+			return
+		}
+		// Re-authentication from another device may restore an existing slot, but
+		// must never add a third identity to a full room.
+		if alreadyMember {
+			var ownerID string
+			if e = tx.QueryRowContext(r.Context(), `SELECT owner_id FROM game_rooms WHERE id=$1`, in.Room).Scan(&ownerID); e != nil {
+				http.Error(w, "room unavailable", 403)
+				return
+			}
+			if e = tx.Commit(); e != nil {
+				http.Error(w, "database error", 500)
+				return
+			}
+			role := "guest"
+			if ownerID == player {
+				role = "owner"
+			}
+			jsonOut(w, 200, map[string]string{"room": in.Room, "playerId": player, "roleSlot": role})
+			return
+		}
 		if count >= 2 {
 			http.Error(w, "room unavailable", 403)
 			return
@@ -1426,11 +1525,20 @@ func (h *hub) routes() http.Handler {
 			http.Error(w, "invitation denied", 403)
 			return
 		}
+		var ownerID string
+		if e = tx.QueryRowContext(r.Context(), `SELECT owner_id FROM game_rooms WHERE id=$1`, in.Room).Scan(&ownerID); e != nil {
+			http.Error(w, "room unavailable", 403)
+			return
+		}
 		if e = tx.Commit(); e != nil {
 			http.Error(w, "database error", 500)
 			return
 		}
-		jsonOut(w, 200, map[string]string{"room": in.Room, "playerId": player})
+		role := "guest"
+		if ownerID == player {
+			role = "owner"
+		}
+		jsonOut(w, 200, map[string]string{"room": in.Room, "playerId": player, "roleSlot": role})
 	})
 	mux.HandleFunc("/api/progress", func(w http.ResponseWriter, r *http.Request) {
 		player, authorized := requireUser(w, r, h.db)
@@ -1456,6 +1564,41 @@ func (h *hub) routes() http.Handler {
 			return
 		}
 		w.WriteHeader(http.StatusMethodNotAllowed)
+	})
+	mux.HandleFunc("/api/story/checkpoint", func(w http.ResponseWriter, r *http.Request) {
+		player, authorized := requireUser(w, r, h.db)
+		if !authorized {
+			return
+		}
+		if r.Method == http.MethodGet {
+			checkpoint := "wake"
+			err := h.db.QueryRowContext(r.Context(), `SELECT checkpoint FROM player_story_checkpoints WHERE player_id=$1`, player).Scan(&checkpoint)
+			if err != nil && err != sql.ErrNoRows {
+				http.Error(w, "database error", http.StatusInternalServerError)
+				return
+			}
+			jsonOut(w, http.StatusOK, map[string]string{"checkpoint": checkpoint})
+			return
+		}
+		if r.Method != http.MethodPut {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		var in struct {
+			Checkpoint string `json:"checkpoint"`
+		}
+		if !body(w, r, &in) {
+			return
+		}
+		if !validStoryCheckpoint(in.Checkpoint) {
+			http.Error(w, "invalid checkpoint", http.StatusBadRequest)
+			return
+		}
+		if _, err := h.db.ExecContext(r.Context(), `INSERT INTO player_story_checkpoints(player_id,checkpoint) VALUES($1,$2) ON CONFLICT(player_id) DO UPDATE SET checkpoint=EXCLUDED.checkpoint,updated_at=now()`, player, in.Checkpoint); err != nil {
+			http.Error(w, "database error", http.StatusInternalServerError)
+			return
+		}
+		jsonOut(w, http.StatusOK, map[string]string{"checkpoint": in.Checkpoint})
 	})
 	mux.HandleFunc("/api/apartment", func(w http.ResponseWriter, r *http.Request) {
 		player, authorized := requireUser(w, r, h.db)
@@ -1673,6 +1816,8 @@ func (h *hub) routes() http.Handler {
 	mux.HandleFunc("/api/notebook", h.notebook)
 	mux.HandleFunc("/api/notebook/", h.notebookItem)
 	mux.HandleFunc("/api/notebook/practice", h.notebookPractice)
+	mux.HandleFunc("/api/workspace/tasks", h.workspaceTasks)
+	mux.HandleFunc("/api/workspace/tasks/", h.workspaceTaskItem)
 	mux.HandleFunc("/api/preferences", h.preferences)
 	mux.HandleFunc("/ws", h.ws)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -1723,7 +1868,7 @@ func (h *hub) routes() http.Handler {
 		if requestOriginAllowed(r, os.Getenv("NULLCITY_ALLOWED_ORIGINS")) {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 			w.Header().Set("Vary", "Origin")
 		}
 		if r.Method == http.MethodOptions {

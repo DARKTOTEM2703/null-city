@@ -34,7 +34,7 @@ func TestSecurityHeaderPolicy(t *testing.T) {
 			t.Fatalf("missing CSP directive %q", directive)
 		}
 	}
-	if rr.Header().Get("X-Frame-Options") != "DENY" || rr.Header().Get("X-Content-Type-Options") != "nosniff" {
+	if rr.Header().Get("X-Frame-Options") != "DENY" || rr.Header().Get("X-Content-Type-Options") != "nosniff" || rr.Header().Get("Permissions-Policy") != "camera=(), microphone=(self), geolocation=()" {
 		t.Fatal("missing browser security headers")
 	}
 }
@@ -66,6 +66,27 @@ func TestMigrationChecksumDetectsChangedSQL(t *testing.T) {
 	}
 }
 
+func TestWorkspaceTaskValidationIsBounded(t *testing.T) {
+	base := workspaceTaskPayload{Title: "Prepare a PR", Details: "Read the diff", Status: "todo", Priority: "normal", Visibility: "private"}
+	if !validWorkspaceTask(base) {
+		t.Fatal("valid private workspace task rejected")
+	}
+	for name, update := range map[string]func(*workspaceTaskPayload){
+		"empty title":        func(p *workspaceTaskPayload) { p.Title = "  " },
+		"oversized details":  func(p *workspaceTaskPayload) { p.Details = strings.Repeat("x", 3001) },
+		"unknown status":     func(p *workspaceTaskPayload) { p.Status = "blocked" },
+		"unknown priority":   func(p *workspaceTaskPayload) { p.Priority = "urgent" },
+		"invalid date":       func(p *workspaceTaskPayload) { p.DueOn = "tomorrow" },
+		"unknown visibility": func(p *workspaceTaskPayload) { p.Visibility = "public" },
+	} {
+		p := base
+		update(&p)
+		if validWorkspaceTask(p) {
+			t.Errorf("accepted %s", name)
+		}
+	}
+}
+
 func TestWebSocketMessageRateAndSizePolicy(t *testing.T) {
 	var limiter wsMessageLimiter
 	now := time.Now()
@@ -89,6 +110,19 @@ func TestRobotProgramPayloadAllowsOnlyBoundedDirections(t *testing.T) {
 	}{{"RFFLF", true}, {"F", true}, {"", false}, {"FFFFFFFFF", false}, {"R;DROP", false}, {"R1F", false}, {" RFF", false}} {
 		if got := validRobotProgram(tc.program); got != tc.valid {
 			t.Errorf("validRobotProgram(%q)=%t want %t", tc.program, got, tc.valid)
+		}
+	}
+}
+
+func TestStoryCheckpointIsFromKnownNarrativeStates(t *testing.T) {
+	for _, checkpoint := range []string{"wake", "nova", "mystery", "generator", "puzzle", "lesson", "practice", "reward", "social"} {
+		if !validStoryCheckpoint(checkpoint) {
+			t.Errorf("known checkpoint %q rejected", checkpoint)
+		}
+	}
+	for _, checkpoint := range []string{"", "complete", "all-levels", "../wake", strings.Repeat("x", 128)} {
+		if validStoryCheckpoint(checkpoint) {
+			t.Errorf("unknown checkpoint %q accepted", checkpoint)
 		}
 	}
 }
@@ -133,6 +167,12 @@ func TestOriginAllowlistUsesExactConfiguredOrigins(t *testing.T) {
 	if originAllowed("http://192.168.1.20:5173.evil.invalid", "http://192.168.1.20:5173") {
 		t.Fatal("origin allowlist must not accept a suffix match")
 	}
+	if !originAllowed("https://null-city.example.vercel.app", "https://null-city.example.vercel.app") {
+		t.Fatal("configured Vercel production origin should be accepted")
+	}
+	if originAllowed("https://attacker.vercel.app", "https://null-city.example.vercel.app") {
+		t.Fatal("an unrelated Vercel origin must not be accepted")
+	}
 }
 
 func TestProxySameOriginIsAcceptedForCloudRunWithoutWideCors(t *testing.T) {
@@ -146,6 +186,10 @@ func TestProxySameOriginIsAcceptedForCloudRunWithoutWideCors(t *testing.T) {
 	req.Header.Set("Origin", "https://attacker.invalid")
 	if requestOriginAllowed(req, "") {
 		t.Fatal("untrusted cross-origin request was accepted")
+	}
+	req.Header.Del("Origin")
+	if requestOriginAllowed(req, "") {
+		t.Fatal("browser WebSocket without an Origin was accepted")
 	}
 }
 
@@ -285,6 +329,51 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 		}
 		return res
 	}
+	if r := req("GET", "/api/story/checkpoint", "", nil); r.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated story checkpoint status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("GET", "/api/story/checkpoint?player="+p2, s1, nil); r.StatusCode != http.StatusOK {
+		t.Fatalf("initial story checkpoint status %d", r.StatusCode)
+	} else {
+		var got map[string]string
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		r.Body.Close()
+		if got["checkpoint"] != "wake" {
+			t.Fatalf("initial checkpoint = %q, want wake", got["checkpoint"])
+		}
+	}
+	if r := req("PUT", "/api/story/checkpoint", s1, map[string]string{"checkpoint": "generator"}); r.StatusCode != http.StatusOK {
+		t.Fatalf("save own story checkpoint status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("GET", "/api/story/checkpoint", s1, nil); r.StatusCode != http.StatusOK {
+		t.Fatalf("reload own story checkpoint status %d", r.StatusCode)
+	} else {
+		var got map[string]string
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		r.Body.Close()
+		if got["checkpoint"] != "generator" {
+			t.Fatalf("stored checkpoint = %q, want generator", got["checkpoint"])
+		}
+	}
+	if r := req("GET", "/api/story/checkpoint?player="+p1, s2, nil); r.StatusCode != http.StatusOK {
+		t.Fatalf("second player's story checkpoint status %d", r.StatusCode)
+	} else {
+		var got map[string]string
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		r.Body.Close()
+		if got["checkpoint"] != "wake" {
+			t.Fatalf("second player saw another player's checkpoint %q", got["checkpoint"])
+		}
+	}
+	if r := req("PUT", "/api/story/checkpoint", s1, map[string]string{"checkpoint": "completed-all-levels"}); r.StatusCode != http.StatusBadRequest {
+		t.Fatalf("unknown story checkpoint status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
 	if r := req("GET", "/api/profile", "", nil); r.StatusCode != 401 {
 		t.Fatalf("unauth profile status %d", r.StatusCode)
 	} else {
@@ -347,6 +436,11 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	created.Body.Close()
 	if r := req("POST", "/api/rooms/join", s2, map[string]string{"room": room.ID, "token": room.Token}); r.StatusCode != 200 {
 		t.Fatalf("invited join status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("POST", "/api/rooms/join", s1, map[string]string{"room": room.ID, "token": room.Token}); r.StatusCode != 200 {
+		t.Fatalf("existing member could not restore the room on another device: %d", r.StatusCode)
 	} else {
 		r.Body.Close()
 	}
@@ -434,11 +528,87 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	} else {
 		r.Body.Close()
 	}
+	if r := req("GET", "/api/workspace/tasks", "", nil); r.StatusCode != http.StatusUnauthorized {
+		r.Body.Close()
+		t.Fatalf("unauthenticated workspace status %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	workspacePayload := map[string]any{"title": "Preparar la revisión", "details": "Leer el cambio y anotar una pregunta.", "status": "todo", "priority": "normal", "dueOn": "", "visibility": "shared", "room": room.ID}
+	createdTask := req("POST", "/api/workspace/tasks", s1, workspacePayload)
+	if createdTask.StatusCode != http.StatusCreated {
+		body, _ := io.ReadAll(createdTask.Body)
+		createdTask.Body.Close()
+		t.Fatalf("shared workspace task create status %d: %s", createdTask.StatusCode, body)
+	}
+	var taskID struct {
+		ID int64 `json:"id"`
+	}
+	_ = json.NewDecoder(createdTask.Body).Decode(&taskID)
+	createdTask.Body.Close()
+	if taskID.ID == 0 {
+		t.Fatal("workspace task id missing")
+	}
+	if r := req("GET", "/api/workspace/tasks?room="+room.ID, s2, nil); r.StatusCode != http.StatusOK {
+		t.Fatalf("partner workspace read status %d", r.StatusCode)
+	} else {
+		var tasks []workspaceTask
+		_ = json.NewDecoder(r.Body).Decode(&tasks)
+		r.Body.Close()
+		found := false
+		for _, task := range tasks {
+			if task.ID == taskID.ID && task.Visibility == "shared" && !task.CanEdit {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("partner did not receive a read-only shared task")
+		}
+	}
+	if r := req("GET", "/api/workspace/tasks?room="+room.ID, s3, nil); r.StatusCode != http.StatusForbidden {
+		r.Body.Close()
+		t.Fatalf("unrelated player read workspace tasks: %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("PUT", fmt.Sprintf("/api/workspace/tasks/%d", taskID.ID), s2, workspacePayload); r.StatusCode != http.StatusNotFound {
+		r.Body.Close()
+		t.Fatalf("partner modified another player's workspace task: %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	invalidTask := map[string]any{"title": "Bad status", "details": "", "status": "blocked", "priority": "normal", "visibility": "private"}
+	if r := req("POST", "/api/workspace/tasks", s1, invalidTask); r.StatusCode != http.StatusBadRequest {
+		r.Body.Close()
+		t.Fatalf("invalid workspace task status accepted: %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	updatedTask := map[string]any{"title": "Preparar la revisión", "details": "Leer el diff y anotar una pregunta.", "status": "doing", "priority": "high", "dueOn": "", "visibility": "shared", "room": room.ID}
+	if r := req("PUT", fmt.Sprintf("/api/workspace/tasks/%d", taskID.ID), s1, updatedTask); r.StatusCode != http.StatusNoContent {
+		r.Body.Close()
+		t.Fatalf("task owner could not update own task: %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("DELETE", fmt.Sprintf("/api/workspace/tasks/%d", taskID.ID), s2, nil); r.StatusCode != http.StatusNotFound {
+		r.Body.Close()
+		t.Fatalf("partner deleted another player's task: %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
+	if r := req("DELETE", fmt.Sprintf("/api/workspace/tasks/%d", taskID.ID), s1, nil); r.StatusCode != http.StatusNoContent {
+		r.Body.Close()
+		t.Fatalf("task owner could not delete own task: %d", r.StatusCode)
+	} else {
+		r.Body.Close()
+	}
 	defaults := defaultPlayerPreferences()
 	if defaults.FPSLimit != 0 {
 		t.Fatal("automatic FPS mode must leave Phaser's frame limiter disabled")
 	}
 	defaults.CameraZoom = 1.25
+	defaults.GraphicsQuality = "auto"
 	defaults.Renderer = "canvas"
 	defaults.InternalRes = .75
 	defaults.FPSLimit = 240
@@ -455,7 +625,7 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 		var got playerPreferences
 		_ = json.NewDecoder(r.Body).Decode(&got)
 		r.Body.Close()
-		if got.CameraZoom != 1.25 || got.Renderer != "canvas" || got.InternalRes != .75 || got.FPSLimit != 240 {
+		if got.CameraZoom != 1.25 || got.GraphicsQuality != "auto" || got.Renderer != "canvas" || got.InternalRes != .75 || got.FPSLimit != 240 {
 			t.Fatal("preferences were not persisted for the authenticated player")
 		}
 	}
@@ -487,6 +657,7 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	server.Close()
 	h = &hub{rooms: map[string]map[*websocket.Conn]string{}, db: db}
 	server = httptest.NewServer(h.routes())
+	t.Setenv("NULLCITY_ALLOWED_ORIGINS", server.URL)
 	if r := req("GET", "/api/notebook", s1, nil); r.StatusCode != http.StatusOK {
 		r.Body.Close()
 		t.Fatalf("notebook did not recover after app restart: %d", r.StatusCode)
@@ -516,7 +687,8 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	}
 	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/ws"
 	dial := func(session, invite string) *websocket.Conn {
-		c, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+		header := http.Header{"Origin": []string{server.URL}}
+		c, _, err := websocket.DefaultDialer.Dial(wsURL, header)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -578,7 +750,35 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	if !found || received.PlayerID != p1 {
 		t.Fatalf("identity spoof accepted or movement missing: %+v", received)
 	}
-	_ = a.WriteJSON(message{Type: "action", Action: "activate-relay", Coins: 999})
+	// A second device for the same authenticated identity takes over its one slot.
+	a2 := dial(s1, room.Token)
+	defer a2.Close()
+	h.mu.Lock()
+	activeP1 := 0
+	for _, id := range h.rooms[room.ID] {
+		if id == p1 {
+			activeP1++
+		}
+	}
+	activeSlots := len(h.rooms[room.ID])
+	h.mu.Unlock()
+	if activeP1 != 1 || activeSlots != 2 {
+		t.Fatalf("device handoff duplicated a room identity: player slots=%d total=%d", activeP1, activeSlots)
+	}
+	closeCode := 0
+	_ = a.SetReadDeadline(time.Now().Add(time.Second))
+	for i := 0; i < 8; i++ {
+		if _, _, err := a.ReadMessage(); err != nil {
+			if ce, ok := err.(*websocket.CloseError); ok {
+				closeCode = ce.Code
+			}
+			break
+		}
+	}
+	if closeCode != 4001 {
+		t.Fatalf("old device was not explicitly handed off (close code %d)", closeCode)
+	}
+	_ = a2.WriteJSON(message{Type: "action", Action: "activate-relay", Coins: 999})
 	_ = b.WriteJSON(message{Type: "action", Action: "activate-relay", Coins: 999})
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
@@ -594,7 +794,7 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 			t.Fatalf("client-supplied coin amount was not ignored for %s: coins=%d err=%v", player, coins, err)
 		}
 	}
-	_ = a.WriteJSON(message{Type: "action", Action: "activate-relay", Coins: 1000000})
+	_ = a2.WriteJSON(message{Type: "action", Action: "activate-relay", Coins: 1000000})
 	_ = b.WriteJSON(message{Type: "action", Action: "activate-relay", Coins: 1000000})
 	time.Sleep(30 * time.Millisecond)
 	for _, player := range []string{p1, p2} {
@@ -603,7 +803,7 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 			t.Fatalf("repeated relay action minted extra coins for %s: coins=%d err=%v", player, coins, err)
 		}
 	}
-	forged, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	forged, _, err := websocket.DefaultDialer.Dial(wsURL, http.Header{"Origin": []string{server.URL}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -689,8 +889,64 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	if register("revoked", revokedCode) != http.StatusForbidden {
 		t.Fatal("revoked invitation was accepted")
 	}
-	if register("authorized-a", inviteA) != http.StatusCreated || register("authorized-b", inviteB) != http.StatusCreated {
-		t.Fatal("one of the two authorized alpha registrations was rejected")
+	newRoomResponse := req("POST", "/api/rooms", s3, nil)
+	if newRoomResponse.StatusCode != http.StatusCreated {
+		newRoomResponse.Body.Close()
+		t.Fatal("could not create a room for invited registration")
+	}
+	var newRoom struct {
+		Room  string `json:"room"`
+		Token string `json:"token"`
+	}
+	if json.NewDecoder(newRoomResponse.Body).Decode(&newRoom) != nil {
+		newRoomResponse.Body.Close()
+		t.Fatal("could not read room invite")
+	}
+	newRoomResponse.Body.Close()
+	badClaim := req("POST", "/api/users", "", map[string]string{"name": "bad-invite", "room": newRoom.Room, "inviteToken": strings.Repeat("a", 64)})
+	if badClaim.StatusCode != http.StatusForbidden {
+		badClaim.Body.Close()
+		t.Fatal("invalid room invite created an alpha account")
+	}
+	badClaim.Body.Close()
+	claim := req("POST", "/api/users", "", map[string]string{"name": "invited-partner", "room": newRoom.Room, "inviteToken": newRoom.Token})
+	if claim.StatusCode != http.StatusCreated {
+		body, _ := io.ReadAll(claim.Body)
+		claim.Body.Close()
+		t.Fatalf("private room invitation signup status %d: %s", claim.StatusCode, body)
+	}
+	var claimed struct {
+		ID      string `json:"id"`
+		Session string `json:"sessionToken"`
+		Room    string `json:"room"`
+		Role    string `json:"roleSlot"`
+	}
+	if json.NewDecoder(claim.Body).Decode(&claimed) != nil || claimed.ID == "" || claimed.Session == "" || claimed.Room != newRoom.Room || claimed.Role != "guest" {
+		claim.Body.Close()
+		t.Fatal("private invite did not return the authenticated guest session")
+	}
+	claim.Body.Close()
+	var roomMembers, assignedSlot int
+	if db.QueryRow(`SELECT count(*) FROM room_members WHERE room_id=$1`, newRoom.Room).Scan(&roomMembers) != nil || roomMembers != 2 {
+		t.Fatalf("invite claim room member count = %d, want 2", roomMembers)
+	}
+	if db.QueryRow(`SELECT alpha_slot FROM app_users WHERE id=$1`, claimed.ID).Scan(&assignedSlot) != nil || assignedSlot != 1 {
+		t.Fatalf("private invite alpha slot = %d, want first free slot", assignedSlot)
+	}
+	joinedAgain := req("POST", "/api/rooms/join", claimed.Session, map[string]string{"room": newRoom.Room, "token": newRoom.Token})
+	if joinedAgain.StatusCode != http.StatusOK {
+		joinedAgain.Body.Close()
+		t.Fatal("newly registered invited partner could not resume their room slot")
+	}
+	joinedAgain.Body.Close()
+	repeatClaim := req("POST", "/api/users", "", map[string]string{"name": "third-person", "room": newRoom.Room, "inviteToken": newRoom.Token})
+	if repeatClaim.StatusCode != http.StatusForbidden {
+		repeatClaim.Body.Close()
+		t.Fatal("used room invitation created a third alpha identity")
+	}
+	repeatClaim.Body.Close()
+	if register("authorized-a", inviteA) != http.StatusForbidden || register("authorized-b", inviteB) != http.StatusCreated {
+		t.Fatal("room claim did not consume only the available alpha slot")
 	}
 	if register("extra-a", inviteA) != http.StatusForbidden || register("extra-b", inviteB) != http.StatusForbidden || register("outsider", strings.Repeat("x", 48)) != http.StatusForbidden {
 		t.Fatal("used or unauthorized alpha invitation created an account")
