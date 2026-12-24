@@ -450,10 +450,18 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [ ] Evaluador Java en una `e2-micro`: guía lista en `docs/java-evaluator-gce-free-tier.md`, sin crear nada. Antes faltan cinco cambios de código; el primero, que la suite hostil reconozca Compute Engine.
 - [ ] PGlite pesa unos 16 MB sin comprimir y se descarga al empezar el reto. No se midió en teléfonos físicos.
 
-## Primera parada de ciberseguridad: «La sesión abierta» (24-dic-2026, local, sin publicar)
+## Primera parada de ciberseguridad: «La sesión abierta» (24-dic-2026, publicada en Vercel: commit `985a2e6`, `dpl_5YFdnvSYGrM6hD2FqwdnkAcCv7Zn`)
 
 - [x] Sigue la historia del café: alguien usó tu sesión a las 02:16. En casa aparecen cinco puertas, una por sesión abierta. Se miran tres, se busca al intruso con SQL, se cambia la contraseña (y se ve que la puerta sigue abierta), se cierra la puerta caminando hasta ella, se rechaza un mensaje que pide el código y se listan las sesiones viejas. Datos y pasos en `src/security/session.ts`.
 - [x] Se juega a solas o con la pareja conectada; el último SQL cambia según el rol. Equivocarse no castiga: se ve la consecuencia y se vuelve a intentar.
 - [x] Reutiliza PGlite aislado y de solo lectura, y la bitácora automática privada. No concede monedas, dominio ni cambia la campaña.
 - [x] Viajar del café a casa desde «Tu ruta» ya cambia la escena; antes se quedaba en el café. La guía de controles se oculta durante las misiones.
 - [ ] Límites: cada quien va a su ritmo, las decisiones no se sincronizan con la pareja; el avance queda en ese navegador; vista móvil solo emulada. Falta que las dos personas la jueguen.
+
+## Ronda de puertas: reto para dos (24-dic-2026, local, sin publicar)
+
+- [x] Una persona ve la pista (un `WHERE` real) y la otra las etiquetas de las puertas; solo hablando saben cuál cerrar. Se turnan tres rondas y en la final cada quien tiene la pista de la otra. «Dímelo en palabras» traduce la pista. Reglas en `src/security/duo.ts`; las pistas se comprueban contra SQL real.
+- [x] Se abre desde «Misión»; a la pareja le llega una invitación que puede rechazar. A solas, Bit dicta la pista. Sin cronómetro, puntaje, monedas ni dominio.
+- [x] Sincronizada: acción `duo-state` del WebSocket, validada y acotada en Go; se repite cada dos segundos y gana el estado más avanzado, así un mensaje perdido se corrige solo. Requiere desplegar el backend **antes** que el frontend.
+- [x] E2E con dos navegadores y a solas, más vistas de teléfono emuladas.
+- [ ] El juego no tiene chat ni voz: para jugar en pareja hay que estar juntos o en llamada. Falta que las dos personas digan si les divierte.

@@ -33,7 +33,7 @@ import type {DoorView} from '../security/SessionQuest';
 import doorsSheet from '../assets/nullcity-doors.png';
 import propsSheet from '../assets/nullcity-props.png';
 const QUEST_AREA=questArea(WALK_AREAS.cafe),QUEST_ZONES=[...questZones(),...ZONES.cafe],DOOR_AREA=doorArea(WALK_AREAS.home),DOOR_ZONES=[...doorZones(),...ZONES.home];
-const zoneLabel=(zone:string,closing=false)=>zone.startsWith('crate-')?'Abrir la caja':zone.startsWith('session-')?(closing?'Cerrar esta puerta':'Mirar esta puerta'):ZONE_LABELS[zone]??'Interactuar';
+const zoneLabel=(zone:string,closing:number[]=[])=>zone.startsWith('crate-')?'Abrir la caja':zone.startsWith('session-')?(closing.includes(Number(zone.slice(8)))?'Cerrar esta puerta':'Mirar esta puerta'):ZONE_LABELS[zone]??'Interactuar';
 
 type ApartmentState={room:string;furnitureId:string;lightingId:string;petStyle:string;coins:number;unlocks:string[];catalog:{id:string;name:string;cost:number}[]};
 type SocialEvent={action:string;playerId:string;sequence:number}|null;

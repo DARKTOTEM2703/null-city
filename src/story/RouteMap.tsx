@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { SECURITY_ROUTE } from './route';
 import './route.css';
 
-type Props = { sqlDone: boolean; sessionDone: boolean; onSession: () => void; onCafe: () => void; onStreet: () => void; onNotebook: () => void; onClose: () => void };
+type Props = { sqlDone: boolean; sessionDone: boolean; onSession: () => void; onDuo: () => void; peerConnected: boolean; onCafe: () => void; onStreet: () => void; onNotebook: () => void; onClose: () => void };
 /** «Misión»: qué puedo hacer ahora y qué sigue. */
-export function RouteMap({ sqlDone, sessionDone, onSession, onCafe, onStreet, onNotebook, onClose }: Props) {
+export function RouteMap({ sqlDone, sessionDone, peerConnected, onSession, onDuo, onCafe, onStreet, onNotebook, onClose }: Props) {
   const [stop, setStop] = useState(SECURITY_ROUTE.stops[0]);
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus(), []);
@@ -32,6 +32,7 @@ export function RouteMap({ sqlDone, sessionDone, onSession, onCafe, onStreet, on
           <small>En el trabajo lo verás como «{stop.owasp}» (lista OWASP).</small>
           {!stop.ready ? <p><b>Todavía no se puede jugar.</b></p> : !sqlDone && <p><b>Se juega en tu casa.</b> Conviene pasar antes por el café. <button data-testid="route-session-early" onClick={onSession}>Jugarla ya</button></p>}
         </div>
+        <footer className="route-duo"><span><b>Ronda de puertas.</b> {peerConnected ? 'Una persona tiene la pista y la otra ve las puertas. Hablen.' : 'Se juega entre dos. Si estás a solas, Bit te acompaña.'}</span><button data-testid="route-duo" onClick={onDuo}>{peerConnected ? 'Invitar a mi pareja' : 'Jugar con Bit'}</button></footer>
         <footer><span>En pareja también pueden reparar la calle con Nova.</span><button data-testid="route-street" onClick={onStreet}>Reparar la calle</button></footer>
       </section>
     </div>

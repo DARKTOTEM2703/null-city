@@ -1015,6 +1015,14 @@ func TestVaultActionPayloadsAreBoundedText(t *testing.T) {
 	}
 }
 
+func TestDuoStateIsStrictlyBounded(t *testing.T) {
+	for data, want := range map[string]bool{"0.0.0.0": true, "123456.4.5.1": true, "": false, "1234567.0.0.0": false, "1.5.0.0": false, "1.0.6.0": false, "1.0.0.2": false, "1.0.0.0\n": false, "1.0.0.0.<b>": false} {
+		if got := duoStatePattern.MatchString(data); got != want {
+			t.Errorf("duo-state %q = %t, want %t", data, got, want)
+		}
+	}
+}
+
 func TestRateLimitResponseIsReadableByAllowedOrigin(t *testing.T) {
 	const origin = "http://127.0.0.1:5173"
 	t.Setenv("NULLCITY_ALLOWED_ORIGINS", origin)

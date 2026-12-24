@@ -396,7 +396,7 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 		if m.Type != "move" && m.Type != "action" {
 			continue
 		}
-		if m.Type == "action" && m.Action != "activate-relay" && m.Action != "apartment-changed" && m.Action != "sit" && m.Action != "dance" && m.Action != "study-pair" && m.Action != "go-home" && m.Action != "go-cafe" && m.Action != "go-roof" && m.Action != "go-balcony" && m.Action != "hug-request" && m.Action != "hug-accept" && m.Action != "hug-decline" && m.Action != "talk-to-nova" && m.Action != "inspect-terminal" && m.Action != "generator-plan" && m.Action != "generator-review" && m.Action != "generator-run" && m.Action != "robot-plan" && m.Action != "robot-review" && m.Action != "robot-run" && m.Action != "robot-swap" && m.Action != "vault-query" {
+		if m.Type == "action" && m.Action != "activate-relay" && m.Action != "apartment-changed" && m.Action != "sit" && m.Action != "dance" && m.Action != "study-pair" && m.Action != "go-home" && m.Action != "go-cafe" && m.Action != "go-roof" && m.Action != "go-balcony" && m.Action != "hug-request" && m.Action != "hug-accept" && m.Action != "hug-decline" && m.Action != "talk-to-nova" && m.Action != "inspect-terminal" && m.Action != "generator-plan" && m.Action != "generator-review" && m.Action != "generator-run" && m.Action != "robot-plan" && m.Action != "robot-review" && m.Action != "robot-run" && m.Action != "robot-swap" && m.Action != "vault-query" && m.Action != "duo-state" {
 			continue
 		}
 		if m.Type == "action" && (m.Action == "robot-plan" || m.Action == "robot-review") && !validRobotProgram(m.Data) {
@@ -408,6 +408,10 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if m.Type == "action" && strings.HasPrefix(m.Action, "vault-") && !validVaultData(m.Action, m.Data) {
+			_ = h.writeJSON(c, message{Type: "action-denied"})
+			continue
+		}
+		if m.Type == "action" && m.Action == "duo-state" && !duoStatePattern.MatchString(m.Data) {
 			_ = h.writeJSON(c, message{Type: "action-denied"})
 			continue
 		}
@@ -489,6 +493,9 @@ func validVaultData(action, data string) bool {
 	}
 	return true
 }
+
+// Ronda de puertas: semilla, ronda, puerta y si está sujeta. Solo se retransmite; no concede progreso.
+var duoStatePattern = regexp.MustCompile(`^[0-9]{1,6}\.[0-4]\.[0-5]\.[01]$`)
 
 func validGeneratorConfig(config string) bool {
 	return len(config) == 3 && (config[0] == '0' || config[0] == '1') && (config[1] == '0' || config[1] == '1') && (config[2] == '0' || config[2] == '1')

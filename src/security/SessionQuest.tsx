@@ -11,7 +11,7 @@ import { COLUMNS, INTRUDER, MISSION, SESSIONS, checkDoors, litDoors, loadSession
 import '../datavault/quest.css';
 import './session.css';
 
-export type DoorView = { looked: number[]; closed: number[]; lit: Map<number, Lit> | null; alarm: boolean; closing: boolean };
+export type DoorView = { looked: number[]; closed: number[]; lit: Map<number, Lit> | null; alarm: boolean; /** Puertas que E cierra; las demás solo se miran. */ closing: number[] };
 type Props = {
   playerId: string;
   token: string;
@@ -26,6 +26,7 @@ type Props = {
   zone: MutableRefObject<((name: string) => void) | null>;
 };
 const NEED = 3;
+const EVERY = SESSIONS.map((s) => s.id);
 const NOTEBOOK = `${API_BASE}/api/notebook`;
 const PHASES = ['Mira', 'Completa', 'Te toca'] as const;
 const MINE = 2;
@@ -69,7 +70,7 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
 
   useEffect(() => () => { box.current?.dispose(); box.current = null; }, []);
   useEffect(() => saveSession(playerId, { looked, step: index }), [playerId, looked, index]);
-  useEffect(() => onView({ looked, closed, lit, alarm, closing: step.kind === 'door' }), [looked, closed, lit, alarm, step, onView]);
+  useEffect(() => onView({ looked, closed, lit, alarm, closing: step.kind === 'door' ? EVERY : [] }), [looked, closed, lit, alarm, step, onView]);
   useEffect(() => onConsole(open), [open, onConsole]);
   useEffect(() => {
     const closest = SESSIONS.find((s) => !looked.includes(s.id));
