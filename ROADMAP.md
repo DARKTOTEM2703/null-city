@@ -465,3 +465,11 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [x] Sincronizada: acción `duo-state` del WebSocket, validada y acotada en Go; se repite cada dos segundos y gana el estado más avanzado, así un mensaje perdido se corrige solo. Requiere desplegar el backend **antes** que el frontend.
 - [x] E2E con dos navegadores y a solas, más vistas de teléfono emuladas.
 - [ ] El juego no tiene chat ni voz: para jugar en pareja hay que estar juntos o en llamada. Falta que las dos personas digan si les divierte.
+
+## Rendimiento en PC y métricas discretas (24-dic-2026, local, sin publicar)
+
+- [x] La calle ya no se dibuja mientras se está en casa: duerme su ciclo y conserva la conexión. Antes corrían dos juegos por cuadro. En el equipo de desarrollo, con GPU por software y sin tope de monitor: de 115 y 91 FPS a 167 y 137 en dos corridas; de 11 a 5 dibujos por cuadro.
+- [x] Sin desenfoque permanente sobre el juego, atributos del DOM solo cuando cambian y WebGL con `high-performance`. «Automática» usa calidad alta con 8 núcleos o más.
+- [x] Métricas apagadas por defecto: Ajustes o F3. Una línea en la orilla inferior, escrita directo en el DOM dos veces por segundo. El 1% low usa la hora real de cada cuadro; antes usaba el delta suavizado de Phaser.
+- [x] Velocidad al caminar medida a 30, 60, 144 y sin tope: 118–121 px/s.
+- [ ] Falta medir en la PC y el monitor reales; la GPU de estas pruebas es por software.

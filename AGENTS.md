@@ -203,3 +203,5 @@ Imágenes nuevas en WebP (sin pérdida para arte pequeño; calidad 90 con alfa s
 Ciberseguridad: solo la primera parada, «La sesión abierta» (`src/security/`), se puede jugar; `ready` en `src/story/route.ts` decide cuáles abren. El reto ocurre en casa, con puertas que son sesiones; cada error muestra su consecuencia en el mundo y nunca castiga. No pedir contraseñas ni códigos reales. El avance es local al navegador, no se sincroniza con la pareja y no acredita dominio.
 
 Retos para dos: repartir información distinta y necesaria para que hablen (`src/security/duo.ts`), con versión a solas, invitación que se puede rechazar y sin puntaje ni castigo. Una acción nueva del WebSocket se agrega en tres lugares: lista y validación en `server-go/main.go`, lista en `src/game/City.tsx` y `actionCb` en `src/main.tsx`; el backend se despliega primero.
+
+Rendimiento: solo se dibuja la escena visible (`syncLoop` en `City.tsx`); no depender de que la calle se actualice desde casa. Nada de `backdrop-filter` permanente sobre el juego ni `setState` por cuadro; los atributos `data-*` se escriben con `setData`. Todo movimiento usa `delta`.
