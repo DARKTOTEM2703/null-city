@@ -1,0 +1,7 @@
+.desk-shade{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:1rem;background:#05060fb8}
+.desk-menu{width:min(620px,100%);max-height:88dvh;overflow:auto;padding:20px 22px;background:#12131d;border:1px solid #4a4663;border-radius:10px;color:#f4f0f7;font:15px/1.4 system-ui,sans-serif}
+.desk-menu header{padding:0;border:0;background:none;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.desk-menu h2{margin:0;font:700 24px system-ui,sans-serif}
+.desk-menu header button{min-height:38px;padding:0 14px;background:none;border:1px solid #5b5775;border-radius:6px;color:inherit;font:inherit;cursor:pointer}
+.desk-menu ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 22px;margin:0;padding:0;list-style:none}
+.desk-menu li button{display:block;width:100%;padding:12px 4px;background:none;border:0;border-top:1px solid #2d2f42;color:inherit;text-align:left;cursor:pointer}
+.desk-menu li button:hover b,.desk-menu li button:focus-visible b{color:#ffd27a}.desk-menu li b{display:block;font-size:17px}.desk-menu li span{color:#a7a2b6}

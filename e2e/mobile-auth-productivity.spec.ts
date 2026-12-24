@@ -1,3 +1,4 @@
+import {openTool} from './gameplay-helpers';
 import {devices,test,expect,type Page}from'@playwright/test';
 
 async function dismissRecovery(page:Page){const dialog=page.getByTestId('recovery-dialog');if(await dialog.count())await dialog.getByTestId('recovery-dismiss').click({force:true})}
@@ -31,7 +32,7 @@ test('dos móviles entran por invitación; una identidad recuperada cambia de di
 
 test('modo productividad desmonta Phaser y cierra el WebSocket de aventura',async({page})=>{
  await create(page,'Productivity mode');await expect(page.locator('.connection')).toContainText('CONECTADO',{timeout:15000});
- await page.getByTestId('open-productivity').click();await expect(page.getByTestId('productivity-screen')).toBeVisible();await expect(page.locator('.game canvas')).toHaveCount(0);await expect.poll(()=>page.evaluate(()=>{const ws=(window as Window&{__nullCitySocket?:WebSocket}).__nullCitySocket;return !ws||ws.readyState>=WebSocket.CLOSING})).toBeTruthy();
+ await openTool(page,'open-productivity');await expect(page.getByTestId('productivity-screen')).toBeVisible();await expect(page.locator('.game canvas')).toHaveCount(0);await expect.poll(()=>page.evaluate(()=>{const ws=(window as Window&{__nullCitySocket?:WebSocket}).__nullCitySocket;return !ws||ws.readyState>=WebSocket.CLOSING})).toBeTruthy();
  await page.getByRole('button',{name:/Kanban/}).click();await expect(page.getByRole('region',{name:'NULL//WORKSPACE'})).toBeVisible();await page.getByTestId('return-to-adventure').click();await expect(page.locator('.connection')).toContainText('CONECTADO',{timeout:15000});
  const menu=await page.context().newPage();let wsOpened=false;const gameModules:string[]=[];menu.on('websocket',ws=>{if(new URL(ws.url()).pathname==='/ws')wsOpened=true});menu.on('request',r=>{if(r.url().includes('/src/game/City.tsx')||r.url().includes('/src/game/Apartment.tsx'))gameModules.push(r.url())});await menu.goto('/?e2e-canvas');await menu.getByTestId('open-productivity-from-menu').click();await expect(menu.getByTestId('productivity-screen')).toBeVisible();expect(wsOpened).toBe(false);expect(gameModules).toHaveLength(0);await menu.close();
 });

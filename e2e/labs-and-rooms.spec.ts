@@ -1,3 +1,4 @@
+import {openTool} from './gameplay-helpers';
 import {test,expect} from '@playwright/test';
 
 async function dismissRecovery(page:Page){
@@ -24,7 +25,7 @@ test('PGlite ejecuta, muestra y reinicia SQL',async({page})=>{
  await page.getByTestId('new-game-menu').click();await page.getByTestId('create-game').click();
  await expect(page.getByTestId('cinematic-intro')).toBeVisible();await page.getByTestId('recovery-dismiss').click();await page.getByTestId('intro-continue').click();
  await expect(page.getByTestId('room-code')).toBeVisible();
- await page.getByTestId('open-terminal').click();
+ await openTool(page,'open-terminal');
  await expect(page.getByRole('heading',{name:/Data Vault/})).toBeVisible();
  await page.getByRole('tab',{name:'Modo libre'}).click();
  await page.getByRole('button',{name:/EJECUTAR CONSULTA/}).click();

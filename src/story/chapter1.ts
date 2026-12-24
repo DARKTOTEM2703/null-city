@@ -6,7 +6,7 @@ export const STORY_STEPS: StoryStep[] = ['wake', 'pet', 'nova', 'tia', 'vault', 
 
 export type Where = 'home' | 'city' | 'cafe' | 'roof' | 'balcony';
 /** Nombres de zonas de interacción existentes en cada escena. */
-export type Target = 'pet' | 'door' | 'computer-ada' | 'nova' | 'cafe-door' | 'home-door' | 'tia' | 'exit' | '';
+export type Target = 'pet' | 'door' | 'computer-ada' | 'nova' | 'cafe-door' | 'home-door' | 'tia' | 'exit' | 'console' | `crate-${number}` | '';
 export type Speaker = 'narrador' | 'tu' | 'bit' | 'nova' | 'tia';
 export type Line = { who: Speaker; text: string };
 export type SceneId = 'wake' | 'pet' | 'nova' | 'tia' | 'clue' | 'computer';
@@ -36,7 +36,7 @@ export const SCENES: Record<SceneId, Line[]> = {
     { who: 'tia', text: 'Cuidado con el escalón. No lo veo, pero sé que está ahí.' },
     { who: 'tia', text: 'Mitad café, mitad tienda de cables: así pago la renta. Y hoy no recuerdo qué me queda en el almacén.' },
     { who: 'tu', text: 'Nova dice que usted tiene una copia de los datos.' },
-    { who: 'tia', text: 'En esa pantalla. Yo le grito y no contesta. Averigua qué se agotó y podré volver a encender este lugar.' },
+    { who: 'tia', text: 'En esa pantalla. Yo le grito y no contesta. Ya saqué las cajas al piso: abre algunas y verás.' },
   ],
   clue: [
     { who: 'tia', text: '¡Las luces! Mira nada más. Y ya sé qué pedir: cables y ratones.' },

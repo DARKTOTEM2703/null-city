@@ -1,3 +1,4 @@
+import {openTool} from './gameplay-helpers';
 import {expect,test} from '@playwright/test';
 
 const solutions:Record<string,string>={
@@ -14,7 +15,7 @@ test('los seis retos SQL se resuelven desde la UI con PGlite real',async({page})
  await page.goto('/?e2e-canvas');await page.getByTestId('new-game-menu').click();await page.getByTestId('player-name').fill('SQL learner');await page.getByTestId('create-game').click();
  const recovery=page.getByTestId('recovery-dialog');await expect(recovery).toBeVisible({timeout:10000});await recovery.getByTestId('recovery-dismiss').click();
  await expect(page.getByTestId('cinematic-intro')).toBeVisible();await page.getByTestId('intro-continue').click();
- await page.getByTestId('open-terminal').click();
+ await openTool(page,'open-terminal');
  await expect(page.getByRole('heading',{name:/Data Vault/})).toBeVisible();
  const editor=page.getByLabel('Consulta SQL educativa'),verdict=page.locator('.sql-verdict');
  const check=page.getByRole('button',{name:/COMPROBAR/});

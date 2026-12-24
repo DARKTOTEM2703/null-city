@@ -410,3 +410,11 @@ Motivo: primera opinión de una persona jugándolo: «no es intuitivo, no es div
 - [x] Presencia por lugar: los mensajes `move` llevan la escena (`home/city/cafe/roof/balcony`, lista cerrada en Go) y la pareja solo se dibuja si comparten sitio. El servidor aceptaba `y` hasta 420 y descartaba las posiciones junto a las puertas; ahora 500.
 - [x] El 429 del limitador lleva cabeceras CORS y el cliente muestra un mensaje claro (antes, «Failed to fetch»). El límite no cambió: 120/min por jugador con sesión y un cupo compartido para el tráfico sin sesión.
 - [ ] El avance del capítulo es local al navegador. No hay capítulo 2. Falta que las dos personas lo jueguen: las pruebas demuestran que se puede terminar, no que sea divertido.
+
+## Reto SQL jugable y HUD de cuatro botones (23-dic-2026, local)
+
+- [x] El reto sucede en el piso del café, sin ventana encima: se abren tres cajas (cada caja es una fila; sus etiquetas, las columnas), se escribe en la pantalla y **cada fila que devuelve la consulta enciende su caja**, con su etiqueta y su número de orden. Cinco peticiones: `SELECT/FROM`, varias columnas, `WHERE` con predicción previa, `ORDER BY` y una propia sin explicación. Reemplaza la ventana de ocho pantallas (`DataVaultMission`).
+- [x] Tía Pixel reacciona al error concreto (cajas de más o de menos, etiqueta que falta, orden, palabra mal escrita). Las peticiones finales se comprueban con cinco almacenes distintos, así que copiar los nombres no sirve. Se conservan Worker aislado, `READ ONLY`, límites y registro `not-evaluated`.
+- [x] En pareja, una consulta correcta resuelve la petición guiada para ambas personas; la propia la resuelve cada quien. No hay roles que bloqueen: si alguien se va, la otra sigue. El servidor solo retransmite `vault-query`.
+- [x] HUD: Misión, Juntos, Ajustes y Pausa. Bitácora, laboratorio, inglés, tareas, mapa, inventario, productividad y pantalla completa viven en «Tu escritorio» (computadora de casa o Pausa). Se retiraron el banner de invitación y la píldora de objetivo duplicados.
+- [ ] «Escribir a la vez» en pareja no está sincronizado letra por letra. No hay validación humana de claridad ni diversión.

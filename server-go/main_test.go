@@ -1002,20 +1002,11 @@ func TestVaultActionPayloadsAreBoundedText(t *testing.T) {
 		action, data string
 		valid        bool
 	}{
-		{"vault-plan", "columnas=name;filtro=stock = 0", true},
-		{"vault-plan", strings.Repeat("a", 241), false},
 		{"vault-query", "SELECT name FROM products", true},
+		{"vault-query", "", false},
 		{"vault-query", long, false},
 		{"vault-query", "SELECT 1\x00", false},
-		{"vault-verdict", "ok", true},
-		{"vault-verdict", "mastered", false},
-		{"vault-swap", "", true},
-		{"vault-swap", "x", false},
-		{"vault-team", "ready", true},
-		{"vault-team", "team", true},
-		{"vault-team", "left", true},
-		{"vault-team", "", false},
-		{"vault-other", "", false},
+		{"vault-other", "SELECT 1", false},
 	}
 	for _, tc := range cases {
 		if got := validVaultData(tc.action, tc.data); got != tc.valid {

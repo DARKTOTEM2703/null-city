@@ -403,7 +403,7 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 		if m.Type != "move" && m.Type != "action" {
 			continue
 		}
-		if m.Type == "action" && m.Action != "activate-relay" && m.Action != "apartment-changed" && m.Action != "sit" && m.Action != "dance" && m.Action != "study-pair" && m.Action != "go-home" && m.Action != "go-cafe" && m.Action != "go-roof" && m.Action != "go-balcony" && m.Action != "hug-request" && m.Action != "hug-accept" && m.Action != "hug-decline" && m.Action != "talk-to-nova" && m.Action != "inspect-terminal" && m.Action != "generator-plan" && m.Action != "generator-review" && m.Action != "generator-run" && m.Action != "robot-plan" && m.Action != "robot-review" && m.Action != "robot-run" && m.Action != "robot-swap" && m.Action != "vault-plan" && m.Action != "vault-query" && m.Action != "vault-verdict" && m.Action != "vault-swap" && m.Action != "vault-team" {
+		if m.Type == "action" && m.Action != "activate-relay" && m.Action != "apartment-changed" && m.Action != "sit" && m.Action != "dance" && m.Action != "study-pair" && m.Action != "go-home" && m.Action != "go-cafe" && m.Action != "go-roof" && m.Action != "go-balcony" && m.Action != "hug-request" && m.Action != "hug-accept" && m.Action != "hug-decline" && m.Action != "talk-to-nova" && m.Action != "inspect-terminal" && m.Action != "generator-plan" && m.Action != "generator-review" && m.Action != "generator-run" && m.Action != "robot-plan" && m.Action != "robot-review" && m.Action != "robot-run" && m.Action != "robot-swap" && m.Action != "vault-query" {
 			continue
 		}
 		if m.Type == "action" && (m.Action == "robot-plan" || m.Action == "robot-review") && !validRobotProgram(m.Data) {
@@ -486,15 +486,7 @@ func validRobotProgram(program string) bool {
 // Data Vault cooperativo: solo se retransmite texto acotado entre los dos miembros; el servidor nunca
 // ejecuta SQL ni concede progreso por estos mensajes.
 func validVaultData(action, data string) bool {
-	limits := map[string]int{"vault-plan": 240, "vault-query": 800, "vault-verdict": 24, "vault-swap": 0, "vault-team": 8}
-	max, ok := limits[action]
-	if !ok || len(data) > max || !utf8.ValidString(data) {
-		return false
-	}
-	if action == "vault-team" && data != "ready" && data != "team" && data != "left" {
-		return false
-	}
-	if action == "vault-verdict" && data != "ok" && data != "bad" && data != "timeout" {
+	if action != "vault-query" || len(data) == 0 || len(data) > 800 || !utf8.ValidString(data) {
 		return false
 	}
 	for _, r := range data {

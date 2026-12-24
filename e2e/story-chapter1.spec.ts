@@ -5,10 +5,11 @@ import {mkdirSync,readFileSync}from'node:fs';
 type R={x:number;y:number;w:number;h:number};
 const layer=(file:string,name:string)=>JSON.parse(readFileSync(file,'utf8')).layers.find((l:{name:string})=>l.name===name).objects.map((o:any)=>({name:o.name,x:o.x,y:o.y,w:o.width,h:o.height})) as (R&{name:string})[];
 const H='src/game/apartment-map.json',S='src/game/boot-street-map.json';
+const crates=[[290,325],[450,325],[610,325],[290,395],[450,395],[610,395]];
 const scenes={
  home:{b:[22,878,108,470],block:layer(H,'collision'),zones:layer(H,'interactions')},
  city:{b:[30,862,205,345],block:layer(S,'collision'),zones:layer(S,'interactions')},
- cafe:{b:[85,815,255,462],block:[{x:85,y:340,w:130,h:100},{x:665,y:340,w:150,h:100}],zones:[{name:'tia',x:500,y:255,w:190,h:50},{name:'exit',x:365,y:422,w:130,h:40}]},
+ cafe:{b:[85,815,255,462],block:[{x:85,y:340,w:130,h:100},{x:665,y:340,w:150,h:100},...crates.map(c=>({x:c[0]-18,y:c[1]-8,w:36,h:10})),{x:727,y:290,w:36,h:12}],zones:[{name:'tia',x:500,y:255,w:190,h:50},{name:'exit',x:365,y:422,w:130,h:40},...crates.map((c,i)=>({name:`crate-${i+1}`,x:c[0]-34,y:c[1]-16,w:68,h:40})),{name:'console',x:697,y:260,w:96,h:66}]},
 };
 type Place=keyof typeof scenes;
 const pos=async(p:Page,where:Place)=>(await p.locator(where==='city'?'.game':'.apartment-phaser').getAttribute(where==='city'?'data-player-position':'data-home-local-position'))!.split(',').map(Number);
@@ -29,7 +30,7 @@ async function walkTo(p:Page,where:Place,target:string){
   while(run+1<path.length){const [c,d]=path[run+1].split(',').map(Number),[e,f]=path[run].split(',').map(Number);if(c-e!==bx-ax||d-f!==by-ay)break;run++}
   const key=bx>ax?'d':bx<ax?'a':by>ay?'s':'w';await p.keyboard.down(key);await p.waitForTimeout(Math.max(45,run*G/.12*.85));await p.keyboard.up(key);await p.waitForTimeout(50);
  }
- throw new Error(`no llegó a ${target}`);
+ await p.screenshot({path:"artifacts/story/atorado.png"});throw new Error(`no llegó a ${target}: ${await pos(p,where)} foco ${await p.evaluate(()=>document.activeElement?.tagName+"."+document.activeElement?.className)}`);
 }
 async function talk(p:Page){const d=p.getByTestId('story-dialogue');await expect(d).toBeVisible({timeout:8000});for(let i=0;i<30&&await d.count();i++){await p.keyboard.press('e');await p.waitForTimeout(50)}await expect(d).toHaveCount(0)}
 async function follow(p:Page,where:Place,text:string,target:string){
@@ -52,19 +53,21 @@ test('capítulo 1 completo a solas siguiendo solo el objetivo',async({page})=>{
  await follow(page,'city','Habla con Nova','nova');await expect(page.getByTestId('voice-academy')).toHaveCount(0);await page.waitForTimeout(1900);await shot('5-nova');await talk(page);
  await follow(page,'city','Entra al Café Lúmen','cafe-door');
  await follow(page,'cafe','Habla con Tía Pixel','tia');await page.waitForTimeout(1600);await shot('6-tia');await talk(page);
- // La misión SQL se abre sola al terminar de hablar.
- await expect(page.getByTestId('datavault')).toBeVisible();await page.getByTestId('dv-next').click();
- for(const id of [1,2,3])await page.getByTestId(`crate-${id}`).click();await page.getByTestId('dv-next').click();await page.getByTestId('dv-next').click();
- for(const [g,n] of [['columns',2],['filter',2]] as const){await page.getByTestId(`guess-${g}-1`).check();for(let i=0;i<n;i++){await page.getByTestId('dv-guided').nth(i).click();await expect(page.getByTestId('dv-guided').nth(i)).toHaveClass(/done/,{timeout:60000})}await page.getByTestId('dv-next').click()}
- const editor=page.getByLabel('Consulta SQL de la misión');
- await page.getByTestId('dv-clue').click();await shot('7-reto');
- await editor.fill('SELECT name FROM products WHERE stock = 0 ORDER BY name');await page.getByTestId('dv-check').click();await expect(page.getByTestId('dv-verdict')).toHaveClass(/ok/,{timeout:60000});await page.getByTestId('dv-next').click();
- await expect(page.getByTestId('dv-solo')).toBeVisible();await editor.fill('SELECT name, category FROM products WHERE stock > 10 ORDER BY name');await page.getByTestId('dv-check').click();await expect(page.getByTestId('dv-verdict')).toHaveClass(/ok/,{timeout:60000});await page.getByTestId('dv-next').click();await page.getByTestId('dv-finish').click();
+ // El reto ocurre en el café, sin ventana encima: se abren cajas y luego se le pregunta a la pantalla.
+ const o=page.getByTestId('story-objective');
+ for(let n=0;n<3;n++){await expect(o).toContainText(`${n} de 3`);const crate=(await o.getAttribute('data-target'))!;await walkTo(page,'cafe',crate);await page.waitForTimeout(150);await page.keyboard.press('e',{delay:90});await expect(page.getByTestId('quest-card')).toBeVisible()}
+ await shot('7a-cajas');await walkTo(page,'cafe','console');await page.waitForTimeout(150);await page.keyboard.press('e',{delay:90});
+ const sql=page.getByTestId('quest-sql'),say=page.getByTestId('quest-say'),ask=async(q:string|null)=>{if(q!==null)await sql.fill(q);await sql.press('Enter')},won=()=>expect(say).toHaveClass(/win/,{timeout:60000});
+ await ask(null);await won();await page.waitForTimeout(900);await shot('7b-primera');await page.getByTestId('quest-next').press('Enter');
+ await ask('SELECT name, stock FROM products');await won();await page.getByTestId('quest-next').press('Enter');
+ await shot('7c-prediccion');await ask('SELECT name FROM products WHERE stock = 0');await won();await page.waitForTimeout(900);await shot('7d-where');await page.getByTestId('quest-next').press('Enter');
+ await ask('SELECT name, stock FROM products WHERE stock < 5');await expect(say).toContainText('orden',{timeout:60000});await ask('SELECT name, stock FROM products WHERE stock < 5 ORDER BY stock, name');await won();await page.waitForTimeout(1100);await shot('7e-order');await page.getByTestId('quest-next').press('Enter');
+ await ask('SELECT name, category FROM products WHERE stock > 10 ORDER BY name');await won();await expect(page.getByTestId('quest-next')).toHaveText('Encender las luces');await page.getByTestId('quest-next').press('Enter');
  await expect(page.locator('.story-dark')).toHaveClass(/lit/);await page.waitForTimeout(2600);await shot('8-luces');await talk(page);
  await follow(page,'cafe','Vuelve a tu departamento','exit');await follow(page,'city','Vuelve a tu departamento','home-door');
  await follow(page,'home','Revisa tu computadora','computer-ada');await expect(page.getByTestId('story-dialogue')).toBeVisible();await page.keyboard.press('e');await page.waitForTimeout(80);await page.keyboard.press('e');await page.waitForTimeout(80);await page.keyboard.press('e');await expect(page.getByTestId('story-dialogue')).toContainText('Usuario: Ana');await shot('9-giro');await talk(page);
  await expect(page.getByTestId('story-end')).toBeVisible();await shot('10-fin');await page.getByTestId('story-finish').click();
- await expect(page.locator('.quickbar button:visible')).toHaveCount(12);await expect(page.getByTestId('story-objective')).toHaveCount(0);
+ await expect(page.locator('.quickbar button:visible')).toHaveCount(4);await expect(page.getByTestId('story-objective')).toHaveCount(0);
  // Al recargar no se repite.
  await page.reload();await page.getByTestId('continue-game').click();await expect(page.locator('.rpg-app')).toBeVisible();await expect(page.getByTestId('story-dialogue')).toHaveCount(0);
 });

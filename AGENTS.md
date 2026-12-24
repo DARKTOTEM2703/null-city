@@ -191,3 +191,5 @@ En el apartamento, el sprite remoto solo se muestra cuando el estado autenticado
 ## Modo historia (22-dic-2026)
 
 La primera partida es el capítulo guiado de `src/story/`. Regla: un solo objetivo visible, siempre con un camino disponible, también a solas; ninguna interacción de historia abre pantallas ajenas (inglés, laboratorio, productividad). Guion y rutas son datos puros con pruebas; las zonas y flechas viven en `src/game/walkAreas.ts`. Al añadir pasos, extender `chapter1.test.ts`. No mostrar funciones nuevas en el HUD durante la historia.
+
+El reto SQL (`src/datavault/quest.ts` y `VaultQuest.tsx`) ocurre en el mundo: el resultado de la consulta debe verse en las cajas, no en una tabla dentro de una ventana. Cada petición introduce una sola idea y puede resolverse a solas. La barra tiene cuatro botones; cualquier herramienta nueva va en `DeskMenu`. Para enganchar se usan curiosidad, respuesta inmediata y desbloqueos, nunca rachas, castigos por ausencia ni urgencia artificial.

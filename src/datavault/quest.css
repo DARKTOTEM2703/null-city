@@ -1,0 +1,22 @@
+/* La consola se acopla arriba: las cajas siguen a la vista, porque ellas son la respuesta. */
+.quest-console{position:fixed;z-index:58;top:70px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:auto 1fr;column-gap:18px;row-gap:10px;width:min(860px,calc(100vw - 1.5rem));padding:14px 18px 10px;background:#0d0e1af5;border:1px solid #4a4663;border-radius:10px;color:#f4f0f7;font:15px/1.45 system-ui,sans-serif}
+.quest-console>img{grid-row:1/3;width:84px;height:126px;object-fit:contain;image-rendering:pixelated}
+.quest-talk{min-height:58px}.quest-talk p{margin:0}
+.quest-say{font-size:19px;font-weight:600;text-wrap:pretty}.quest-say.miss{color:#ffb4a8}.quest-say.win{color:#8df0b0}
+.quest-tip{margin-top:3px!important;color:#c3bfcf}
+.quest-hint{margin-top:5px!important;color:#ffd27a;font:15px ui-monospace,monospace}
+.quest-console form{display:flex;gap:10px}
+.quest-console textarea{flex:1;min-width:0;resize:none;padding:10px 12px;background:#070911;color:#e6fffb;border:1px solid #5b5775;border-radius:6px;font:17px/1.45 ui-monospace,monospace;caret-color:#ffd27a}
+.quest-console textarea:focus{outline:2px solid #68ded4;outline-offset:1px}
+.quest-ask{flex:none;min-width:128px;padding:0 18px;border:0;border-radius:6px;background:#ffd27a;color:#1a1408;font:700 16px system-ui,sans-serif;cursor:pointer}.quest-ask:disabled{opacity:.45;cursor:default}
+.quest-ask:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.quest-console footer{grid-column:1/-1;margin:0;padding:0;border:0;display:flex;align-items:center;gap:14px;min-height:34px;color:#a7a2b6;font-size:13px}
+.quest-words{display:flex;gap:6px;margin-right:auto}.quest-words b{padding:2px 8px;border-radius:4px;background:#1d3a3a;color:#8ff0e6;font:600 13px ui-monospace,monospace}
+.quest-console footer button{min-height:32px;padding:0 10px;background:none;border:1px solid #5b5775;border-radius:6px;color:#e6e1ee;font:14px system-ui,sans-serif;cursor:pointer}
+.quest-card{position:fixed;z-index:56;right:18px;top:50%;transform:translateY(-50%);width:230px;padding:14px 16px;background:#efe2c8;color:#2a1c1c;border-radius:4px;font:15px/1.4 system-ui,sans-serif}
+.quest-card strong{font-size:18px}.quest-card dl{margin:8px 0}.quest-card dl div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-top:1px solid #c9b48f}.quest-card dt{font:13px ui-monospace,monospace;color:#7a4a2a}.quest-card dd{margin:0;font-weight:600}.quest-card p{margin:0}
+@media(max-width:680px),(max-height:520px){.quest-console{top:calc(58px + env(safe-area-inset-top));padding:8px 10px;row-gap:6px}.quest-console>img{display:none}.quest-console{grid-template-columns:1fr}.quest-say{font-size:16px}.quest-tip,.quest-console footer{font-size:13px}.quest-talk{min-height:0}.quest-ask{min-width:0}.quest-card{width:190px;right:8px;font-size:13px}}
+/* Mientras se resuelve, el piso del café se ve bien: las etiquetas de las cajas son la respuesta. */
+.story-dark.quest{opacity:.3}
+.quest-on .apartment-dialogue,.quest-on .apartment-labels,.quest-on .apartment-talk,.quest-on .apartment-head{display:none!important}
+@media(max-height:520px){.quest-console textarea{height:46px}}

@@ -11,3 +11,8 @@ export async function walkToInteraction(page:Page,name:'nova'|'terminal',box:{mi
  }
  await expect(game).toHaveAttribute('data-nearby-interaction',name,{timeout:2000});
 }
+
+/** Las herramientas ya no están en la barra: viven en el escritorio, accesible también desde Pausa. */
+export async function openTool(page:Page,id:'open-notebook'|'open-terminal'|'open-voice'|'open-workspace'|'open-map'|'open-inventory'|'open-productivity'|'fullscreen'){
+ await page.getByTestId('pause-game').click();await page.getByTestId('open-desk').click();await page.getByTestId(id).click();
+}

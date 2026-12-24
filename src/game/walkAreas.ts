@@ -3,6 +3,7 @@
 // personaje puede pasar por delante o detrás de un mueble sin que el cuerpo choque con él.
 import apartmentMap from './apartment-map.json';
 import streetMap from './boot-street-map.json';
+import { CONSOLE_AT, CRATES } from '../datavault/quest';
 
 export type Place = 'home' | 'cafe' | 'roof' | 'balcony';
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -52,7 +53,8 @@ export function blockedAt(area: WalkArea, x: number, y: number): boolean {
 export function resolveMove(area: WalkArea, x: number, y: number, nextX: number, nextY: number): { x: number; y: number } {
   const cx = Math.min(Math.max(nextX, area.minX), area.maxX);
   const cy = Math.min(Math.max(nextY, area.minY), area.maxY);
-  if (!blockedAt(area, cx, cy)) return { x: cx, y: cy };
+  // Si algo apareció encima (una caja del reto), se puede salir caminando.
+  if (!blockedAt(area, cx, cy) || blockedAt(area, x, y)) return { x: cx, y: cy };
   if (!blockedAt(area, cx, y)) return { x: cx, y };
   if (!blockedAt(area, x, cy)) return { x, y: cy };
   return { x, y };
@@ -87,5 +89,15 @@ export const MARKERS: Record<string, [number, number]> = {
 export const ZONE_LABELS: Record<string, string> = {
   pet: 'Hablar con Bit', door: 'Salir a la calle', exit: 'Salir a la calle', 'computer-ada': 'Usar computadora', 'computer-grace': 'Usar computadora',
   'resting-couch': 'Descansar', bedroom: 'Descansar', tia: 'Hablar con Tía Pixel', nova: 'Hablar con Nova', terminal: 'Revisar registro',
-  relay: 'Usar el relé', 'cafe-door': 'Entrar al Café Lúmen', 'home-door': 'Entrar a casa',
+  relay: 'Usar el relé', console: 'Preguntarle a la pantalla', 'cafe-door': 'Entrar al Café Lúmen', 'home-door': 'Entrar a casa',
 };
+
+/** Reto SQL: Tía Pixel saca las cajas del almacén al piso del café. */
+export const questZones = (): Zone[] => [
+  ...CRATES.map((c) => ({ name: `crate-${c.id}`, x: c.x - 34, y: c.y - 16, w: 68, h: 40 })),
+  { name: 'console', x: CONSOLE_AT.x - 48, y: CONSOLE_AT.y - 40, w: 96, h: 66 },
+];
+export const questArea = (area: WalkArea): WalkArea => ({
+  ...area,
+  blockers: [...area.blockers, ...CRATES.map((c) => ({ x: c.x - 18, y: c.y - 8, w: 36, h: 10 })), { x: CONSOLE_AT.x - 18, y: CONSOLE_AT.y - 10, w: 36, h: 12 }],
+});
