@@ -21,16 +21,28 @@ export function litCrates(rows: Row[]): Map<number, Lit> {
   return lit;
 }
 
+/** Un trozo de la consulta y lo que significa, en palabras simples. */
+export type Part = { code: string; means: string };
+/** Antes de cada petición: un ejemplo resuelto y el mismo patrón con un hueco. Nunca con la respuesta de la petición. */
+export type Lesson = {
+  demo: { say: string; parts: Part[]; saw: string };
+  fill: { say: string; before: string; answer: string; after: string; strict: boolean; win: string };
+};
+export const demoSql = (l: Lesson) => l.demo.parts.map((p) => p.code).join(' ');
+export const fillSql = (l: Lesson, blank = l.fill.answer) => `${l.fill.before}${blank}${l.fill.after}`;
+
 export type Ask = {
   id: string;
   kind: 'guided' | 'individual';
+  /** Nombre corto del tema, para la bitácora. */
+  topic: string;
   /** Lo que pide Tía Pixel. */
   say: string;
-  /** Una sola idea nueva, en una frase. */
-  tip: string;
+  /** Qué hay que escribir, sin rodeos. */
+  task: string;
+  lesson?: Lesson;
   /** Palabra SQL que se desbloquea al resolverlo. */
   unlocks: string[];
-  starter?: string;
   predict?: boolean;
   /** Qué se logró, en palabras simples. */
   win: string;
@@ -40,15 +52,48 @@ export type Ask = {
   strict: boolean;
 };
 
+const SHOW = 'Muestra esta etiqueta';
 const GUIDED: Ask[] = [
-  { id: 'nombres', kind: 'guided', say: 'A ver, pregúntale cómo se llama cada cosa.', tip: 'SELECT dice qué etiqueta quieres ver. FROM dice de dónde. Ya te la dejé escrita: solo pregunta.', unlocks: ['SELECT', 'FROM'], starter: 'SELECT name FROM products', win: 'Le preguntaste algo y contestó con todos los nombres.', hints: ['Escribe: SELECT name FROM products'], reference: 'SELECT name FROM products', strict: false },
-  { id: 'existencias', kind: 'guided', say: 'Bien. ¿Y cuántas quedan de cada una?', tip: 'Puedes pedir más de una etiqueta separándolas con una coma. La cantidad se llama stock.', unlocks: [','], win: 'Ahora cada caja dice dos cosas: su nombre y cuántas quedan.', hints: ['Después de name escribe una coma y stock.', 'SELECT name, stock FROM products'], reference: 'SELECT name, stock FROM products', strict: false },
-  { id: 'agotados', kind: 'guided', say: 'Demasiadas cajas. Enciende solo las que están vacías.', tip: 'WHERE deja nada más las filas que cumplen algo. Vacía significa stock = 0.', unlocks: ['WHERE'], predict: true, win: 'WHERE apagó todo lo que no servía. Quedaron solo las vacías.', hints: ['WHERE va al final, después de products.', 'Agrega: WHERE stock = 0'], reference: 'SELECT name FROM products WHERE stock = 0', strict: false },
-  { id: 'urgentes', kind: 'guided', say: 'Ahora lo que se está acabando: menos de 5. Primero lo más urgente.', tip: 'ORDER BY acomoda el resultado de menor a mayor. Si hay empate, agrega otra etiqueta: ORDER BY stock, name.', unlocks: ['ORDER BY'], win: 'Filtraste y ordenaste. Los números dicen qué resolver primero.', hints: ['Pide name y stock.', 'Menos de 5 se escribe stock < 5.', 'Al final: ORDER BY stock, name'], reference: 'SELECT name, stock FROM products WHERE stock < 5 ORDER BY stock, name', strict: true },
+  {
+    id: 'nombres', kind: 'guided', topic: 'Ver una etiqueta', unlocks: ['SELECT', 'FROM'],
+    lesson: {
+      demo: { say: 'Mira cómo le pregunto yo. Quiero saber de qué tipo es cada cosa.', parts: [{ code: 'SELECT category', means: SHOW }, { code: 'FROM products', means: 'de todas las cajas' }], saw: 'Cada caja contestó con su category. Eso fue todo.' },
+      fill: { say: 'Ahora el precio. Escribe en el hueco la etiqueta price_cents.', before: 'SELECT ', answer: 'price_cents', after: ' FROM products', strict: false, win: 'Eso. Cambiaste la etiqueta y cambió la respuesta.' },
+    },
+    say: 'Ahora tú: pregúntale cómo se llama cada cosa.', task: 'Escribe la pregunta completa. Debe mostrar name de todas las cajas.',
+    win: 'Le preguntaste algo y contestó con todos los nombres.', hints: ['Es igual al ejemplo, pero con la etiqueta name.', 'Escribe: SELECT name FROM products'], reference: 'SELECT name FROM products', strict: false,
+  },
+  {
+    id: 'existencias', kind: 'guided', topic: 'Ver varias etiquetas', unlocks: [','],
+    lesson: {
+      demo: { say: 'También puedo pedir dos cosas a la vez. Fíjate en la coma.', parts: [{ code: 'SELECT name, category', means: 'Muestra estas dos, separadas con coma' }, { code: 'FROM products', means: 'de todas las cajas' }], saw: 'Dos etiquetas por caja: el nombre y el tipo.' },
+      fill: { say: 'Haz que muestren el nombre y el precio. El precio es price_cents.', before: 'SELECT name, ', answer: 'price_cents', after: ' FROM products', strict: false, win: 'Bien. La coma separa, y puedes poner las que quieras.' },
+    },
+    say: 'Ahora tú: ¿cómo se llama cada cosa y cuántas quedan?', task: 'Debe mostrar name y stock de todas las cajas. Agrega lo que falta a tu pregunta anterior.',
+    win: 'Ahora cada caja dice dos cosas: su nombre y cuántas quedan.', hints: ['Después de name escribe una coma y stock.', 'SELECT name, stock FROM products'], reference: 'SELECT name, stock FROM products', strict: false,
+  },
+  {
+    id: 'agotados', kind: 'guided', topic: 'Quedarte solo con algunas', unlocks: ['WHERE'], predict: true,
+    lesson: {
+      demo: { say: 'No siempre quiero verlas todas. Mira cómo pido solo la que tiene 12.', parts: [{ code: 'SELECT name', means: SHOW }, { code: 'FROM products', means: 'de las cajas' }, { code: 'WHERE stock = 12', means: 'solo donde queden 12' }], saw: 'Solo contestó una. WHERE apagó las demás.' },
+      fill: { say: 'Enciende la caja donde quedan 25. ¿Qué número va en el hueco?', before: 'SELECT name FROM products WHERE stock = ', answer: '25', after: '', strict: false, win: 'Exacto. WHERE es la condición que debe cumplir la caja.' },
+    },
+    say: 'Ahora tú: enciende solo las cajas vacías.', task: 'Debe mostrar name solo donde no queda nada. Vacía significa stock = 0.',
+    win: 'WHERE apagó todo lo que no servía. Quedaron solo las vacías.', hints: ['WHERE va al final, después de products.', 'Agrega: WHERE stock = 0'], reference: 'SELECT name FROM products WHERE stock = 0', strict: false,
+  },
+  {
+    id: 'urgentes', kind: 'guided', topic: 'Filtrar y ordenar', unlocks: ['ORDER BY'],
+    lesson: {
+      demo: { say: 'Lo último: el orden. Mira los números que salen en las cajas.', parts: [{ code: 'SELECT name, stock', means: 'Muestra nombre y cuántas quedan' }, { code: 'FROM products', means: 'de las cajas' }, { code: 'WHERE stock > 3', means: 'donde queden más de 3' }, { code: 'ORDER BY stock, name', means: 'de menos a más; si empatan, por nombre' }], saw: 'La 1 es la que menos tiene. ORDER BY decide quién va primero.' },
+      fill: { say: 'Las mismas cajas, pero en orden alfabético: ordénalas por name.', before: 'SELECT name, stock FROM products WHERE stock > 3 ORDER BY ', answer: 'name', after: '', strict: true, win: 'Mismas cajas, otro orden. Mira cómo cambiaron los números.' },
+    },
+    say: 'Ahora tú: lo que se está acabando, primero lo más urgente.', task: 'Debe mostrar name y stock donde queden menos de 5, de menos a más. Si empatan, por name.',
+    win: 'Filtraste y ordenaste. Los números dicen qué resolver primero.', hints: ['Pide name y stock.', 'Menos de 5 se escribe stock < 5.', 'Al final: ORDER BY stock, name'], reference: 'SELECT name, stock FROM products WHERE stock < 5 ORDER BY stock, name', strict: true,
+  },
 ];
 const SOLO: Record<'owner' | 'guest', Ask> = {
-  owner: { id: 'solo-existencias', kind: 'individual', say: 'Último favor, y este va por tu cuenta: nombre y categoría de lo que tenga más de 10, en orden alfabético.', tip: 'Ya tienes todas las palabras que necesitas. La categoría se llama category.', unlocks: [], win: 'Eso lo escribiste tú, de principio a fin.', hints: ['Más de 10 se escribe stock > 10.', 'Orden alfabético es ORDER BY name.'], reference: 'SELECT name, category FROM products WHERE stock > 10 ORDER BY name', strict: true },
-  guest: { id: 'solo-baratos', kind: 'individual', say: 'Último favor, y este va por tu cuenta: nombre y precio de lo que cueste menos de 5000, de lo más barato a lo más caro.', tip: 'Ya tienes todas las palabras que necesitas. El precio se llama price_cents.', unlocks: [], win: 'Eso lo escribiste tú, de principio a fin.', hints: ['Menos de 5000 se escribe price_cents < 5000.', 'Al final: ORDER BY price_cents, name'], reference: 'SELECT name, price_cents FROM products WHERE price_cents < 5000 ORDER BY price_cents, name', strict: true },
+  owner: { id: 'solo-existencias', kind: 'individual', topic: 'Mi pregunta completa', say: 'Último favor, y este va por tu cuenta: ¿de qué tengo bastante?', task: 'Debe mostrar name y category donde queden más de 10, en orden alfabético. Todo lo que necesitas está en tu bitácora.', unlocks: [], win: 'Eso lo escribiste tú, de principio a fin.', hints: ['Más de 10 se escribe stock > 10.', 'Orden alfabético es ORDER BY name.'], reference: 'SELECT name, category FROM products WHERE stock > 10 ORDER BY name', strict: true },
+  guest: { id: 'solo-baratos', kind: 'individual', topic: 'Mi pregunta completa', say: 'Último favor, y este va por tu cuenta: ¿qué es lo más barato?', task: 'Debe mostrar name y price_cents donde el precio sea menor que 5000, de lo más barato a lo más caro. Todo lo que necesitas está en tu bitácora.', unlocks: [], win: 'Eso lo escribiste tú, de principio a fin.', hints: ['Menos de 5000 se escribe price_cents < 5000.', 'Al final: ORDER BY price_cents, name'], reference: 'SELECT name, price_cents FROM products WHERE price_cents < 5000 ORDER BY price_cents, name', strict: true },
 };
 export const asksFor = (slot: 'owner' | 'guest'): Ask[] => [...GUIDED, SOLO[slot]];
 

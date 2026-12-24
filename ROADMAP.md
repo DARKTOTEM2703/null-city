@@ -418,3 +418,12 @@ Motivo: primera opinión de una persona jugándolo: «no es intuitivo, no es div
 - [x] En pareja, una consulta correcta resuelve la petición guiada para ambas personas; la propia la resuelve cada quien. No hay roles que bloqueen: si alguien se va, la otra sigue. El servidor solo retransmite `vault-query`.
 - [x] HUD: Misión, Juntos, Ajustes y Pausa. Bitácora, laboratorio, inglés, tareas, mapa, inventario, productividad y pantalla completa viven en «Tu escritorio» (computadora de casa o Pausa). Se retiraron el banner de invitación y la píldora de objetivo duplicados.
 - [ ] «Escribir a la vez» en pareja no está sincronizado letra por letra. No hay validación humana de claridad ni diversión.
+
+## Ejemplos guiados, bitácora automática y ruta (24-dic-2026)
+
+Motivo: segunda opinión de quien juega: «no entiendo qué hay que hacer en las misiones».
+
+- [x] Cada pregunta guiada del café tiene tres pasos: **Mira** (Tía Pixel resuelve otra pregunta y cada parte va explicada), **Completa** (el mismo patrón con un hueco) y **Te toca** (se escribe entera, con la instrucción exacta y el ejemplo a la vista). Los tres se ejecutan de verdad y encienden las cajas. «Ya lo sé» salta el ejemplo y «Repetir el ejemplo» vuelve a él. Una prueba comprueba que ni el ejemplo ni el hueco sirven como respuesta. La petición final no tiene ejemplo.
+- [x] Bitácora automática junto a la pantalla: etiquetas de las cajas, qué hace cada palabra y la pregunta que funcionó. Al resolver, se crea un apunte **privado** en `/api/notebook` (sin migración ni cambios de servidor), una sola vez por tema; si falla, queda en el navegador y se reintenta. No registra dominio.
+- [x] «Misión» abre «Tu ruta»: qué hacer ahora y el mapa de ciberseguridad con seis paradas ligadas a categorías OWASP que ya estaban en el catálogo. La reparación de la calle con Nova se abre desde ahí.
+- [ ] Las paradas de ciberseguridad **no se pueden jugar todavía** y así lo dice la pantalla. No se amplió el catálogo. Falta que las dos personas confirmen si ahora se entiende.

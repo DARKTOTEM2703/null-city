@@ -73,7 +73,7 @@ export function StoryObjective({ guide }: { guide: Guide }) {
   );
 }
 
-export function ChapterEnd({ peerConnected, onInvite, onContinue }: { peerConnected: boolean; onInvite: () => void; onContinue: () => void }) {
+export function ChapterEnd({ peerConnected, onInvite, onContinue, onRoute }: { peerConnected: boolean; onRoute: () => void; onInvite: () => void; onContinue: () => void }) {
   return (
     <div className="story-end" role="dialog" aria-modal="true" aria-label="Fin del capítulo 1" data-testid="story-end">
       <section>
@@ -81,9 +81,10 @@ export function ChapterEnd({ peerConnected, onInvite, onContinue }: { peerConnec
         <h1>La noche sin nombres</h1>
         <p>El café volvió a encenderse y alguien usó tu nombre para borrar la ciudad.</p>
         <p>Lo lograste haciendo preguntas de verdad a una base de datos: elegiste columnas, filtraste filas y ordenaste el resultado.</p>
-        <p className="story-end-next">El capítulo 2 todavía no está escrito. Mientras tanto la ciudad queda abierta para explorarla.</p>
+        <p className="story-end-next">Lo que sigue es ciberseguridad: descubrir quién usó tu nombre. Todavía no se puede jugar, pero ya puedes ver el camino.</p>
         <div>
           <button className="story-primary" data-testid="story-finish" onClick={onContinue}>Explorar la ciudad</button>
+          <button data-testid="story-route" onClick={onRoute}>Ver mi ruta</button>
           {!peerConnected && <button onClick={onInvite}>Invitar a mi pareja</button>}
         </div>
       </section>

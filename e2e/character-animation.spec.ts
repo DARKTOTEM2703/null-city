@@ -1,3 +1,4 @@
+import {openStreetMission} from './gameplay-helpers';
 import { mkdirSync } from 'node:fs';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 
@@ -11,7 +12,7 @@ async function setupNew(page: Page, name: string, avatar: 'goth' | 'cyberpunk') 
   await page.getByTestId('create-game').click();
   await page.getByTestId('recovery-dismiss').click({ force: true });
   await page.getByTestId('intro-continue').click({ force: true });
-  await page.getByTestId('quest-journal').click();
+  await openStreetMission(page);
 }
 
 async function moveAndCheck(local: Page, remote: Page, key: string, facing: string, avatar: 'goth' | 'cyberpunk') {
@@ -83,7 +84,7 @@ test('dos protagonistas recorren los cuatro ciclos en ambos clientes; graba la s
     await second.getByTestId('join-game').click();
     await second.getByTestId('recovery-dismiss').click({ force: true });
     await second.getByTestId('intro-continue').click({ force: true });
-    await second.getByTestId('quest-journal').click();
+    await openStreetMission(second);
     await expect(first.locator('.connection')).toContainText('CONECTADO', { timeout: 15000 });
     await expect(first.getByTestId('peer-status')).toContainText('PAREJA EN LÍNEA', { timeout: 15000 });
 

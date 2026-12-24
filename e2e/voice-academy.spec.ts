@@ -1,6 +1,6 @@
 import{mkdirSync}from'node:fs';
 import{test,expect}from'@playwright/test';
-import {walkToInteraction,openTool} from './gameplay-helpers';
+import {walkToInteraction,openTool,openStreetMission} from './gameplay-helpers';
 
 async function createSession(page:import('@playwright/test').Page){
  await page.goto('/?e2e-canvas');await page.getByTestId('new-game-menu').click();await page.getByTestId('player-name').fill('Voice learner');await page.getByTestId('create-game').click();
@@ -24,12 +24,12 @@ test('NULL//VOICE abre desde el mundo y productividad; respuesta escrita, guía 
 });
 
 test('interactuar con Nova abre la conversación de inglés desde el escenario',async({page})=>{
- await createSession(page);await page.getByRole('dialog',{name:'Invitación privada'}).getByRole('button',{name:'×'}).click();await page.getByTestId('quest-journal').click();await page.getByTestId('adventure-wake').click();await page.getByTestId('quest-journal').click();
+ await createSession(page);await page.getByRole('dialog',{name:'Invitación privada'}).getByRole('button',{name:'×'}).click();await openStreetMission(page);await page.getByTestId('adventure-wake').click();await page.getByTestId('quest-journal').click();
  await walkToInteraction(page,'nova',{minX:390,maxX:420,minY:300,maxY:340});
  await page.keyboard.down('e');await page.waitForTimeout(160);await page.keyboard.up('e');
  await expect(page.getByTestId('voice-academy')).toBeVisible();
  await expect(page.getByText('What’s your name?')).toBeVisible();
- await page.getByTestId('voice-close').click();await page.getByTestId('quest-journal').click();
+ await page.getByTestId('voice-close').click();await openStreetMission(page);
  await expect(page.getByTestId('nova-branch-dialogue')).toBeVisible();
 });
 

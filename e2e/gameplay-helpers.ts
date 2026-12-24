@@ -16,3 +16,6 @@ export async function walkToInteraction(page:Page,name:'nova'|'terminal',box:{mi
 export async function openTool(page:Page,id:'open-notebook'|'open-terminal'|'open-voice'|'open-workspace'|'open-map'|'open-inventory'|'open-productivity'|'fullscreen'){
  await page.getByTestId('pause-game').click();await page.getByTestId('open-desk').click();await page.getByTestId(id).click();
 }
+
+/** La reparación de la calle se abre desde la ruta (Misión). Para cerrarla basta pulsar Misión otra vez. */
+export async function openStreetMission(page:Page){await page.getByTestId('quest-journal').click();await page.getByTestId('route-street').click()}

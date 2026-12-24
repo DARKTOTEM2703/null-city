@@ -1,0 +1,16 @@
+// Ruta visible: dónde voy y qué sigue. Datos puros. «ready: false» significa que todavía no se puede jugar.
+// Las paradas de ciberseguridad usan categorías OWASP que ya están en src/content/campaign.json (lo comprueba route.test.ts).
+export type Stop = { id: string; name: string; clue: string; learn: string; owasp: string };
+export const SECURITY_ROUTE = {
+  title: 'Ciberseguridad: quién usó tu nombre',
+  ready: false,
+  why: 'Alguien borró la ciudad con una sesión a tu nombre. Para encontrar a esa persona hay que aprender a proteger lo que dejó abierto.',
+  stops: [
+    { id: 'sesion', name: 'La sesión abierta', clue: '¿Cómo entró sin saber tu contraseña?', learn: 'Contraseñas, sesiones y segundo paso para entrar.', owasp: 'A07:2025 Authentication Failures' },
+    { id: 'permisos', name: 'La puerta de al lado', clue: '¿Por qué tu cuenta podía borrar toda la ciudad?', learn: 'Que cada quien vea y cambie solo lo suyo.', owasp: 'A01:2025 Broken Access Control' },
+    { id: 'inyeccion', name: 'La pregunta con trampa', clue: 'Alguien escribió código donde iba un nombre.', learn: 'Usar el SQL que ya sabes sin dejar que un texto lo cambie.', owasp: 'A05:2025 Injection' },
+    { id: 'config', name: 'La llave bajo el tapete', clue: 'Una clave de fábrica seguía funcionando.', learn: 'Guardar secretos aparte y cerrar lo que no se usa.', owasp: 'A02:2025 Security Misconfiguration' },
+    { id: 'cifrado', name: 'El mensaje a la vista', clue: 'Los datos viajaban sin protección.', learn: 'Cuándo cifrar y cómo se guarda una contraseña.', owasp: 'A04:2025 Cryptographic Failures' },
+    { id: 'huellas', name: 'Las huellas de las 02:17', clue: 'El registro dice la hora, pero ¿quién avisó?', learn: 'Leer registros y crear alertas que sirvan.', owasp: 'A09:2025 Security Logging and Alerting Failures' },
+  ] as Stop[],
+};

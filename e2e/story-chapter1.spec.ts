@@ -58,10 +58,14 @@ test('capítulo 1 completo a solas siguiendo solo el objetivo',async({page})=>{
  for(let n=0;n<3;n++){await expect(o).toContainText(`${n} de 3`);const crate=(await o.getAttribute('data-target'))!;await walkTo(page,'cafe',crate);await page.waitForTimeout(150);await page.keyboard.press('e',{delay:90});await expect(page.getByTestId('quest-card')).toBeVisible()}
  await shot('7a-cajas');await walkTo(page,'cafe','console');await page.waitForTimeout(150);await page.keyboard.press('e',{delay:90});
  const sql=page.getByTestId('quest-sql'),say=page.getByTestId('quest-say'),ask=async(q:string|null)=>{if(q!==null)await sql.fill(q);await sql.press('Enter')},won=()=>expect(say).toHaveClass(/win/,{timeout:60000});
- await ask(null);await won();await page.waitForTimeout(900);await shot('7b-primera');await page.getByTestId('quest-next').press('Enter');
- await ask('SELECT name, stock FROM products');await won();await page.getByTestId('quest-next').press('Enter');
- await shot('7c-prediccion');await ask('SELECT name FROM products WHERE stock = 0');await won();await page.waitForTimeout(900);await shot('7d-where');await page.getByTestId('quest-next').press('Enter');
- await ask('SELECT name, stock FROM products WHERE stock < 5');await expect(say).toContainText('orden',{timeout:60000});await ask('SELECT name, stock FROM products WHERE stock < 5 ORDER BY stock, name');await won();await page.waitForTimeout(1100);await shot('7e-order');await page.getByTestId('quest-next').press('Enter');
+ // Mira → completa → te toca, solo con el teclado.
+ const learn=async(blank:string)=>{const n=page.getByTestId('quest-next');await page.getByTestId('quest-show').press('Enter');await won();await n.press('Enter');const g=page.getByTestId('quest-blank');await g.fill(blank);await g.press('Enter');await won();await n.press('Enter');await expect(sql).toBeFocused()};
+ await shot('7b-mira');await page.getByTestId('quest-show').press('Enter');await won();await page.waitForTimeout(700);await shot('7b-mira-resuelto');await page.getByTestId('quest-next').press('Enter');
+ await shot('7b-completa');await page.getByTestId('quest-blank').fill('price_cents');await page.getByTestId('quest-blank').press('Enter');await won();await page.getByTestId('quest-next').press('Enter');
+ await shot('7b-te-toca');await ask('SELECT name FROM products');await won();await page.waitForTimeout(900);await shot('7b-primera');await page.getByTestId('quest-next').press('Enter');
+ await learn('price_cents');await ask('SELECT name, stock FROM products');await won();await page.getByTestId('quest-next').press('Enter');
+ await learn('25');await shot('7c-prediccion');await ask('SELECT name FROM products WHERE stock = 0');await won();await page.waitForTimeout(900);await shot('7d-where');await page.getByTestId('quest-next').press('Enter');
+ await learn('name');await ask('SELECT name, stock FROM products WHERE stock < 5');await expect(say).toContainText('orden',{timeout:60000});await ask('SELECT name, stock FROM products WHERE stock < 5 ORDER BY stock, name');await won();await page.waitForTimeout(1100);await shot('7e-order');await page.getByTestId('quest-next').press('Enter');
  await ask('SELECT name, category FROM products WHERE stock > 10 ORDER BY name');await won();await expect(page.getByTestId('quest-next')).toHaveText('Encender las luces');await page.getByTestId('quest-next').press('Enter');
  await expect(page.locator('.story-dark')).toHaveClass(/lit/);await page.waitForTimeout(2600);await shot('8-luces');await talk(page);
  await follow(page,'cafe','Vuelve a tu departamento','exit');await follow(page,'city','Vuelve a tu departamento','home-door');

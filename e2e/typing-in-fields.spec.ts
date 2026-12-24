@@ -17,11 +17,15 @@ test('se puede escribir con teclas reales en la pantalla del café',async({page}
  const scene=page.getByTestId('apartment-scene'),at=async()=>(await scene.getAttribute('data-home-local-position'))!.split(',').map(Number);
  await page.keyboard.down('w');await expect.poll(async()=>(await at())[1],{timeout:15000,intervals:[40]}).toBeLessThanOrEqual(276);await page.keyboard.up('w');
  await page.keyboard.down('d');await expect.poll(async()=>(await at())[0],{timeout:15000,intervals:[40]}).toBeGreaterThanOrEqual(725);await page.keyboard.up('d');await page.keyboard.press('e',{delay:90});
- const editor=page.getByTestId('quest-sql');await editor.click();await page.keyboard.type('select name, stock from products where stock = 0',{delay:15});await expect(editor).toHaveValue('select name, stock from products where stock = 0');
+ await page.getByTestId('quest-skip').click();const editor=page.getByTestId('quest-sql');await editor.click();await page.keyboard.type('select name, stock from products where stock = 0',{delay:15});await expect(editor).toHaveValue('select name, stock from products where stock = 0');
  // Al acertar no queda un campo muerto; al pasar a la siguiente se puede escribir sin tocar nada más.
  await editor.press('Control+a');await page.keyboard.type('select name, stock from products');await page.getByTestId('quest-ask').click();
  await expect(page.getByTestId('quest-done')).toHaveText('select name, stock from products',{timeout:60000});await expect(editor).toHaveCount(0);
- await page.getByTestId('quest-next').click();await expect(editor).toBeFocused();await page.keyboard.type(' where stock = 0',{delay:15});
+ await page.getByTestId('quest-next').click();
+ // El hueco del ejemplo también se llena solo con el teclado.
+ await page.keyboard.press('Enter');await expect(page.getByTestId('quest-next')).toBeVisible({timeout:30000});await page.keyboard.press('Enter');
+ await expect(page.getByTestId('quest-blank')).toBeFocused();await page.keyboard.type('25',{delay:15});await page.keyboard.press('Enter');
+ await expect(page.getByTestId('quest-next')).toHaveText('Ahora yo',{timeout:30000});await page.keyboard.press('Enter');await expect(editor).toBeFocused();await page.keyboard.type(' where stock = 0',{delay:15});
  await expect(editor).toHaveValue('select name, stock from products where stock = 0');
 });
 

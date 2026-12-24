@@ -1,8 +1,9 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { SPAWNS, WALK_AREAS, ZONES, blockedAt, questArea, questZones } from '../game/walkAreas';
 import { canonicalDataset, datasetSql, validationDatasets } from './datasets';
-import { CRATES, asksFor, explainError, litCrates, react } from './quest';
+import { LABELS, noteFor, syncNotes, learn, loadLearned } from './notes';
+import { CRATES, asksFor, demoSql, explainError, fillSql, litCrates, react } from './quest';
 import { runReadOnly, validateAcross } from './sandbox';
 
 let db: PGlite;
@@ -66,4 +67,43 @@ describe('las peticiones estrictas', () => {
     expect(copied.verdicts.some((v) => !v.ok)).toBe(true);
     await other.close();
   }, 60000);
+});
+
+describe('ejemplo, hueco y bitácora', () => {
+  it('cada ejemplo enciende algo, el hueco se resuelve y ninguno regala la respuesta', async () => {
+    for (const ask of [...asksFor('owner'), ...asksFor('guest')]) {
+      if (ask.kind === 'individual') { expect(ask.lesson).toBeUndefined(); continue; }
+      const l = ask.lesson!, want = await rows(ask.reference), demo = await rows(demoSql(l)), fill = await rows(fillSql(l));
+      expect(litCrates(demo).size, ask.id).toBeGreaterThan(0);
+      expect(react(fill, fill, l.fill.strict), ask.id).toBeNull();
+      expect(react(demo, fill, l.fill.strict), `${ask.id}: repetir el ejemplo no llena el hueco`).not.toBeNull();
+      expect(react(demo, want, ask.strict), `${ask.id}: copiar el ejemplo`).not.toBeNull();
+      expect(react(fill, want, ask.strict), `${ask.id}: copiar el hueco`).not.toBeNull();
+    }
+  });
+  it('las etiquetas de la bitácora son las de las cajas', () => expect(LABELS.map((l) => l.code)).toEqual(Object.keys(canonicalDataset.products[0]).filter((k) => k !== 'id')));
+  it('anota una vez, en privado, y reintenta lo que no se pudo guardar', async () => {
+    const mem = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
+    const asks = asksFor('owner'), posted: ReturnType<typeof noteFor>[] = [];
+    let online = false;
+    const send = (async (_url: string, init?: RequestInit) => {
+      if (!online) return new Response('', { status: 503 });
+      if (init?.method === 'POST') { posted.push(JSON.parse(String(init.body))); return new Response('{"id":1}', { status: 201 }); }
+      return new Response(JSON.stringify(posted.map((n) => ({ ownerId: 'a', tags: n.tags }))));
+    }) as typeof fetch;
+    learn('a', 'nombres', 'SELECT name FROM products');
+    learn('a', 'nombres', 'otra');
+    expect(await syncNotes('a', '/api/notebook', 't', asks, send)).toBe(false);
+    online = true;
+    expect(await syncNotes('a', '/api/notebook', 't', asks, send)).toBe(true);
+    mem.set('nullcity:datavault:notes:a', JSON.stringify({ nombres: { sql: 'SELECT name FROM products', synced: false } })); // otro navegador
+    expect(await syncNotes('a', '/api/notebook', 't', asks, send)).toBe(true);
+    expect(posted).toHaveLength(1);
+    expect(posted[0].visibility).toBe('private');
+    expect(posted[0].body).toContain('SELECT name FROM products');
+    expect(loadLearned('a').nombres.synced).toBe(true);
+    for (const a of asks) { const n = noteFor(a, 'x'.repeat(800)); expect(new TextEncoder().encode(n.body).length).toBeLessThan(6000); expect(n.tags.every((t) => new TextEncoder().encode(t).length <= 32)).toBe(true); expect(new TextEncoder().encode(n.concept).length).toBeLessThan(100); }
+    vi.unstubAllGlobals();
+  });
 });
