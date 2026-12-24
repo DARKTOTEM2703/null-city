@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import novaPortrait from '../assets/nova-technician.png';
 import petSheet from '../assets/nullcity-pet.png';
 import tiaPortrait from '../assets/tia-pixel.png';
+import { isEditableTarget } from '../game/keyboardGuard';
 import type { Guide, Line, Speaker } from './chapter1';
 import './story.css';
 
@@ -36,6 +37,7 @@ export function StoryDialogue({ lines, playerName, onDone }: { lines: Line[]; pl
   useEffect(() => {
     box.current?.focus();
     const key = (e: KeyboardEvent) => {
+      if (isEditableTarget(e.target)) return; // nunca quitarle letras a quien está escribiendo
       if (e.repeat || ![' ', 'Enter', 'e', 'E'].includes(e.key)) return;
       e.preventDefault();
       e.stopPropagation();

@@ -62,7 +62,15 @@ export function VaultQuest({ playerId, roleSlot, peerConnected, here, event, onS
       : { objective: `Abre ${NEED} cajas (${opened.length} de ${NEED})`, hint: 'Mira qué etiquetas tienen por dentro.', target: `crate-${closest?.id ?? 1}` });
   }, [opened, ready, onGuide]);
   useEffect(() => { if (!here) { setOpen(false); setCard(null); } }, [here]);
-  useEffect(() => { if (open) (solved ? next : field).current?.focus(); }, [open, solved, index]);
+  useEffect(() => {
+    if (!open) return;
+    if (solved) next.current?.focus();
+    else {
+      const input = field.current;
+      input?.focus();
+      input?.setSelectionRange(input.value.length, input.value.length); // listo para seguir escribiendo al final
+    }
+  }, [open, solved, index]);
 
   zone.current = (name) => {
     if (name === 'console') {
@@ -174,10 +182,11 @@ export function VaultQuest({ playerId, roleSlot, peerConnected, here, event, onS
             {hints > 0 && !solved && <p className="quest-hint" data-testid="quest-hint">{ask.hints[hints - 1]}</p>}
           </div>
           <form onSubmit={(e) => { e.preventDefault(); void submit(sql, true); }}>
-            <textarea ref={field} rows={2} aria-label="Tu pregunta en SQL" data-testid="quest-sql" spellCheck={false} autoCapitalize="off" autoCorrect="off" readOnly={solved} value={sql}
-              onChange={(e) => setSql(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit(sql, true); } }} />
+            {/* Resuelto: la pregunta queda como texto. Un campo bloqueado con cursor parece descompuesto. */}
+            {solved ? <p className="quest-done" data-testid="quest-done">{sql}</p> : <textarea ref={field} rows={2} aria-label="Tu pregunta en SQL" data-testid="quest-sql" spellCheck={false} autoCapitalize="off" autoCorrect="off" value={sql}
+              onChange={(e) => setSql(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit(sql, true); } }} />}
             {solved
-              ? <button key="next" ref={next} type="button" className="quest-ask" data-testid="quest-next" onClick={advance}>{index + 1 < asks.length ? 'Seguir' : 'Encender las luces'}</button>
+              ? <button key="next" ref={next} type="button" className="quest-ask" data-testid="quest-next" onClick={advance}>{index + 1 < asks.length ? 'Siguiente pregunta' : 'Encender las luces'}</button>
               : <button key="ask" type="submit" className="quest-ask" data-testid="quest-ask" disabled={busy || !sql.trim()}>{busy ? 'Pensando…' : 'Preguntar'}</button>}
           </form>
           <footer>

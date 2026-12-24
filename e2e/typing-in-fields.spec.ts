@@ -18,4 +18,17 @@ test('se puede escribir con teclas reales en la pantalla del café',async({page}
  await page.keyboard.down('w');await expect.poll(async()=>(await at())[1],{timeout:15000,intervals:[40]}).toBeLessThanOrEqual(276);await page.keyboard.up('w');
  await page.keyboard.down('d');await expect.poll(async()=>(await at())[0],{timeout:15000,intervals:[40]}).toBeGreaterThanOrEqual(725);await page.keyboard.up('d');await page.keyboard.press('e',{delay:90});
  const editor=page.getByTestId('quest-sql');await editor.click();await page.keyboard.type('select name, stock from products where stock = 0',{delay:15});await expect(editor).toHaveValue('select name, stock from products where stock = 0');
+ // Al acertar no queda un campo muerto; al pasar a la siguiente se puede escribir sin tocar nada más.
+ await editor.press('Control+a');await page.keyboard.type('select name, stock from products');await page.getByTestId('quest-ask').click();
+ await expect(page.getByTestId('quest-done')).toHaveText('select name, stock from products',{timeout:60000});await expect(editor).toHaveCount(0);
+ await page.getByTestId('quest-next').click();await expect(editor).toBeFocused();await page.keyboard.type(' where stock = 0',{delay:15});
+ await expect(editor).toHaveValue('select name, stock from products where stock = 0');
+});
+
+test('se puede escribir con teclas reales en nombre, bitácora y tareas',async({page})=>{
+ await page.goto('/?e2e-canvas');await page.getByTestId('new-game-menu').click();
+ const name=page.getByTestId('player-name');await name.click();await page.keyboard.press('Control+a');await page.keyboard.type('Wendy de Asís',{delay:10});await expect(name).toHaveValue('Wendy de Asís');
+ await enter(page);await openTool(page,'open-notebook');
+ const note=page.locator('.journal-editor textarea').first();await note.click();await page.keyboard.type(SAMPLE,{delay:10});await expect(note).toHaveValue(SAMPLE);await page.keyboard.press('Escape');
+ await openTool(page,'open-workspace');await page.getByRole('button',{name:'＋ NUEVA TAREA'}).click();const task=page.getByRole('textbox',{name:'Tarea'});await task.click();await page.keyboard.type(SAMPLE,{delay:10});await expect(task).toHaveValue(SAMPLE);
 });
