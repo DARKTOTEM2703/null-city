@@ -1034,6 +1034,38 @@ func TestRateLimitResponseIsReadableByAllowedOrigin(t *testing.T) {
 	}
 }
 
+func TestPreflightDoesNotSpendRateLimit(t *testing.T) {
+	const origin = "https://null-city-tau.vercel.app"
+	t.Setenv("NULLCITY_ALLOWED_ORIGINS", origin)
+	routes := (&hub{}).routes()
+	send := func(method, from string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(method, "/health", nil)
+		req.Header.Set("Origin", from)
+		routes.ServeHTTP(w, req)
+		return w
+	}
+	// Más que el cupo anónimo (120) y que el global (600).
+	for i := 0; i < 700; i++ {
+		w := send(http.MethodOptions, origin)
+		if w.Code != http.StatusNoContent || w.Header().Get("Access-Control-Allow-Origin") != origin || !strings.Contains(w.Header().Get("Access-Control-Allow-Headers"), "Authorization") {
+			t.Fatalf("preflight %d = %d %v", i+1, w.Code, w.Header())
+		}
+	}
+	if got := send(http.MethodOptions, "https://otro.example").Header().Get("Access-Control-Allow-Origin"); got != "" {
+		t.Fatalf("foreign origin allowed: %q", got)
+	}
+	// El cupo sigue entero y se sigue aplicando a lo demás.
+	for i := 0; i < 120; i++ {
+		if w := send(http.MethodGet, origin); w.Code != http.StatusOK {
+			t.Fatalf("GET %d = %d, want 200", i+1, w.Code)
+		}
+	}
+	if w := send(http.MethodGet, origin); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("GET 121 = %d, want 429", w.Code)
+	}
+}
+
 func TestMovePlaceIsAllowlisted(t *testing.T) {
 	for _, place := range []string{"", "home", "city", "cafe", "roof", "balcony"} {
 		if !validPlace(place) {

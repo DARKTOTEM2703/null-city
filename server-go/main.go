@@ -1372,16 +1372,17 @@ func (h *hub) routes() http.Handler {
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 			w.Header().Set("Vary", "Origin")
 		}
+		// La consulta previa CORS no lleva sesión ni toca la base: si gastara cupo, agotaría el anónimo compartido.
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		if !limiter.allowLimitAt("global", time.Now(), 600) {
 			http.Error(w, "rate limit exceeded", http.StatusTooManyRequests)
 			return
 		}
 		if !limiter.allow(requestRateKey(r, h.db)) {
 			http.Error(w, "rate limit exceeded", http.StatusTooManyRequests)
-			return
-		}
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
 			return
 		}
 		mux.ServeHTTP(w, r)
