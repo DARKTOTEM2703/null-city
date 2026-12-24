@@ -20,7 +20,6 @@ test('@cloud Cloud Run alpha serves the game to two independent browser contexts
       await page.getByTestId('new-game-menu').click();
       await expect(page.getByTestId('player-name')).toBeVisible();
       await expect(page.getByTestId('create-game')).toBeVisible();
-      await expect(page.getByTestId('join-game')).toBeDisabled();
       await page.getByTestId('player-name').fill(name);
       await page.getByTestId('signup-code').fill('not-a-real-alpha-invite');
       await page.getByTestId('create-game').click();

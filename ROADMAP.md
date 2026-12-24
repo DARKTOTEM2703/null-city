@@ -444,6 +444,7 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [x] Sprites pesados en WebP: las imágenes que se descargan hasta despertar pasan de unos 5,880 KB (calculado con los PNG anteriores) a 2,172 KB (medido en Chromium). El robot se redujo a 256×256.
 - [x] Título, alta y código de recuperación usan el mismo hilo del capítulo 1. Sin cuenta, «Nueva partida» va primero y destacada; el botón de empezar cabe en 1280×720.
 - [x] En el reto SQL, el foco llega antes de pintar el botón: un Enter rápido ya no se pierde.
-- [ ] No desplegado. Al publicar esta imagen, la URL de Cloud Run deja de mostrar el juego.
+- [x] Frontend publicado en Vercel: `dpl_4Ts2Aaxj5hsuesXFEWrKczRi9eeY` (commit `ed714ab`), READY; pruebas remotas sin consumir invitaciones.
+- [ ] La imagen nueva del backend no está desplegada. Al publicarla, la URL de Cloud Run deja de mostrar el juego.
 - [ ] Deuda: el limitador cuenta las consultas previas CORS (`OPTIONS`) en el cupo anónimo compartido de 120/min; al agotarse, el navegador muestra «Failed to fetch» también a quien tiene sesión.
 - [ ] PGlite pesa unos 16 MB sin comprimir y se descarga al empezar el reto. No se midió en teléfonos físicos.
