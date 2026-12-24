@@ -315,3 +315,10 @@ Rollback inmediato:
 CLOUDSDK_CORE_ACCOUNT=correo@example.com gcloud run services update-traffic null-city \
   --project=PROYECTO_GCP --region=us-central1 --to-revisions=null-city-00007-dow=100
 ```
+
+## Ronda de puertas (24-dic-2026)
+
+- Primero el backend y luego el frontend: el servidor anterior ignora la acción `duo-state`.
+- Imagen `duo-bf62946433fe`, digest `sha256:92f3bccc1d15989fcf28ce6412591746b19233f234b5555e2be99a6dafa5719e`, construida del commit `bf62946`. Revisión `null-city-00011-wov`, misma configuración que la anterior; se verificó sin tráfico y pasó a 100%. Rollback: `null-city-00009-zer`.
+- Vercel: `dpl_5p9XhnUMKKEv3yV3TeEvPwrvZCp5` READY. Comprobado en público: `/health`, `/health/db`, 401 sin token, CORS, WebSocket 101/403 y dos pruebas `@cloud`, sin usar invitaciones.
+- Neon: sin migraciones. No probado: el reto en línea con cuentas reales.

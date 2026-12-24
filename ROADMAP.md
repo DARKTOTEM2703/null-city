@@ -458,7 +458,7 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [x] Viajar del café a casa desde «Tu ruta» ya cambia la escena; antes se quedaba en el café. La guía de controles se oculta durante las misiones.
 - [ ] Límites: cada quien va a su ritmo, las decisiones no se sincronizan con la pareja; el avance queda en ese navegador; vista móvil solo emulada. Falta que las dos personas la jueguen.
 
-## Ronda de puertas: reto para dos (24-dic-2026, local, sin publicar)
+## Ronda de puertas: reto para dos (24-dic-2026, publicado: commit `bf62946`, Cloud Run `null-city-00011-wov`, Vercel `dpl_5p9XhnUMKKEv3yV3TeEvPwrvZCp5`)
 
 - [x] Una persona ve la pista (un `WHERE` real) y la otra las etiquetas de las puertas; solo hablando saben cuál cerrar. Se turnan tres rondas y en la final cada quien tiene la pista de la otra. «Dímelo en palabras» traduce la pista. Reglas en `src/security/duo.ts`; las pistas se comprueban contra SQL real.
 - [x] Se abre desde «Misión»; a la pareja le llega una invitación que puede rechazar. A solas, Bit dicta la pista. Sin cronómetro, puntaje, monedas ni dominio.
