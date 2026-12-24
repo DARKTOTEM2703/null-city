@@ -10,6 +10,7 @@ Cloud Run sirve Phaser, REST y WebSocket bajo un origen HTTPS. La revisión acti
 
 El repositorio privado `DARKTOTEM2703/null-city` está publicado en GitHub, rama `main`. `.env.local`, `.neon`, capturas y artefactos no están versionados; `gitleaks` reportó `no leaks found`. Cloud Run, Artifact Registry y Secret Manager están habilitados. Artifact Registry contiene la imagen indicada arriba y la service account `nullcity-run` solo tiene acceso a los secretos necesarios.
 
+- **Cambio del 24-dic-2026 (local, sin desplegar):** el `Dockerfile` compila solo `server-go/`, sin Node ni frontend; `/` responde 404 y los orígenes externos se autorizan únicamente con `NULLCITY_ALLOWED_ORIGINS`. Consecuencia: al desplegarla, la URL de Cloud Run deja de mostrar el juego y se usa solo Vercel. `e2e/production-alpha.spec.ts` necesita un frontend aparte cuyo origen esté en esa variable. Los puntos siguientes describen la imagen anterior, que sigue desplegada.
 - Un contenedor `nullcity` multi-stage: Node 24 + pnpm 11.29.1 compila React/Phaser/TypeScript; Go 1.27 compila el servidor con los archivos Vite embebidos en el binario. El runtime es Distroless Debian 12 `nonroot`. Las cuatro imágenes base están fijadas por digest y `pnpm-lock.yaml`/`go.sum` se respetan.
 - `evaluator-java/`, JDK, `javac` y herramientas de Bubblewrap quedan fuera del build context y de la imagen. El evaluador se mantiene cerrado y separado.
 - Producción usa API relativa (`/api/...`) y WebSocket `wss://<mismo-host>/ws`. Desarrollo usa el puerto del servidor separado. El servidor atiende `PORT` o `ADDR`; en Cloud Run `PORT=8080` escucha en `:8080` (todas las interfaces del contenedor).
@@ -192,7 +193,7 @@ unset DATABASE_URL NULLCITY_ALPHA_INVITE_A NULLCITY_ALPHA_INVITE_B NULLCITY_ALPH
 
 ## Pruebas locales del artefacto de producción
 
-El build pasó localmente con Docker y el contenedor servido estáticamente. Playwright puede apuntar al servicio empaquetado usando `PLAYWRIGHT_BASE_URL`, sin levantar Vite:
+La imagen contiene solo el backend; Playwright levanta el frontend compilado en otro origen:
 
 ```sh
 docker build --platform=linux/amd64 -t nullcity:local-alfa .
@@ -200,10 +201,11 @@ docker build --platform=linux/amd64 -t nullcity:local-alfa .
 docker run --rm -d --name nullcity-local-app \
   -e APP_ENV=development -e PORT=8080 \
   -e DATABASE_URL='postgres://nullcity:LOCAL_ONLY@nullcity-db:5432/nullcity_test?sslmode=disable' \
-  -e NULLCITY_ALLOWED_ORIGINS='http://127.0.0.1:18080' \
+  -e NULLCITY_ALLOWED_ORIGINS='http://127.0.0.1:4173' \
   --network nullcity-local-test -p 127.0.0.1:18080:8080 nullcity:local-alfa
 curl --fail http://127.0.0.1:18080/health/db
-PLAYWRIGHT_BASE_URL='http://127.0.0.1:18080' pnpm test:e2e
+VITE_BACKEND_ORIGIN='http://127.0.0.1:18080' pnpm build
+PLAYWRIGHT_BASE_URL='http://127.0.0.1:4173' pnpm test:e2e:two-origin
 docker stop nullcity-local-app
 ```
 

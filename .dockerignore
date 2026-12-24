@@ -1,12 +1,5 @@
-.git
-.env
-.env.*
-.neon
-node_modules
-dist
-test-results
-artifacts
-backend-legacy
-evaluator-java
-docs
-promt.md
+# La imagen solo necesita el backend.
+*
+!server-go
+**/.env*
+**/.neon
