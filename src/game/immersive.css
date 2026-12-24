@@ -28,3 +28,8 @@ html:has(.rpg-app),body:has(.rpg-app),body:has(.rpg-app) #root{height:100%;margi
 /* La calle (900×420) es más panorámica que casi cualquier pantalla: con `cover` se recortaban los lados
    (terminal y relé quedaban fuera de vista). `contain` muestra el mundo completo. */
 .rpg-app .rpg-canvas .game canvas{object-fit:contain!important}
+/* Texto decorativo encima de la escena: el lugar ya se reconoce por el dibujo. */
+.rpg-app .apartment-labels{display:none}
+/* La calle es más ancha que la pantalla: su orilla inferior se funde con la noche en vez de cortarse en una franja. */
+.rpg-app .rpg-world,.rpg-app .rpg-canvas,.rpg-app .rpg-canvas .game{background:#0b0a16}
+.rpg-app .rpg-canvas .game canvas{-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}

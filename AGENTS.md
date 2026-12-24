@@ -195,3 +195,5 @@ La primera partida es el capítulo guiado de `src/story/`. Regla: un solo objeti
 El reto SQL (`src/datavault/quest.ts` y `VaultQuest.tsx`) ocurre en el mundo: el resultado de la consulta debe verse en las cajas, no en una tabla dentro de una ventana. Cada petición introduce una sola idea y puede resolverse a solas. La barra tiene cuatro botones; cualquier herramienta nueva va en `DeskMenu`. Para enganchar se usan curiosidad, respuesta inmediata y desbloqueos, nunca rachas, castigos por ausencia ni urgencia artificial.
 
 Cada petición guiada enseña en tres pasos: ejemplo resuelto, el mismo patrón con un hueco y la petición propia. El ejemplo nunca puede servir como respuesta (`quest.test.ts`). `src/datavault/notes.ts` llena la bitácora sola con apuntes privados y sin duplicar. «Misión» abre `src/story/RouteMap.tsx`; lo que aún no se puede jugar debe decirlo en pantalla.
+
+Puesta en escena: todo personaje u objeto nuevo necesita apoyo (piso, barra o lona), sombra, profundidad por su `y` y una escala acorde a la escena; usar `src/game/staging.ts`. Entradas y asientos salen solo de `SPAWNS` y `SEATS` en `src/game/walkAreas.ts`.

@@ -5,11 +5,11 @@ import {mkdirSync,readFileSync}from'node:fs';
 type R={x:number;y:number;w:number;h:number};
 const layer=(file:string,name:string)=>JSON.parse(readFileSync(file,'utf8')).layers.find((l:{name:string})=>l.name===name).objects.map((o:any)=>({name:o.name,x:o.x,y:o.y,w:o.width,h:o.height})) as (R&{name:string})[];
 const H='src/game/apartment-map.json',S='src/game/boot-street-map.json';
-const crates=[[290,325],[450,325],[610,325],[290,395],[450,395],[610,395]];
+const crates=[[334,326],[455,320],[559,327],[343,395],[444,391],[566,394]];
 const scenes={
  home:{b:[22,878,108,470],block:layer(H,'collision'),zones:layer(H,'interactions')},
  city:{b:[30,862,205,345],block:layer(S,'collision'),zones:layer(S,'interactions')},
- cafe:{b:[85,815,255,462],block:[{x:85,y:340,w:130,h:100},{x:665,y:340,w:150,h:100},...crates.map(c=>({x:c[0]-18,y:c[1]-8,w:36,h:10})),{x:727,y:290,w:36,h:12}],zones:[{name:'tia',x:500,y:255,w:190,h:50},{name:'exit',x:365,y:422,w:130,h:40},...crates.map((c,i)=>({name:`crate-${i+1}`,x:c[0]-34,y:c[1]-16,w:68,h:40})),{name:'console',x:697,y:260,w:96,h:66}]},
+ cafe:{b:[85,815,255,462],block:[{x:85,y:328,w:130,h:112},{x:665,y:328,w:150,h:112},...crates.map(c=>({x:c[0]-18,y:c[1]-8,w:36,h:10}))],zones:[{name:'tia',x:530,y:255,w:118,h:45},{name:'exit',x:365,y:422,w:130,h:40},...crates.map((c,i)=>({name:`crate-${i+1}`,x:c[0]-34,y:c[1]-16,w:68,h:40})),{name:'console',x:652,y:255,w:96,h:50}]},
 };
 type Place=keyof typeof scenes;
 const pos=async(p:Page,where:Place)=>(await p.locator(where==='city'?'.game':'.apartment-phaser').getAttribute(where==='city'?'data-player-position':'data-home-local-position'))!.split(',').map(Number);

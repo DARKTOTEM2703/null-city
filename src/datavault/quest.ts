@@ -3,9 +3,10 @@
 import type { Row } from '../labs/sqlChallenges';
 import { canonicalDataset } from './datasets';
 
-/** Posición de los pies de cada caja en el piso del café (900×500). */
-export const CRATES = canonicalDataset.products.map((p, i) => ({ id: p.id, x: 290 + (i % 3) * 160, y: i < 3 ? 325 : 395 }));
-export const CONSOLE_AT = { x: 745, y: 300 } as const;
+/** Base de cada caja sobre la lona de entrega, en medio del café (900×500). */
+export const CRATES = canonicalDataset.products.map((p, i) => ({ id: p.id, x: [334, 455, 559, 343, 444, 566][i], y: [326, 320, 327, 395, 391, 394][i] }));
+/** La pantalla está sobre la barra; se usa desde el piso, enfrente. */
+export const CONSOLE_AT = { x: 700, y: 190 } as const;
 
 export type Lit = { order: number; label: string };
 /** Resultado visible: qué cajas se encienden, en qué orden y con qué etiqueta. */

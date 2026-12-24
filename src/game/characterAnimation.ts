@@ -39,3 +39,15 @@ export function walkFrameAtDistance(facing: Facing, distance: number, stridePerF
 
 /** Escala de los protagonistas. Antes .27 los hacía diminutos frente al mobiliario dibujado. */
 export const AVATAR_SCALE = 0.4;
+
+/** Alto real del dibujo en cada hoja (abajo, arriba, izquierda, derecha). Las hojas no coinciden entre sí:
+ *  sin compensar, el personaje se encoge al caminar y crece al abrazarse. */
+const DRAWN: Record<AvatarChoice, { body: number; idle: number[]; walk: number[]; pose: number; feet: number; seat: number }> = {
+  goth: { body: 258, idle: [257, 258, 258, 256], walk: [261, 265, 247, 249], pose: 360, feet: 367 / 384, seat: 358 / 384 },
+  cyberpunk: { body: 250, idle: [271, 271, 279, 282], walk: [244, 245, 243, 243], pose: 360, feet: 372 / 384, seat: 371 / 384 },
+};
+export const bodyScale = (avatar: AvatarChoice, facing: Facing, moving: boolean) =>
+  (AVATAR_SCALE * DRAWN[avatar].body) / DRAWN[avatar][moving ? 'walk' : 'idle'][directionRow[facing]];
+/** Poses sociales: escala y altura a la que el dibujo toca el piso (para que no quede en el aire). */
+export const SIT_FRAME = 5;
+export const poseFit = (avatar: AvatarChoice, frame: number) => ({ scale: (AVATAR_SCALE * DRAWN[avatar].body) / DRAWN[avatar].pose, originY: frame === SIT_FRAME ? DRAWN[avatar].seat : DRAWN[avatar].feet });

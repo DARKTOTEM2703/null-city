@@ -28,8 +28,8 @@ export const WALK_AREAS: Record<Place, WalkArea> = {
   cafe: {
     minX: 85, maxX: 815, minY: 255, maxY: 462,
     blockers: [
-      { x: 85, y: 340, w: 130, h: 100 }, // mesa izquierda con sillas
-      { x: 665, y: 340, w: 150, h: 100 }, // mesa derecha con sillas
+      { x: 85, y: 328, w: 130, h: 112 }, // mesa izquierda con sillas y flores
+      { x: 665, y: 328, w: 150, h: 112 }, // mesa derecha con sillas y flores
     ],
   },
   roof: {
@@ -62,9 +62,17 @@ export function resolveMove(area: WalkArea, x: number, y: number, nextX: number,
 
 export const SPAWNS: Record<Place, { owner: [number, number]; guest: [number, number] }> = {
   home: { owner: [392, 392], guest: [452, 392] },
-  cafe: { owner: [340, 392], guest: [560, 392] },
+  cafe: { owner: [270, 420], guest: [632, 420] },
   roof: { owner: [365, 392], guest: [535, 392] },
   balcony: { owner: [380, 378], guest: [500, 378] },
+};
+
+/** Dónde se sientan: tapete de casa, tapete junto a la mesa del café, piso de la azotea y balcón. */
+export const SEATS: Record<Place, [[number, number], [number, number]]> = {
+  home: [[186, 402], [268, 402]],
+  cafe: [[104, 456], [178, 456]],
+  roof: [[650, 238], [730, 238]],
+  balcony: [[262, 345], [346, 345]],
 };
 
 export type Zone = Rect & { name: string };
@@ -75,14 +83,14 @@ const exit = (x: number, y: number, w: number, h: number): Zone => ({ name: 'exi
 export const ZONES: Record<Place | 'city', Zone[]> = {
   home: toZones(objectsOf(apartmentMap, 'interactions')),
   city: toZones(objectsOf(streetMap, 'interactions')),
-  cafe: [{ name: 'tia', x: 500, y: 255, w: 190, h: 50 }, exit(365, 422, 130, 40)],
+  cafe: [{ name: 'tia', x: 530, y: 255, w: 118, h: 45 }, exit(365, 422, 130, 40)],
   roof: [exit(105, 200, 70, 90)],
   balcony: [exit(400, 425, 130, 40)],
 };
 /** Dónde flota la flecha de objetivo (sobre el dibujo, no sobre la zona). */
 export const MARKERS: Record<string, [number, number]> = {
   'home:pet': [560, 312], 'home:door': [450, 405], 'home:computer-ada': [392, 50],
-  'cafe:tia': [596, 105], 'cafe:exit': [430, 400], 'roof:exit': [66, 80], 'balcony:exit': [465, 405],
+  'cafe:tia': [606, 88], 'cafe:exit': [430, 400], 'roof:exit': [66, 80], 'balcony:exit': [465, 405],
   'city:nova': [445, 188], 'city:cafe-door': [185, 105], 'city:home-door': [277, 75],
 };
 
@@ -95,9 +103,9 @@ export const ZONE_LABELS: Record<string, string> = {
 /** Reto SQL: Tía Pixel saca las cajas del almacén al piso del café. */
 export const questZones = (): Zone[] => [
   ...CRATES.map((c) => ({ name: `crate-${c.id}`, x: c.x - 34, y: c.y - 16, w: 68, h: 40 })),
-  { name: 'console', x: CONSOLE_AT.x - 48, y: CONSOLE_AT.y - 40, w: 96, h: 66 },
+  { name: 'console', x: CONSOLE_AT.x - 48, y: 255, w: 96, h: 50 },
 ];
 export const questArea = (area: WalkArea): WalkArea => ({
   ...area,
-  blockers: [...area.blockers, ...CRATES.map((c) => ({ x: c.x - 18, y: c.y - 8, w: 36, h: 10 })), { x: CONSOLE_AT.x - 18, y: CONSOLE_AT.y - 10, w: 36, h: 12 }],
+  blockers: [...area.blockers, ...CRATES.map((c) => ({ x: c.x - 18, y: c.y - 8, w: 36, h: 10 }))],
 });

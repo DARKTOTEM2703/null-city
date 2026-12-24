@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import apartmentMap from './apartment-map.json';
 import streetMap from './boot-street-map.json';
-import { SPAWNS, STREET_AREA, STREET_SPAWNS, WALK_AREAS, blockedAt, resolveMove, type Place } from './walkAreas';
+import { SEATS, questArea, SPAWNS, STREET_AREA, STREET_SPAWNS, WALK_AREAS, blockedAt, resolveMove, type Place } from './walkAreas';
 
 type Zone = { name: string; x: number; y: number; width: number; height: number };
 const zones = ((apartmentMap.layers as { name: string; objects?: Zone[] }[]).find((l) => l.name === 'interactions')?.objects ?? []);
@@ -67,4 +67,11 @@ describe('calle de Boot Sequence', () => {
     expect(blockedAt(STREET_AREA, 860, 220)).toBe(true); // relé
     expect(resolveMove(STREET_AREA, 300, 340, 300, 380).y).toBe(345); // el borde inferior frena en Y
   });
+});
+
+it('los asientos y entradas de cada lugar están en piso libre', () => {
+  for (const place of ['home', 'cafe', 'roof', 'balcony'] as const) {
+    const area = place === 'cafe' ? questArea(WALK_AREAS.cafe) : WALK_AREAS[place];
+    for (const [x, y] of [...SEATS[place], SPAWNS[place].owner, SPAWNS[place].guest]) expect(blockedAt(area, x, y), `${place} ${x},${y}`).toBe(false);
+  }
 });

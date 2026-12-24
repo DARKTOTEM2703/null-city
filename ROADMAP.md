@@ -427,3 +427,12 @@ Motivo: segunda opinión de quien juega: «no entiendo qué hay que hacer en las
 - [x] Bitácora automática junto a la pantalla: etiquetas de las cajas, qué hace cada palabra y la pregunta que funcionó. Al resolver, se crea un apunte **privado** en `/api/notebook` (sin migración ni cambios de servidor), una sola vez por tema; si falla, queda en el navegador y se reintenta. No registra dominio.
 - [x] «Misión» abre «Tu ruta»: qué hacer ahora y el mapa de ciberseguridad con seis paradas ligadas a categorías OWASP que ya estaban en el catálogo. La reparación de la calle con Nova se abre desde ahí.
 - [ ] Las paradas de ciberseguridad **no se pueden jugar todavía** y así lo dice la pantalla. No se amplió el catálogo. Falta que las dos personas confirmen si ahora se entiende.
+
+## Puesta en escena de personajes y objetos (24-dic-2026, local)
+
+Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sentido donde están».
+
+- [x] Nova y Tía Pixel respiran, cambian el peso y parpadean (`scripts/make-npc-idle.py`, 16 cuadros con los pies fijos). Tía Pixel atiende detrás de la barra, que la tapa; Nova pisa el suelo, tiene sombra, voltea hacia quien juega y se ordena por profundidad.
+- [x] Las cajas están sobre una lona y la pantalla sobre la barra. Luces y sombras difusas; se quitaron los letreros flotantes.
+- [x] Protagonistas con tamaño constante al caminar, sentarse, abrazarse y bailar; se sientan en asientos dibujados (`SEATS`) y entran por puertas (`SPAWNS`). Pruebas unitarias cubren tamaño, asientos y entradas.
+- [ ] Pendiente menor: el borde inferior de la calle todavía se ve recto y, en exploración libre, puede repetirse el aviso «Hablar con Tía Pixel». Revisado en capturas de Chromium, no en equipos físicos.
