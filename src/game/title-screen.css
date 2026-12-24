@@ -2,3 +2,15 @@
 .join-invitation-ready{margin:14px 0;padding:12px 14px;border:1px solid #4d8f7e;border-radius:5px;background:#10231d;color:#a9f4d9;font-size:13px}
 
 .join-invitation-card{display:flex;align-items:flex-start;gap:12px;margin:10px 0 18px;padding:14px 16px;border:1px solid #4b7775;border-radius:6px;background:rgba(14,26,27,.9)}.join-invitation-card .join-check{flex:0 0 26px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#193c38;color:#86ece0;font-size:16px}.join-invitation-card strong{display:block;color:#edf7f3;font-size:13px}.join-invitation-card small{display:block;margin-top:5px;color:#a7b9b7;line-height:1.5}.join-invitation-card button{margin-top:8px;padding:0;border:0;background:none;color:#76ded5;text-decoration:underline;font:inherit;font-size:11px;cursor:pointer}.join-steps{margin:0 0 16px;padding:11px 14px;border-left:2px solid #71dcd3;background:#121622a8;color:#c8c3d0;font-size:12px;line-height:1.55}.join-steps strong{color:#f6eff4}
+
+/* En portátiles bajos el botón para empezar debe verse sin desplazarse. */
+@media (min-width:900px) and (max-height:820px){
+ .auth-main{padding-top:0;padding-bottom:16px}
+ .auth-card{padding:20px 32px}
+ .auth-card h1{font-size:30px;margin:6px 0}
+ .auth-card>p{margin:0 0 6px}
+ .auth-card .auth-field{margin:10px 0}
+ .auth-card .title-character-selector{margin:8px 0}
+ .auth-card .title-character-selector p{margin:6px 0 0}
+ .auth-card .auth-submit{margin-top:10px}
+}

@@ -197,3 +197,5 @@ El reto SQL (`src/datavault/quest.ts` y `VaultQuest.tsx`) ocurre en el mundo: el
 Cada petición guiada enseña en tres pasos: ejemplo resuelto, el mismo patrón con un hueco y la petición propia. El ejemplo nunca puede servir como respuesta (`quest.test.ts`). `src/datavault/notes.ts` llena la bitácora sola con apuntes privados y sin duplicar. «Misión» abre `src/story/RouteMap.tsx`; lo que aún no se puede jugar debe decirlo en pantalla.
 
 Puesta en escena: todo personaje u objeto nuevo necesita apoyo (piso, barra o lona), sombra, profundidad por su `y` y una escala acorde a la escena; usar `src/game/staging.ts`. Entradas y asientos salen solo de `SPAWNS` y `SEATS` en `src/game/walkAreas.ts`.
+
+Imágenes nuevas en WebP (sin pérdida para arte pequeño; calidad 90 con alfa sin pérdida para hojas grandes). La entrada (título, alta, código) usa la voz del capítulo 1, sin hablar de distritos, servidores ni sistemas internos.

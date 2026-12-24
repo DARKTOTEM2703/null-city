@@ -25,7 +25,8 @@ async function walkTo(p:Page,where:Place,target:string){
   while(q.length){const [cx,cy]=q.shift()!;if(inZone(cx*G,cy*G)){end=`${cx},${cy}`;break}for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=`${cx+dx},${cy+dy}`;if(!prev.has(k)&&!blocked((cx+dx)*G,(cy+dy)*G)){prev.set(k,`${cx},${cy}`);q.push([cx+dx,cy+dy])}}}
   if(!end)throw new Error(`sin ruta a ${target} en ${where} desde ${x},${y}`);
   const path=[end];while(prev.get(path[0]))path.unshift(prev.get(path[0])!);
-  if(path.length<2){await p.waitForTimeout(60);continue}
+  if(path.length<2){// Por redondeo puede faltar menos de un píxel: un paso corto hacia el centro de la zona.
+   const ox=z.x+z.w/2-x,oy=z.y+z.h/2-y,k=Math.abs(oy)/z.h>Math.abs(ox)/z.w?(oy>0?'s':'w'):(ox>0?'d':'a');await p.keyboard.down(k);await p.waitForTimeout(60);await p.keyboard.up(k);await p.waitForTimeout(60);continue}
   const [ax,ay]=path[0].split(',').map(Number),[bx,by]=path[1].split(',').map(Number);let run=1;
   while(run+1<path.length){const [c,d]=path[run+1].split(',').map(Number),[e,f]=path[run].split(',').map(Number);if(c-e!==bx-ax||d-f!==by-ay)break;run++}
   const key=bx>ax?'d':bx<ax?'a':by>ay?'s':'w';await p.keyboard.down(key);await p.waitForTimeout(Math.max(45,run*G/.12*.85));await p.keyboard.up(key);await p.waitForTimeout(50);

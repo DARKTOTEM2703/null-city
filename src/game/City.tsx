@@ -1,16 +1,15 @@
 import {useEffect,useRef,useState} from 'react';
 import Phaser from 'phaser';
-import coupleSprites from '../assets/nullcity-couple-sprites.png';
-import gothWalkSprites from '../assets/nullcity-goth-walk.png';
-import gothIdleSprites from '../assets/nullcity-goth-idle.png';
-import cyberpunkWalkSprites from '../assets/nullcity-cyberpunk-walk.png';
-import cyberpunkIdleSprites from '../assets/nullcity-cyberpunk-idle.png';
+import gothWalkSprites from '../assets/nullcity-goth-walk.webp';
+import gothIdleSprites from '../assets/nullcity-goth-idle.webp';
+import cyberpunkWalkSprites from '../assets/nullcity-cyberpunk-walk.webp';
+import cyberpunkIdleSprites from '../assets/nullcity-cyberpunk-idle.webp';
 import bootStreet from '../assets/boot-sequence-street.webp';
 import bootStreetMap from './boot-street-map.json';
 import novaSprite from '../assets/nullcity-nova-idle.png';
 import propsSheet from '../assets/nullcity-props.png';
 import {NPC_CELL,addNpc,facePlayer,groundShadow,softGlow} from './staging';
-import serviceRobotSprite from '../assets/service-robot-pixel.png';
+import serviceRobotSprite from '../assets/service-robot-pixel.webp';
 import type {Preferences} from './SettingsPanel';
 import {FrameDiagnostics,type FrameDiagnosticSample} from './FrameDiagnostics';
 import {TouchControls,type TouchVector} from './TouchControls';
@@ -38,7 +37,7 @@ export function City({party,onStatus,onPeer,onAction,onMove,relayEnabled=false,p
  class CityScene extends Phaser.Scene{
   player!:Phaser.GameObjects.Container;guideMarker!:Phaser.GameObjects.Text;npc!:Phaser.GameObjects.Container;robot!:Phaser.GameObjects.Container;dialogueBubble:Phaser.GameObjects.Container|null=null;interactionMarker!:Phaser.GameObjects.Graphics;activeInteraction='';remote:Phaser.GameObjects.Container|null=null;remoteTarget={x:500,y:350};remoteLastUpdate=0;cursors!:Phaser.Types.Input.Keyboard.CursorKeys;keys!:Record<string,Phaser.Input.Keyboard.Key>;lastSent=0;remoteAvatar:AvatarChoice='cyberpunk';relay!:Phaser.GameObjects.Image;walkPhase=0;collisions:Phaser.Geom.Rectangle[]=[];interactionZones:{name:string;rect:Phaser.Geom.Rectangle}[]=[];padInteract=false;diagnosticClock=0;stats=new FrameDiagnostics();
   constructor(){super('district')}
-  preload(){this.load.spritesheet('couple-poses',coupleSprites,{frameWidth:256,frameHeight:384});this.load.spritesheet('goth-walk',gothWalkSprites,{frameWidth:111,frameHeight:300});this.load.spritesheet('goth-idle',gothIdleSprites,{frameWidth:111,frameHeight:300});this.load.spritesheet('cyberpunk-walk',cyberpunkWalkSprites,{frameWidth:111,frameHeight:300});this.load.spritesheet('cyberpunk-idle',cyberpunkIdleSprites,{frameWidth:111,frameHeight:300});this.load.image('boot-street',bootStreet);this.load.spritesheet('nova-idle',novaSprite,NPC_CELL);this.load.spritesheet('props',propsSheet,{frameWidth:48,frameHeight:48});this.load.image('service-robot',serviceRobotSprite);this.load.tilemapTiledJSON('boot-street-map',bootStreetMap)}
+  preload(){this.load.spritesheet('goth-walk',gothWalkSprites,{frameWidth:111,frameHeight:300});this.load.spritesheet('goth-idle',gothIdleSprites,{frameWidth:111,frameHeight:300});this.load.spritesheet('cyberpunk-walk',cyberpunkWalkSprites,{frameWidth:111,frameHeight:300});this.load.spritesheet('cyberpunk-idle',cyberpunkIdleSprites,{frameWidth:111,frameHeight:300});this.load.image('boot-street',bootStreet);this.load.spritesheet('nova-idle',novaSprite,NPC_CELL);this.load.spritesheet('props',propsSheet,{frameWidth:48,frameHeight:48});this.load.image('service-robot',serviceRobotSprite);this.load.tilemapTiledJSON('boot-street-map',bootStreetMap)}
   create(){gameScene=this;sceneRef.current=this;const pref=preferencesRef.current,internalRes=pref?.internalResolution??1,quality=resolveGraphicsQuality(pref?.graphicsQuality??'high',{cores:navigator.hardwareConcurrency,memoryGiB:(navigator as Navigator&{deviceMemory?:number}).deviceMemory,coarsePointer:matchMedia('(pointer: coarse)').matches});const map=this.make.tilemap({key:'boot-street-map'});this.collisions=(map.getObjectLayer('collision')?.objects||[]).map(o=>new Phaser.Geom.Rectangle(o.x||0,o.y||0,o.width||0,o.height||0));this.interactionZones=(map.getObjectLayer('interactions')?.objects||[]).map(o=>({name:o.name||'',rect:new Phaser.Geom.Rectangle(o.x||0,o.y||0,o.width||0,o.height||0)}));this.interactionMarker=this.add.graphics().setDepth(7);for(const choice of ['goth','cyberpunk'] as const){for(const facing of ['down','up','left','right'] as const)for(const moving of [true,false]){const action=moving?'walk':'idle',sheet=`${choice}-${action}`;this.anims.create({key:animationKey(choice,facing,moving),frames:animationFrames(facing).map(frame=>({key:sheet,frame})),frameRate:moving?8:2,repeat:-1})}}this.add.image(450,210,'boot-street').setDisplaySize(900,420);this.add.rectangle(450,210,900,420,0x101128,pref?.lighting===false?.23:.12).setBlendMode(Phaser.BlendModes.MULTIPLY);this.relay=softGlow(this,860,215,110,130,0x46eee0,.28).setDepth(2);this.add.text(834,158,'RELÉ',{fontFamily:'monospace',fontSize:'10px',color:'#ffb4d1',stroke:'#101325',strokeThickness:3}).setOrigin(.5,1).setDepth(4);const drops=pref?.rain===false||pref?.particles===false||quality==='low'?0:quality==='medium'?16:42;for(let i=0;i<drops;i++){const x=Phaser.Math.Between(0,900),y=Phaser.Math.Between(0,420);const rain=this.add.rectangle(x,y,1,Phaser.Math.Between(8,16),0x83cbd6,.20).setDepth(2);this.tweens.add({targets:rain,y:440,x:x-30,duration:Phaser.Math.Between(800,1500),repeat:-1,onRepeat:()=>{rain.y=-20;rain.x=Phaser.Math.Between(0,900)}})}const shadows=pref?.shadows!==false&&quality!=='low';this.npc=addNpc(this,'nova-idle',445,332,shadows).setDepth(432);
    // La radio que Nova intenta escuchar: apoyada en el suelo, con la señal saliendo de la antena.
    const signal=this.add.circle(13,-44,5).setStrokeStyle(.8,0x77e9df,.8);this.tweens.add({targets:signal,scale:{from:.3,to:2},alpha:{from:.9,to:0},duration:1500,repeat:-1,repeatDelay:500});

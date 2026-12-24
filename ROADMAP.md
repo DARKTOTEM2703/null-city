@@ -436,3 +436,14 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [x] Las cajas están sobre una lona y la pantalla sobre la barra. Luces y sombras difusas; se quitaron los letreros flotantes.
 - [x] Protagonistas con tamaño constante al caminar, sentarse, abrazarse y bailar; se sientan en asientos dibujados (`SEATS`) y entran por puertas (`SPAWNS`). Pruebas unitarias cubren tamaño, asientos y entradas.
 - [ ] Pendiente menor: el borde inferior de la calle todavía se ve recto y, en exploración libre, puede repetirse el aviso «Hablar con Tía Pixel». Revisado en capturas de Chromium, no en equipos físicos.
+
+## Limpieza de arquitectura y entrada al capítulo 1 (24-dic-2026, local)
+
+- [x] Se eliminó `backend-legacy/`. El `Dockerfile` compila solo Go: imagen local de 13,704,385 bytes, UID 65532; `/health` y `/health/db` 200, API sin sesión 401, CORS y WebSocket solo para el origen de `NULLCITY_ALLOWED_ORIGINS`. Sin frontend embebido, `/` responde 404.
+- [x] `notebook.go` y `story_checkpoints.go` salieron de `main.go` sin cambiar la lógica. La conexión estaba en `City.tsx`, no en `main.tsx`; ahora vive en `src/game/useGameSocket.ts`, con pruebas de 4001, 4003 y reconexión.
+- [x] Sprites pesados en WebP: las imágenes que se descargan hasta despertar pasan de unos 5,880 KB (calculado con los PNG anteriores) a 2,172 KB (medido en Chromium). El robot se redujo a 256×256.
+- [x] Título, alta y código de recuperación usan el mismo hilo del capítulo 1. Sin cuenta, «Nueva partida» va primero y destacada; el botón de empezar cabe en 1280×720.
+- [x] En el reto SQL, el foco llega antes de pintar el botón: un Enter rápido ya no se pierde.
+- [ ] No desplegado. Al publicar esta imagen, la URL de Cloud Run deja de mostrar el juego.
+- [ ] Deuda: el limitador cuenta las consultas previas CORS (`OPTIONS`) en el cupo anónimo compartido de 120/min; al agotarse, el navegador muestra «Failed to fetch» también a quien tiene sesión.
+- [ ] PGlite pesa unos 16 MB sin comprimir y se descarga al empezar el reto. No se midió en teléfonos físicos.

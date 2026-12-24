@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {API_BASE} from '../api';
-import novaPortrait from '../assets/nova-technician.png';
+import novaPortrait from '../assets/nova-technician.webp';
 import {isCorrectGeneratorConfiguration,robotReachesRelay,traceRobotProgram} from './coopRules';
 import './adventure-flow.css';
 

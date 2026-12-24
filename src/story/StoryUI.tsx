@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import novaPortrait from '../assets/nova-technician.png';
+import novaPortrait from '../assets/nova-technician.webp';
 import petSheet from '../assets/nullcity-pet.png';
-import tiaPortrait from '../assets/tia-pixel.png';
+import tiaPortrait from '../assets/tia-pixel.webp';
 import { isEditableTarget } from '../game/keyboardGuard';
 import type { Guide, Line, Speaker } from './chapter1';
 import './story.css';

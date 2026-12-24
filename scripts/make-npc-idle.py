@@ -23,7 +23,7 @@ def blink(im, eyes):
         d.line((a, b, c, e), fill=(48, 24, 28, 255), width=2)
     return im
 for name, n in NPCS.items():
-    base = Image.open(f"src/assets/{n['src']}.png").convert('RGBA')
+    base = Image.open(f"src/assets/{n['src']}.webp").convert('RGBA')
     base.putalpha(base.getchannel('A').point(lambda v: 255 if v > 110 else 0))
     shut, H = blink(base, n['eyes']), base.getbbox()[3]
     sheet = Image.new('RGBA', (CW * N, CH))

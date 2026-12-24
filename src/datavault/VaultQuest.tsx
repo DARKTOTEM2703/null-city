@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import tiaPortrait from '../assets/tia-pixel.png';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import tiaPortrait from '../assets/tia-pixel.webp';
 import { API_BASE } from '../api';
 import type { WorldAction } from '../game/AdventureFlow';
 import type { Row } from '../labs/sqlChallenges';
@@ -79,7 +79,8 @@ export function VaultQuest({ playerId, token, roleSlot, peerConnected, here, eve
       : { objective: `Abre ${NEED} cajas (${opened.length} de ${NEED})`, hint: 'Acércate a una caja y pulsa E para ver sus etiquetas.', target: `crate-${closest?.id ?? 1}` });
   }, [opened, ready, onGuide]);
   useEffect(() => { if (!here) { setOpen(false); setCard(null); } }, [here]);
-  useEffect(() => {
+  // Antes de pintar: si el botón ya se ve, Enter ya funciona.
+  useLayoutEffect(() => {
     if (!open) return;
     if (solved) next.current?.focus();
     else if (phase === 0) show.current?.focus();
