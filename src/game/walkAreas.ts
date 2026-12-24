@@ -64,3 +64,28 @@ export const SPAWNS: Record<Place, { owner: [number, number]; guest: [number, nu
   roof: { owner: [365, 392], guest: [535, 392] },
   balcony: { owner: [380, 378], guest: [500, 378] },
 };
+
+export type Zone = Rect & { name: string };
+const toZones = (objs: (TiledObject & { name?: string })[]): Zone[] => objs.map((o) => ({ name: o.name ?? '', x: o.x, y: o.y, w: o.width, h: o.height }));
+const exit = (x: number, y: number, w: number, h: number): Zone => ({ name: 'exit', x, y, w, h });
+
+/** Zonas de interacción por lugar. Hogar y calle vienen de sus mapas; el resto se define aquí. */
+export const ZONES: Record<Place | 'city', Zone[]> = {
+  home: toZones(objectsOf(apartmentMap, 'interactions')),
+  city: toZones(objectsOf(streetMap, 'interactions')),
+  cafe: [{ name: 'tia', x: 500, y: 255, w: 190, h: 50 }, exit(365, 422, 130, 40)],
+  roof: [exit(105, 200, 70, 90)],
+  balcony: [exit(400, 425, 130, 40)],
+};
+/** Dónde flota la flecha de objetivo (sobre el dibujo, no sobre la zona). */
+export const MARKERS: Record<string, [number, number]> = {
+  'home:pet': [560, 312], 'home:door': [450, 405], 'home:computer-ada': [392, 50],
+  'cafe:tia': [596, 105], 'cafe:exit': [430, 400], 'roof:exit': [66, 80], 'balcony:exit': [465, 405],
+  'city:nova': [445, 188], 'city:cafe-door': [185, 105], 'city:home-door': [277, 75],
+};
+
+export const ZONE_LABELS: Record<string, string> = {
+  pet: 'Hablar con Bit', door: 'Salir a la calle', exit: 'Salir a la calle', 'computer-ada': 'Usar computadora', 'computer-grace': 'Usar computadora',
+  'resting-couch': 'Descansar', bedroom: 'Descansar', tia: 'Hablar con Tía Pixel', nova: 'Hablar con Nova', terminal: 'Revisar registro',
+  relay: 'Usar el relé', 'cafe-door': 'Entrar al Café Lúmen', 'home-door': 'Entrar a casa',
+};

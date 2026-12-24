@@ -16,7 +16,7 @@ test('APP_ENV production: dos invitaciones, reinicio, recuperación y tercer alt
  const ownerContext=await browser.newContext(),guestContext=await browser.newContext(),thirdContext=await browser.newContext();
  const owner=await ownerContext.newPage(),guest=await guestContext.newPage(),third=await thirdContext.newPage();
  try{
-  await owner.goto('/');await owner.getByTestId('new-game-menu').click();
+  await owner.goto('/?e2e-canvas');await owner.getByTestId('new-game-menu').click();
   await owner.getByTestId('player-name').fill('Alpha One');
   await owner.getByTestId('signup-code').fill(inviteA);
   await owner.getByTestId('create-game').click();
@@ -29,7 +29,7 @@ test('APP_ENV production: dos invitaciones, reinicio, recuperación y tercer alt
   const room=await owner.getByTestId('room-code').innerText();
   const invite=await owner.getByTestId('invite-token').innerText();
 
-  await guest.goto('/');
+  await guest.goto('/?e2e-canvas');
   await guest.getByTestId('join-game-menu').click();await guest.getByTestId('player-name').fill('Alpha Two');
   await guest.getByTestId('join-invitation').fill(`${room} ${invite}`);
   await guest.getByTestId('join-game').click();
@@ -92,7 +92,7 @@ test('APP_ENV production: dos invitaciones, reinicio, recuperación y tercer alt
   await owner.getByRole('button',{name:'VALIDAR MI INTENTO'}).click();
   await expect(owner.locator('.training-output')).toContainText('Ejecución deshabilitada en producción por la política CSP');
 
-  await third.goto('/');
+  await third.goto('/?e2e-canvas');
   await third.getByTestId('new-game-menu').click();await third.getByTestId('player-name').fill('Unauthorized Third');
   await third.getByTestId('signup-code').fill(inviteA);
   await third.getByTestId('create-game').click();

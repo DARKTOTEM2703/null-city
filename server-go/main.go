@@ -396,13 +396,14 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 			_ = h.writeJSON(c, message{Type: "pong", SentAt: m.SentAt})
 			continue
 		}
-		if m.Type == "move" && (m.X < 0 || m.X > 900 || m.Y < 0 || m.Y > 420) {
+		// El hogar y el café miden 500 px de alto; la calle, 420.
+		if m.Type == "move" && (m.X < 0 || m.X > 900 || m.Y < 0 || m.Y > 500 || !validPlace(m.Data)) {
 			continue
 		}
 		if m.Type != "move" && m.Type != "action" {
 			continue
 		}
-		if m.Type == "action" && m.Action != "activate-relay" && m.Action != "apartment-changed" && m.Action != "sit" && m.Action != "dance" && m.Action != "study-pair" && m.Action != "go-home" && m.Action != "go-cafe" && m.Action != "go-roof" && m.Action != "go-balcony" && m.Action != "hug-request" && m.Action != "hug-accept" && m.Action != "hug-decline" && m.Action != "talk-to-nova" && m.Action != "inspect-terminal" && m.Action != "generator-plan" && m.Action != "generator-review" && m.Action != "generator-run" && m.Action != "robot-plan" && m.Action != "robot-review" && m.Action != "robot-run" && m.Action != "robot-swap" && m.Action != "vault-plan" && m.Action != "vault-query" && m.Action != "vault-verdict" && m.Action != "vault-swap" {
+		if m.Type == "action" && m.Action != "activate-relay" && m.Action != "apartment-changed" && m.Action != "sit" && m.Action != "dance" && m.Action != "study-pair" && m.Action != "go-home" && m.Action != "go-cafe" && m.Action != "go-roof" && m.Action != "go-balcony" && m.Action != "hug-request" && m.Action != "hug-accept" && m.Action != "hug-decline" && m.Action != "talk-to-nova" && m.Action != "inspect-terminal" && m.Action != "generator-plan" && m.Action != "generator-review" && m.Action != "generator-run" && m.Action != "robot-plan" && m.Action != "robot-review" && m.Action != "robot-run" && m.Action != "robot-swap" && m.Action != "vault-plan" && m.Action != "vault-query" && m.Action != "vault-verdict" && m.Action != "vault-swap" && m.Action != "vault-team" {
 			continue
 		}
 		if m.Type == "action" && (m.Action == "robot-plan" || m.Action == "robot-review") && !validRobotProgram(m.Data) {
@@ -469,6 +470,15 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Escena desde la que se mueve cada persona; vacío lo envían clientes anteriores.
+func validPlace(place string) bool {
+	switch place {
+	case "", "home", "city", "cafe", "roof", "balcony":
+		return true
+	}
+	return false
+}
+
 func validRobotProgram(program string) bool {
 	return robotProgramPattern.MatchString(program)
 }
@@ -476,9 +486,12 @@ func validRobotProgram(program string) bool {
 // Data Vault cooperativo: solo se retransmite texto acotado entre los dos miembros; el servidor nunca
 // ejecuta SQL ni concede progreso por estos mensajes.
 func validVaultData(action, data string) bool {
-	limits := map[string]int{"vault-plan": 240, "vault-query": 800, "vault-verdict": 24, "vault-swap": 0}
+	limits := map[string]int{"vault-plan": 240, "vault-query": 800, "vault-verdict": 24, "vault-swap": 0, "vault-team": 8}
 	max, ok := limits[action]
 	if !ok || len(data) > max || !utf8.ValidString(data) {
+		return false
+	}
+	if action == "vault-team" && data != "ready" && data != "team" && data != "left" {
 		return false
 	}
 	if action == "vault-verdict" && data != "ok" && data != "bad" && data != "timeout" {
@@ -1879,6 +1892,14 @@ func (h *hub) routes() http.Handler {
 		}
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// CORS va antes del limitador: sin estas cabeceras el navegador oculta el 429 como "Failed to fetch".
+		origin := r.Header.Get("Origin")
+		if requestOriginAllowed(r, os.Getenv("NULLCITY_ALLOWED_ORIGINS")) {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			w.Header().Set("Vary", "Origin")
+		}
 		if !limiter.allowLimitAt("global", time.Now(), 600) {
 			http.Error(w, "rate limit exceeded", http.StatusTooManyRequests)
 			return
@@ -1886,13 +1907,6 @@ func (h *hub) routes() http.Handler {
 		if !limiter.allow(requestRateKey(r, h.db)) {
 			http.Error(w, "rate limit exceeded", http.StatusTooManyRequests)
 			return
-		}
-		origin := r.Header.Get("Origin")
-		if requestOriginAllowed(r, os.Getenv("NULLCITY_ALLOWED_ORIGINS")) {
-			w.Header().Set("Access-Control-Allow-Origin", origin)
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-			w.Header().Set("Vary", "Origin")
 		}
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)

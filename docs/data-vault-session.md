@@ -37,9 +37,9 @@ El único paso sin ensayo remoto es la primera alta con los códigos reales. Es 
 5. Confirmar que ambas ven «PAREJA EN LÍNEA».
 6. Si el alta falla: no reintentar con el mismo código más de una vez; revisar el mensaje (el juego distingue «código de alta inválido» de «invitación o sala denegada»).
 
-## Cómo llegar a la misión (3 min)
+## Cómo llegar a la misión
 
-Hogar → **Juntos** (corazón) → **Café Lúmen** → acercarse y pulsar `E` (o el botón «Hablar con Tía Pixel») → **Ayudar con el inventario (Data Vault)**. Si alguien no encuentra el camino, anótenlo como hallazgo: es parte de lo que se prueba.
+Desde el capítulo 1 el juego las lleva solo: despiertan, hablan con Bit, salen a la calle, hablan con Nova y entran al Café Lúmen. **No les expliquen el camino**: si se pierden, es el hallazgo más importante de la sesión. Anoten en qué objetivo ocurrió.
 
 ## Si algo falla
 

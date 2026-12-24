@@ -151,6 +151,28 @@
           "width": 56,
           "x": 636,
           "y": 250
+        },
+        {
+          "height": 75,
+          "id": 50,
+          "name": "pet",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 100,
+          "x": 510,
+          "y": 345
+        },
+        {
+          "height": 42,
+          "id": 51,
+          "name": "door",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 130,
+          "x": 385,
+          "y": 428
         }
       ],
       "opacity": 1,

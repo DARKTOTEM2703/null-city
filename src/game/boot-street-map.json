@@ -71,7 +71,7 @@
           "rotation": 0,
           "type": "",
           "visible": true,
-          "width": 100,
+          "width": 96,
           "x": 60,
           "y": 205
         },
@@ -96,6 +96,28 @@
           "width": 120,
           "x": 385,
           "y": 285
+        },
+        {
+          "height": 36,
+          "id": 50,
+          "name": "cafe-door",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 64,
+          "x": 162,
+          "y": 205
+        },
+        {
+          "height": 36,
+          "id": 51,
+          "name": "home-door",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 64,
+          "x": 246,
+          "y": 205
         }
       ],
       "opacity": 1,

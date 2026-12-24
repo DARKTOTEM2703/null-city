@@ -68,8 +68,11 @@ export function DataVaultMission({ playerId, roleSlot, peerConnected, event, onS
   const [partnerPlan, setPartnerPlan] = useState('');
   const [partnerQuery, setPartnerQuery] = useState('');
   const [partnerVerdict, setPartnerVerdict] = useState('');
+  const [partnerReady, setPartnerReady] = useState(false);
+  const [iWant, setIWant] = useState(false);
+  const [partnerWants, setPartnerWants] = useState(false);
   const [solved, setSolved] = useState(false);
-  const [soloView, setSoloView] = useState<Role>('writer');
+  const [clues, setClues] = useState(0);
 
   const seed = useMemo(() => hashString(playerId), [playerId]);
   const soloChallenge: Challenge = roleSlot === 'owner' ? mission1.solo.owner : mission1.solo.guest;
@@ -79,8 +82,11 @@ export function DataVaultMission({ playerId, roleSlot, peerConnected, event, onS
 
   // Rol por ronda: la ronda 2 intercambia funciones. Sin pareja conectada se practican ambos.
   const roundRole: Role = (roleSlot === 'owner') === (step === 'coop1') ? 'analyst' : 'writer';
-  const solitary = !peerConnected;
-  const role: Role = solitary ? soloView : roundRole;
+  // Jugar en pareja es una elección de ambas personas. Mientras no coincidan aquí, cada quien resuelve a solas.
+  const inCoop = step === 'coop1' || step === 'coop2';
+  const team = inCoop && peerConnected && iWant && partnerWants;
+  const solitary = !team;
+  const role: Role = solitary ? 'writer' : roundRole;
 
   useEffect(() => () => sandbox.current?.dispose(), []);
   const box = () => (sandbox.current ??= new SqlSandbox());
@@ -97,6 +103,7 @@ export function DataVaultMission({ playerId, roleSlot, peerConnected, event, onS
       setPartnerPlan('');
       setPartnerQuery('');
       setPartnerVerdict('');
+      setClues(0);
     },
     [playerId],
   );
@@ -109,8 +116,36 @@ export function DataVaultMission({ playerId, roleSlot, peerConnected, event, onS
     if (event.action === 'vault-plan') setPartnerPlan(event.data ?? '');
     if (event.action === 'vault-query') setPartnerQuery(event.data ?? '');
     if (event.action === 'vault-verdict') setPartnerVerdict(event.data ?? '');
-    if (event.action === 'vault-swap' && (step === 'coop1' || step === 'coop2')) go(step === 'coop1' ? 'coop2' : 'solo');
-  }, [event, playerId, step, go]);
+    if (event.action === 'vault-team') {
+      if (event.data === 'left') {
+        setPartnerReady(false);
+        setPartnerWants(false);
+        setIWant(false);
+      } else {
+        if (event.data === 'team') setPartnerWants(true);
+        if (!partnerReady && step === 'coop1') onSend('vault-team', 'ready'); // responde una sola vez
+        setPartnerReady(true);
+      }
+    }
+    if (event.action === 'vault-swap' && team) go(step === 'coop1' ? 'coop2' : 'solo');
+  }, [event, playerId, step, go, team, partnerReady, onSend]);
+
+  // Avisa cuándo se puede jugar en pareja y cuándo ya no: así nadie se queda esperando a quien se fue.
+  const sendRef = useRef(onSend);
+  sendRef.current = onSend;
+  useEffect(() => {
+    if (!inCoop) return;
+    if (step === 'coop1') sendRef.current('vault-team', 'ready');
+  }, [inCoop, step, peerConnected]);
+  const inCoopRef = useRef(inCoop);
+  inCoopRef.current = inCoop;
+  useEffect(() => () => { if (inCoopRef.current) sendRef.current('vault-team', 'left'); }, []);
+  useEffect(() => {
+    if (peerConnected) return;
+    setPartnerReady(false);
+    setPartnerWants(false);
+    setIWant(false);
+  }, [peerConnected]);
 
   const guarded = async <T,>(fn: () => Promise<T>): Promise<T | null> => {
     setBusy(true);
@@ -158,7 +193,7 @@ export function DataVaultMission({ playerId, roleSlot, peerConnected, event, onS
       box().validate(dsets.map((d) => ({ id: d.id, sql: datasetSql(d) })), sql, challenge.reference),
     );
     if (!out) {
-      onSend('vault-verdict', 'timeout');
+      if (team) onSend('vault-verdict', 'timeout');
       return;
     }
     if (out.visible.ok) setRows(out.visible.rows);
@@ -170,7 +205,7 @@ export function DataVaultMission({ playerId, roleSlot, peerConnected, event, onS
       lines: out.verdicts.map((v, i) => `${v.ok ? '✓' : '✗'} ${LABELS[i]}${v.ok ? '' : ` — ${v.message}`}`),
     });
     setSolved(ok);
-    if (step !== 'solo') onSend('vault-verdict', ok ? 'ok' : 'bad');
+    if (team) onSend('vault-verdict', ok ? 'ok' : 'bad');
     if (!ok && out.verdicts[0].ok) setNotice('Funciona con los datos visibles pero no con otros: tu consulta debe resolver el problema, no solo esta tabla.');
   };
 
@@ -188,7 +223,8 @@ export function DataVaultMission({ playerId, roleSlot, peerConnected, event, onS
   };
 
   const next = (to: MissionStep) => {
-    if (step === 'coop1' || step === 'coop2') onSend('vault-swap');
+    if (team) onSend('vault-swap');
+    else if (inCoop) onSend('vault-team', 'left');
     go(to);
   };
 
@@ -226,7 +262,7 @@ export function DataVaultMission({ playerId, roleSlot, peerConnected, event, onS
       <section className="dv-panel">
         <header className="dv-head">
           <div><small>// DATA VAULT · MISIÓN 1 · PRÁCTICA SIN NOTA</small><h2>{mission1.title}</h2></div>
-          <ol className="dv-steps" aria-label="Progreso de la misión">{STEP_ORDER.map((s, i) => <li key={s} className={i < idx ? 'past' : i === idx ? 'now' : ''} aria-current={i === idx ? 'step' : undefined}>{i + 1}</li>)}</ol>
+          <ol className="dv-steps" aria-label="Progreso de la misión">{STEP_ORDER.map((s, i) => <li key={s} className={i < idx ? 'past' : i === idx ? 'now' : ''} aria-current={i === idx ? 'step' : undefined} aria-label={`Paso ${i + 1}`} />)}</ol>
           <button className="dv-close" onClick={onClose} aria-label="Cerrar misión">×</button>
         </header>
 
@@ -287,20 +323,25 @@ export function DataVaultMission({ playerId, roleSlot, peerConnected, event, onS
             <div className="dv-guided">{mission1.guided[step].map((q) => <button key={q} data-testid="dv-guided" className={ran.includes(q) ? 'done' : ''} disabled={busy} onClick={() => void runGuided(q)}>{ran.includes(q) ? '✓ ' : '▶ '}{q}</button>)}</div>
             {editor('Puedes editar la consulta y volver a ejecutarla: cambiar una columna es la mejor forma de entender.')}
             {output}
-            <button className="dv-primary" data-testid="dv-next" disabled={!canLeave[step]} onClick={() => go(step === 'select' ? 'where' : 'coop1')}>{step === 'select' ? 'SIGUIENTE: FILTRAR →' : 'IR A LA MISIÓN DE EQUIPO →'}</button>
+            <button className="dv-primary" data-testid="dv-next" disabled={!canLeave[step]} onClick={() => go(step === 'select' ? 'where' : 'coop1')}>{step === 'select' ? 'SIGUIENTE: FILTRAR →' : 'AHORA TÚ →'}</button>
           </div>
         )}
 
         {(step === 'coop1' || step === 'coop2') && challenge && (
           <div className="dv-body" data-testid={`dv-${step}`}>
-            <p className="dv-request"><b>Tía Pixel pide ({step === 'coop1' ? 'ronda 1/2' : 'ronda 2/2 · roles intercambiados'}):</b> {challenge.request}</p>
-            {solitary
-              ? <div className="dv-roles" role="tablist" aria-label="Practicar ambos roles">
-                  <button role="tab" aria-selected={soloView === 'analyst'} onClick={() => setSoloView('analyst')}>Analista</button>
-                  <button role="tab" aria-selected={soloView === 'writer'} onClick={() => setSoloView('writer')}>Quien escribe</button>
-                  <small>Tu pareja no está conectada: practica ambos roles.</small>
-                </div>
-              : <p className="dv-roles">Tu rol: <b data-testid="dv-role">{role === 'analyst' ? 'ANALISTA (requisitos y revisión)' : 'QUIEN ESCRIBE (la consulta)'}</b></p>}
+            <p className="dv-request"><b>Tía Pixel pide ({solitary ? 'ahora escribes tú' : step === 'coop1' ? 'ronda 1/2' : 'ronda 2/2 · roles intercambiados'}):</b> {challenge.request}</p>
+            {step === 'coop1' && !team && partnerReady && !solved && (
+              <div className="dv-invite" role="status" data-testid="dv-team">
+                {iWant ? <span>Esperando a que tu pareja acepte. Mientras tanto puedes seguir a solas.</span> : (
+                  <>
+                    <span>{partnerWants ? 'Tu pareja quiere resolverlo contigo.' : 'Tu pareja también está en este reto.'}</span>
+                    <button data-testid="dv-team-join" onClick={() => { setIWant(true); onSend('vault-team', 'team'); }}>{partnerWants ? 'Aceptar' : 'Resolverlo en pareja'}</button>
+                  </>
+                )}
+              </div>
+            )}
+            {!solitary && <p className="dv-roles">Tu rol: <b data-testid="dv-role">{role === 'analyst' ? 'ANALISTA (requisitos y revisión)' : 'QUIEN ESCRIBE (la consulta)'}</b></p>}
+            <details className="dv-source" open><summary>Tabla <code>products</code></summary><DataTable rows={canonicalDataset.products} /></details>
             {role === 'analyst' && (
               <div className="dv-plan" data-testid="dv-plan">
                 <p>Traduce el pedido a requisitos. Quien escribe solo verá lo que envíes.</p>
@@ -315,22 +356,28 @@ export function DataVaultMission({ playerId, roleSlot, peerConnected, event, onS
             )}
             {role === 'writer' && (
               <div className="dv-write">
-                <p className="dv-plan-in"><b>Requisitos del analista:</b> <span data-testid="dv-plan-in">{partnerPlan || (solitary ? 'aún no los definiste: cambia a Analista, envíalos y vuelve aquí.' : 'esperando que tu pareja los envíe…')}</span></p>
+                {!solitary && <p className="dv-plan-in"><b>Requisitos del analista:</b> <span data-testid="dv-plan-in">{partnerPlan || 'esperando que tu pareja los envíe…'}</span></p>}
+                {solitary && (
+                  <div className="dv-clues">
+                    {[`Columnas que necesitas: ${challenge.analysis.columns}`, `Filas que se quedan: ${challenge.analysis.filter}`, `Orden: ${challenge.analysis.order}`].slice(0, clues).map((c) => <p key={c} className="dv-hint">{c}</p>)}
+                    {clues < 3 && <button data-testid="dv-clue" onClick={() => setClues(clues + 1)}>{clues ? 'Otra pista' : 'Dame una pista'}</button>}
+                  </div>
+                )}
                 {editor('Escribe la consulta desde cero. Se comprobará con varios conjuntos de datos, no solo con esta tabla.')}
               </div>
             )}
             {role === 'analyst' && !solitary && partnerVerdict && <p role="status" className={partnerVerdict === 'ok' ? 'dv-ok' : 'dv-bad'} data-testid="dv-partner-verdict">Resultado de la comprobación de tu pareja: {partnerVerdict === 'ok' ? 'correcta' : partnerVerdict === 'bad' ? 'aún no coincide' : 'se agotó el tiempo'}.</p>}
-            <h4>Datos de la estantería (visibles)</h4>
+            {(rows || busy || notice) && <h4>Tu resultado</h4>}
             {output}
             {verdict && <ul className={`dv-verdict ${verdict.ok ? 'ok' : 'bad'}`} data-testid="dv-verdict">{verdict.lines.map((l) => <li key={l}>{l}</li>)}</ul>}
-            {(solved || partnerVerdict === 'ok') && <button className="dv-primary" data-testid="dv-next" onClick={() => next(step === 'coop1' ? 'coop2' : 'solo')}>{step === 'coop1' ? 'INTERCAMBIAR ROLES →' : 'MI VARIANTE INDIVIDUAL →'}</button>}
+            {(solved || (team && partnerVerdict === 'ok')) && <button className="dv-primary" data-testid="dv-next" onClick={() => next(step === 'coop1' && !solitary ? 'coop2' : 'solo')}>{step === 'coop1' && !solitary ? 'INTERCAMBIAR ROLES →' : 'MI VARIANTE INDIVIDUAL →'}</button>}
           </div>
         )}
 
         {step === 'solo' && challenge && (
           <div className="dv-body" data-testid="dv-solo">
             <p className="dv-request"><b>{challenge.title}.</b> {challenge.request}</p>
-            <p className="dv-hint">Intento autónomo: sin pistas ni explicaciones. Tus datos son distintos de los de tu pareja. Es una comprobación del navegador, no una nota.</p>
+            <p className="dv-hint">Intento autónomo: sin pistas ni explicaciones. Es una comprobación del navegador, no una nota.</p>
             <DataTable rows={soloData.products} />
             {editor()}
             {output}

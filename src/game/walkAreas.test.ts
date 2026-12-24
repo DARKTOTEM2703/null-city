@@ -12,7 +12,7 @@ describe('áreas caminables', () => {
       for (const [x, y] of Object.values(SPAWNS[place])) expect(blockedAt(WALK_AREAS[place], x, y), `${place} ${x},${y}`).toBe(false);
   });
   it('cada zona de interacción del hogar tiene suelo donde pararse', () => {
-    expect(zones.map((z) => z.name).sort()).toEqual(['bedroom', 'computer-ada', 'computer-grace', 'resting-couch']);
+    expect(zones.map((z) => z.name).sort()).toEqual(['bedroom', 'computer-ada', 'computer-grace', 'door', 'pet', 'resting-couch']);
     for (const z of zones) expect(blockedAt(WALK_AREAS.home, z.x + z.width / 2, z.y + z.height / 2), z.name).toBe(false);
   });
   it('se puede llegar a las computadoras y al piso bajo la ventana', () => {
@@ -54,7 +54,7 @@ describe('calle de Boot Sequence', () => {
     expect(blockedAt(STREET_AREA, 400, 300)).toBe(false);
   });
   it('terminal, relé y Nova tienen suelo transitable dentro de su zona', () => {
-    expect(zones.map((z) => z.name).sort()).toEqual(['nova', 'relay', 'terminal']);
+    expect(zones.map((z) => z.name).sort()).toEqual(['cafe-door', 'home-door', 'nova', 'relay', 'terminal']);
     for (const z of zones) {
       let found = false;
       for (let x = z.x; x <= z.x + z.width && !found; x += 4)

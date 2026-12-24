@@ -1011,11 +1011,47 @@ func TestVaultActionPayloadsAreBoundedText(t *testing.T) {
 		{"vault-verdict", "mastered", false},
 		{"vault-swap", "", true},
 		{"vault-swap", "x", false},
+		{"vault-team", "ready", true},
+		{"vault-team", "team", true},
+		{"vault-team", "left", true},
+		{"vault-team", "", false},
 		{"vault-other", "", false},
 	}
 	for _, tc := range cases {
 		if got := validVaultData(tc.action, tc.data); got != tc.valid {
 			t.Errorf("validVaultData(%q,%q)=%t want %t", tc.action, tc.data, got, tc.valid)
+		}
+	}
+}
+
+func TestRateLimitResponseIsReadableByAllowedOrigin(t *testing.T) {
+	const origin = "http://127.0.0.1:5173"
+	t.Setenv("NULLCITY_ALLOWED_ORIGINS", origin)
+	routes := (&hub{}).routes()
+	var last *httptest.ResponseRecorder
+	for i := 0; i < 121; i++ {
+		last = httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/health", nil)
+		req.Header.Set("Origin", origin)
+		routes.ServeHTTP(last, req)
+	}
+	if last.Code != http.StatusTooManyRequests {
+		t.Fatalf("request 121 = %d, want 429", last.Code)
+	}
+	if got := last.Header().Get("Access-Control-Allow-Origin"); got != origin {
+		t.Fatalf("429 without CORS header: %q", got)
+	}
+}
+
+func TestMovePlaceIsAllowlisted(t *testing.T) {
+	for _, place := range []string{"", "home", "city", "cafe", "roof", "balcony"} {
+		if !validPlace(place) {
+			t.Errorf("validPlace(%q) = false", place)
+		}
+	}
+	for _, place := range []string{"HOME", "sotano", "<b>"} {
+		if validPlace(place) {
+			t.Errorf("validPlace(%q) = true", place)
 		}
 	}
 }

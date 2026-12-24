@@ -1,6 +1,6 @@
 import{test,expect}from'@playwright/test';
 
-async function enterGame(page:import('@playwright/test').Page,name:string,canvas=true){await page.goto(canvas?'/?e2e-canvas':'/');await page.getByTestId('new-game-menu').click();await page.getByTestId('player-name').fill(name);await page.getByTestId('create-game').click();await expect(page.getByTestId('cinematic-intro')).toBeVisible();if(await page.getByTestId('recovery-dialog').count())await page.getByTestId('recovery-dismiss').click();await page.getByTestId('intro-continue').click();}
+async function enterGame(page:import('@playwright/test').Page,name:string,canvas=true){await page.goto(canvas?'/?e2e-canvas':'/?free-roam');await page.getByTestId('new-game-menu').click();await page.getByTestId('player-name').fill(name);await page.getByTestId('create-game').click();await expect(page.getByTestId('cinematic-intro')).toBeVisible();if(await page.getByTestId('recovery-dialog').count())await page.getByTestId('recovery-dismiss').click();await page.getByTestId('intro-continue').click();}
 
 test('RPG inmersivo, nota privada/compartida, preferencias y dos contextos',async({browser},testInfo)=>{
  test.setTimeout(120000);

@@ -4,7 +4,7 @@ import {test,expect} from '@playwright/test';
 test('el menú ilustrado y las pantallas de acceso se leen como una aventura',async({page})=>{
  mkdirSync('artifacts/title',{recursive:true});
  await page.setViewportSize({width:1440,height:900});
- await page.goto('/');
+ await page.goto('/?e2e-canvas');
  await expect(page.getByTestId('title-screen')).toBeVisible();
  await expect(page.getByRole('navigation',{name:'Menú principal'})).toBeVisible();
  await page.screenshot({path:'artifacts/title/main-menu-1440x900.png'});
@@ -38,7 +38,7 @@ test('crear una partida muestra una invitación completa y fácil de compartir',
  const room='AA1440',token='b'.repeat(64);
  await page.route('**/api/users',route=>route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({id:'owner-test',sessionToken:'session-test',recoveryCode:'c'.repeat(64)})}));
  await page.route('**/api/rooms',route=>route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({room,token})}));
- await page.goto('/');await page.getByTestId('new-game-menu').click();await page.getByTestId('create-game').click();
+ await page.goto('/?e2e-canvas');await page.getByTestId('new-game-menu').click();await page.getByTestId('create-game').click();
  await page.getByTestId('recovery-dismiss').click({force:true});await page.getByTestId('intro-continue').click({force:true});
  const dialog=page.getByRole('dialog',{name:'Invitación privada'});await expect(dialog).toBeVisible();
  const link=await dialog.getByTestId('invite-share-text').inputValue();expect(link).toContain(`#join=${encodeURIComponent(`${room} ${token}`)}`);

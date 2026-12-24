@@ -17,8 +17,7 @@ Duración: unos 45 minutos. Pueden parar cuando quieran.
 ## Cómo se juega
 1. Entren con su nombre y el código que les dieron. **Anoten su código de recuperación** cuando aparezca: lo necesitan para volver a entrar desde otro navegador.
 2. Muévanse con **WASD** o las flechas. **E** sirve para hablar o usar cosas.
-3. Vayan a **Café Lúmen** (botón con corazón → Café Lúmen) y hablen con Tía Pixel.
-4. Pulsen **Ayudar con el inventario (Data Vault)**.
+3. Sigan el objetivo que aparece arriba y la flecha amarilla. El juego las lleva hasta Tía Pixel.
 
 ## Qué se van a encontrar
 1. **Explorar el almacén.** Cada caja es una fila de una tabla.

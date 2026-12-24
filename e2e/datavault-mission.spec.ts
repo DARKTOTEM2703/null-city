@@ -37,9 +37,7 @@ test('Data Vault: misión 1 en solitario, con sandbox, datos variados y consecue
  // Solución correcta.
  await editor(page).fill('SELECT name FROM products WHERE stock = 0 ORDER BY name');await page.getByTestId('dv-check').click();
  await expect(page.getByTestId('dv-verdict')).toHaveClass(/ok/,{timeout:30000});
- await page.screenshot({path:'artifacts/datavault/solo-5-coop1-ok.png'});await page.getByTestId('dv-next').click();await expect(page.getByTestId('dv-coop2')).toBeVisible();
- await editor(page).fill('SELECT name, stock FROM products WHERE stock < 5 ORDER BY stock, name');await page.getByTestId('dv-check').click();
- await expect(page.getByTestId('dv-verdict')).toHaveClass(/ok/,{timeout:30000});
+ await page.screenshot({path:'artifacts/datavault/solo-5-coop1-ok.png'}); // A solas se salta la ronda de roles y se pasa al reto propio.
  await page.getByTestId('dv-next').click();
  // Variante individual: sin pistas.
  await expect(page.getByTestId('dv-solo')).toBeVisible();await expect(page.getByTestId('dv-guided')).toHaveCount(0);
@@ -67,6 +65,10 @@ test('Data Vault: en pareja, analista y escritora comparten requisitos, consulta
   await expect(a.getByTestId('peer-status')).toContainText('PAREJA EN LÍNEA',{timeout:15000});
   await openVault(a);await openVault(b);
   await Promise.all([toCoop(a),toCoop(b)]);
+  // Nadie queda bloqueado: ambas empiezan con su editor y el trabajo en pareja requiere que las dos acepten.
+  await expect(editor(a)).toBeVisible();await expect(editor(b)).toBeVisible();
+  await a.getByTestId('dv-team-join').click();await expect(a.getByTestId('dv-team')).toContainText('puedes seguir a solas');await expect(editor(a)).toBeVisible();
+  await expect(b.getByTestId('dv-team')).toContainText('quiere resolverlo contigo');await b.getByTestId('dv-team-join').click();
   await expect(a.getByTestId('dv-role')).toContainText('ANALISTA');await expect(b.getByTestId('dv-role')).toContainText('QUIEN ESCRIBE');
   // El analista se equivoca primero y recibe retroalimentación; la escritora no recibe el plan erróneo.
   await a.getByLabel('Columnas').selectOption('name');await a.getByLabel('Filtro').selectOption('stock > 10');await a.getByLabel('Orden').selectOption('name');await a.getByTestId('dv-send-plan').click();
@@ -81,5 +83,7 @@ test('Data Vault: en pareja, analista y escritora comparten requisitos, consulta
   await a.getByTestId('dv-next').click();
   await expect(a.getByTestId('dv-coop2')).toBeVisible();await expect(b.getByTestId('dv-coop2')).toBeVisible({timeout:10000});
   await expect(a.getByTestId('dv-role')).toContainText('QUIEN ESCRIBE');await expect(b.getByTestId('dv-role')).toContainText('ANALISTA');await expect(b.getByTestId('dv-coop2')).toBeVisible();
+  // Si una persona se va, la otra recupera el editor y puede terminar.
+  await a.getByRole('button',{name:'Cerrar misión'}).click();await expect(b.getByTestId('dv-role')).toHaveCount(0);await expect(editor(b)).toBeVisible();
  }finally{await ca.close();await cb.close()}
 });

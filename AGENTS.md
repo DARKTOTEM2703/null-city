@@ -187,3 +187,7 @@ Despliegue verificado: Vercel Hobby personal, proyecto `null-city`; Cloud Run re
 La miniatura social de Vercel está publicada con Open Graph/Twitter large card y arte existente `public/og-nullcity-v2.jpg` (JPEG 1600×900); deployment vigente `dpl_9B6XyDEoZ4Q1n47CbyyaNuimzNgc`. HTML y JPEG responden 200 al user-agent `Discordbot/2.0`; el smoke E2E remoto pasa. Los embeds pueden conservar caché propia de cada plataforma; para una URL que ya se compartió, probar query string nuevo.
 
 En el apartamento, el sprite remoto solo se muestra cuando el estado autenticado de pareja conectada es true. Los controles locales deben conservar teclado incluso si el canvas perdió foco; entradas en campos/editor no deben mover al personaje. La E2E `e2e/apartment-balcony.spec.ts` comprueba presencia, movimiento sincronizado y tecla `E` con PostgreSQL desechable.
+
+## Modo historia (22-dic-2026)
+
+La primera partida es el capítulo guiado de `src/story/`. Regla: un solo objetivo visible, siempre con un camino disponible, también a solas; ninguna interacción de historia abre pantallas ajenas (inglés, laboratorio, productividad). Guion y rutas son datos puros con pruebas; las zonas y flechas viven en `src/game/walkAreas.ts`. Al añadir pasos, extender `chapter1.test.ts`. No mostrar funciones nuevas en el HUD durante la historia.

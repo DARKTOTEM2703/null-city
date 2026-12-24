@@ -56,6 +56,7 @@ export function AdventureFlow({playerId,sessionToken,roleSlot,peerConnected,even
  return <aside className={`adventure-flow ${open?'':'adventure-flow-hidden'}`} aria-label="Misión del prólogo" data-testid="adventure-flow" data-step={step} aria-hidden={!open}>
   <div className="adventure-flow-head"><span>HISTORIA · DISTRITO 01</span><small>{step.toUpperCase()} · {checkpointStatus==='saved'?'GUARDADO':checkpointStatus==='saving'?'GUARDANDO':'LOCAL'}</small></div>
   <h2>{title}</h2>
+  {!peerConnected&&(step==='generator'||step==='puzzle')&&<p className="adventure-hint" role="status">Esta reparación es para dos: los controles se activan cuando tu pareja esté conectada.</p>}
   {step==='wake'&&<><p>Despiertan con el apartamento a oscuras. El reloj detenido marca <b>02:17</b>; su mascota robot empuja una taza vacía por el suelo.</p><p className="adventure-soft">En la radio de emergencia se oye una voz conocida: “¿Siguen ahí?”</p><button data-testid="adventure-wake" onClick={()=>{setStep('nova');onTravel('city')}}>LEVANTARSE Y SALIR A LA LLUVIA →</button></>}
   {step==='nova'&&<>
    <p>Caminen hasta la figura de mantenimiento y pulsen <kbd>E</kbd>. Nova está llamando desde la calle residencial.</p>

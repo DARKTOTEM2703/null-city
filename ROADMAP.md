@@ -398,3 +398,15 @@ No se modificó infraestructura, Neon, despliegues ni la política del evaluador
 - [x] Escala de protagonistas .27 → .40 (`AVATAR_SCALE`); mascota nueva en pixel art (`scripts/make-pet-sprite.py`); panel de ajustes rediseñado; Nova y el relé de la calle reubicados sobre el asfalto/equipo real.
 - [x] Bugs reales corregidos: Phaser se quedaba con W/A/S/D/E/espacio y no se podía teclear en editores (pruebas con teclado real en `e2e/typing-in-fields.spec.ts`); `.scene-label` con `top` y `bottom` tapaba el lado izquierdo de la calle; el lienzo de la calle usaba `object-fit: cover` y recortaba terminal y relé en pantallas 16:9/16:10.
 - [ ] Verificado en Chromium emulado y capturas; no en equipos físicos ni en Edge/Safari. La suite completa puede rozar el límite de 120 peticiones/IP/minuto del backend (diseño intencional): si falla por «Failed to fetch», reiniciar el backend o correr por archivos.
+
+## Capítulo 1 guiado «La noche sin nombres» (22-dic-2026, local)
+
+Motivo: primera opinión de una persona jugándolo: «no es intuitivo, no es divertido, demasiado complejo, no guía, no tiene historia». La auditoría encontró callejones sin salida: hablar con Nova abría un ejercicio de inglés, el generador y el robot exigen pareja conectada, y el «objetivo actual» era un texto fijo.
+
+- [x] `src/story/chapter1.ts`: guion y objetivos como datos puros. Un objetivo a la vez, flecha en el mundo, puertas reales entre casa, calle y café. Recorrido: Bit → Nova → Tía Pixel → Data Vault misión 1 → vuelven las luces → pista en la computadora. Una prueba unitaria comprueba que desde cualquier paso y lugar existe un camino, y que cada flecha apunta a suelo alcanzable.
+- [x] Durante la historia solo se muestran Ajustes, Pausa e invitar; el resto del HUD aparece al terminar o saltar el capítulo. `?free-roam` (y `?e2e-canvas` sin `guide`) entra directo a exploración libre.
+- [x] Data Vault a solas: sin pestañas de rol, una ronda más el reto propio, pistas graduales y tabla siempre visible.
+- [x] El reto SQL empieza siempre a solas; si la pareja llega al mismo reto, ambas deben aceptar para jugar con roles (`vault-team`), y si una se va la otra recupera el editor. Antes, con la pareja conectada en otra escena, quien era analista quedaba sin poder avanzar.
+- [x] Presencia por lugar: los mensajes `move` llevan la escena (`home/city/cafe/roof/balcony`, lista cerrada en Go) y la pareja solo se dibuja si comparten sitio. El servidor aceptaba `y` hasta 420 y descartaba las posiciones junto a las puertas; ahora 500.
+- [x] El 429 del limitador lleva cabeceras CORS y el cliente muestra un mensaje claro (antes, «Failed to fetch»). El límite no cambió: 120/min por jugador con sesión y un cupo compartido para el tráfico sin sesión.
+- [ ] El avance del capítulo es local al navegador. No hay capítulo 2. Falta que las dos personas lo jueguen: las pruebas demuestran que se puede terminar, no que sea divertido.
