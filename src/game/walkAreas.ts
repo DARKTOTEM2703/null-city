@@ -4,6 +4,7 @@
 import apartmentMap from './apartment-map.json';
 import streetMap from './boot-street-map.json';
 import { CONSOLE_AT, CRATES } from '../datavault/quest';
+import { DOORS } from '../security/session';
 
 export type Place = 'home' | 'cafe' | 'roof' | 'balcony';
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -108,4 +109,11 @@ export const questZones = (): Zone[] => [
 export const questArea = (area: WalkArea): WalkArea => ({
   ...area,
   blockers: [...area.blockers, ...CRATES.map((c) => ({ x: c.x - 18, y: c.y - 8, w: 36, h: 10 }))],
+});
+
+/** «La sesión abierta»: Bit proyecta en la sala una puerta por cada sesión. */
+export const doorZones = (): Zone[] => DOORS.map((d) => ({ name: `session-${d.id}`, x: d.x - 34, y: d.y - 16, w: 68, h: 46 }));
+export const doorArea = (area: WalkArea): WalkArea => ({
+  ...area,
+  blockers: [...area.blockers, ...DOORS.map((d) => ({ x: d.x - 17, y: d.y - 7, w: 34, h: 8 }))],
 });

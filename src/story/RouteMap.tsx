@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { SECURITY_ROUTE } from './route';
 import './route.css';
 
-type Props = { sqlDone: boolean; onCafe: () => void; onStreet: () => void; onNotebook: () => void; onClose: () => void };
+type Props = { sqlDone: boolean; sessionDone: boolean; onSession: () => void; onCafe: () => void; onStreet: () => void; onNotebook: () => void; onClose: () => void };
 /** «Misión»: qué puedo hacer ahora y qué sigue. */
-export function RouteMap({ sqlDone, onCafe, onStreet, onNotebook, onClose }: Props) {
+export function RouteMap({ sqlDone, sessionDone, onSession, onCafe, onStreet, onNotebook, onClose }: Props) {
   const [stop, setStop] = useState(SECURITY_ROUTE.stops[0]);
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus(), []);
@@ -14,21 +14,23 @@ export function RouteMap({ sqlDone, onCafe, onStreet, onNotebook, onClose }: Pro
         <header><h2>Tu ruta</h2><button onClick={onClose}>Cerrar</button></header>
         <div className="route-now">
           <div>
-            <h3>{sqlDone ? 'Preguntarle a los datos: terminada' : 'Ahora: preguntarle a los datos'}</h3>
-            <p>{sqlDone ? 'Puedes repetirla con Tía Pixel. Lo que aprendiste está en tu bitácora.' : 'Tía Pixel necesita saber qué se agotó. Primero te enseña un ejemplo, luego lo completas y al final lo escribes tú.'}</p>
+            <h3>{!sqlDone ? 'Ahora: preguntarle a los datos' : sessionDone ? 'La sesión abierta: terminada' : 'Ahora: la sesión abierta'}</h3>
+            <p>{sqlDone ? (sessionDone ? 'Ya sabes por dónde entró. La siguiente parada todavía no está lista.' : 'Alguien entró con tu nombre. Averigua por dónde y ciérrale la puerta.') : 'Tía Pixel necesita saber qué se agotó. Primero te enseña un ejemplo, luego lo completas y al final lo escribes tú.'}</p>
           </div>
-          <button ref={first} className="route-go" data-testid="route-cafe" onClick={onCafe}>{sqlDone ? 'Repetir en el café' : 'Ir al café'}</button>
+          {sqlDone && <button ref={first} className="route-go" data-testid="route-session" onClick={onSession}>{sessionDone ? 'Repetir en casa' : 'Ir a casa'}</button>}
+          <button ref={sqlDone ? undefined : first} className={sqlDone ? undefined : 'route-go'} data-testid="route-cafe" onClick={onCafe}>{sqlDone ? 'Repetir el café' : 'Ir al café'}</button>
           <button data-testid="route-notebook" onClick={onNotebook}>Abrir bitácora</button>
         </div>
-        <h3>Después: {SECURITY_ROUTE.title}</h3>
-        <p>{SECURITY_ROUTE.why} <b>Todavía no se puede jugar;</b> este es el camino.</p>
+        <h3>{SECURITY_ROUTE.title}</h3>
+        <p>{SECURITY_ROUTE.why}</p>
         <ol className="route-stops">
-          {SECURITY_ROUTE.stops.map((s) => <li key={s.id}><button aria-pressed={s === stop} data-testid={`route-${s.id}`} onClick={() => setStop(s)}><i aria-hidden="true" />{s.name}</button></li>)}
+          {SECURITY_ROUTE.stops.map((s) => <li key={s.id}><button aria-pressed={s === stop} data-testid={`route-${s.id}`} onClick={() => setStop(s)}><i className={s.ready ? 'ready' : undefined} aria-hidden="true" />{s.name}</button></li>)}
         </ol>
         <div className="route-detail" aria-live="polite" data-testid="route-detail">
           <strong>{stop.clue}</strong>
           <p>{stop.learn}</p>
           <small>En el trabajo lo verás como «{stop.owasp}» (lista OWASP).</small>
+          {!stop.ready ? <p><b>Todavía no se puede jugar.</b></p> : !sqlDone && <p><b>Se juega en tu casa.</b> Conviene pasar antes por el café. <button data-testid="route-session-early" onClick={onSession}>Jugarla ya</button></p>}
         </div>
         <footer><span>En pareja también pueden reparar la calle con Nova.</span><button data-testid="route-street" onClick={onStreet}>Reparar la calle</button></footer>
       </section>

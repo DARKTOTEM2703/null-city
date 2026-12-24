@@ -18,7 +18,7 @@
 @media(max-width:680px),(max-height:520px){.quest-console{top:calc(58px + env(safe-area-inset-top));padding:8px 10px;row-gap:6px}.quest-console>img{display:none}.quest-console{grid-template-columns:1fr}.quest-say{font-size:16px}.quest-tip,.quest-console footer{font-size:13px}.quest-talk{min-height:0}.quest-ask{min-width:0}.quest-card{width:190px;right:8px;font-size:13px}}
 /* Mientras se resuelve, el piso del café se ve bien: las etiquetas de las cajas son la respuesta. */
 .story-dark.quest{opacity:.3}
-.quest-on .apartment-dialogue,.quest-on .apartment-labels,.quest-on .apartment-talk,.quest-on .apartment-head{display:none!important}
+.quest-on .apartment-dialogue,.quest-on .apartment-labels,.quest-on .apartment-talk,.quest-on .apartment-head,.quest-on .apartment-onboarding,.quest-on .apartment-controls-hint{display:none!important}
 @media(max-height:520px){.quest-console textarea{height:46px}}
 .quest-done{flex:1;min-width:0;margin:0;padding:11px 0;color:#8ff0e6;font:17px/1.45 ui-monospace,monospace;overflow-wrap:anywhere}
 /* Tres pasos por pregunta: mirar, completar, escribir. */

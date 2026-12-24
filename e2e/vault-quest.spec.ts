@@ -40,7 +40,7 @@ test('la bitácora se llena sola en la cuenta, sin duplicarse, y la ruta muestra
  const saved=page.waitForResponse(r=>r.url().endsWith('/api/notebook')&&r.request().method()==='POST',{timeout:60000});
  await ask(page,'SELECT name, stock FROM products WHERE stock < 5 ORDER BY stock, name');expect((await saved).ok()).toBe(true);
  await page.getByTestId('quest-close').click();await page.getByTestId('quest-journal').click();
- await expect(page.getByTestId('route-map')).toContainText('Todavía no se puede jugar');await page.getByTestId('route-inyeccion').click();await expect(page.getByTestId('route-detail')).toContainText('A05:2025 Injection');
+ await expect(page.getByTestId('route-map')).not.toContainText('Todavía no se puede jugar');await page.getByTestId('route-inyeccion').click();await expect(page.getByTestId('route-detail')).toContainText('A05:2025 Injection');await expect(page.getByTestId('route-detail')).toContainText('Todavía no se puede jugar');
  await page.screenshot({path:'artifacts/story/11-ruta.png'});await page.getByTestId('route-notebook').click();const book=page.getByRole('dialog',{name:'Bitácora personal'});await expect(book.getByText('SQL · Filtrar y ordenar')).toHaveCount(1);
  await book.getByText('SQL · Filtrar y ordenar').click();await expect(book.locator('.journal-editor textarea').first()).toHaveValue(/ORDER BY stock, name {2}-- de menos a más/);await page.keyboard.press('Escape');
  // Desde la ruta se llega al reto esté donde esté.

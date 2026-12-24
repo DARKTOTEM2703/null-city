@@ -6,7 +6,7 @@ export const STORY_STEPS: StoryStep[] = ['wake', 'pet', 'nova', 'tia', 'vault', 
 
 export type Where = 'home' | 'city' | 'cafe' | 'roof' | 'balcony';
 /** Nombres de zonas de interacción existentes en cada escena. */
-export type Target = 'pet' | 'door' | 'computer-ada' | 'nova' | 'cafe-door' | 'home-door' | 'tia' | 'exit' | 'console' | `crate-${number}` | '';
+export type Target = 'pet' | 'door' | 'computer-ada' | 'nova' | 'cafe-door' | 'home-door' | 'tia' | 'exit' | 'console' | `crate-${number}` | `session-${number}` | '';
 export type Speaker = 'narrador' | 'tu' | 'bit' | 'nova' | 'tia';
 export type Line = { who: Speaker; text: string };
 export type SceneId = 'wake' | 'pet' | 'nova' | 'tia' | 'clue' | 'computer';
@@ -45,7 +45,7 @@ export const SCENES: Record<SceneId, Line[]> = {
     { who: 'tia', text: 'Sí. Desde tu departamento.' },
   ],
   computer: [
-    { who: 'narrador', text: 'La pantalla se enciende sola. Hay una sesión abierta desde las 02:16.' },
+    { who: 'narrador', text: 'La pantalla se enciende sola. Alguien usó tu sesión a las 02:16.' },
     { who: 'narrador', text: '«BORRAR MEMORIA DE LA CIUDAD: confirmado. Usuario: {nombre}».' },
     { who: 'bit', text: 'Eh… mi libreta dice que a esa hora dormías. Yo te vi. Roncabas.' },
     { who: 'tu', text: 'Entonces alguien usó mi nombre.' },

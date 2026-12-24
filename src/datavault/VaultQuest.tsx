@@ -5,7 +5,7 @@ import type { WorldAction } from '../game/AdventureFlow';
 import type { Row } from '../labs/sqlChallenges';
 import type { Guide } from '../story/chapter1';
 import { canonicalDataset, datasetSql, makeDataset } from './datasets';
-import { LABELS, learn, loadLearned, syncNotes } from './notes';
+import { LABELS, learn, loadLearned, noteFor, syncNotes } from './notes';
 import { recordAttempt, saveNarrative } from './progress';
 import { CRATES, asksFor, demoSql, explainError, fillSql, litCrates, loadQuest, react, saveQuest, type Lit } from './quest';
 import { SandboxTimeout, SqlSandbox } from './sandboxClient';
@@ -92,7 +92,7 @@ export function VaultQuest({ playerId, token, roleSlot, peerConnected, here, eve
     }
   }, [open, solved, index, phase]);
   // Reintenta los apuntes que no llegaron a la cuenta la vez anterior.
-  useEffect(() => { void syncNotes(playerId, NOTEBOOK, token, asks).then((ok) => setOffline(!ok)); }, [playerId, token, asks]);
+  useEffect(() => { void syncNotes(playerId, NOTEBOOK, token, asks, noteFor).then((ok) => setOffline(!ok)); }, [playerId, token, asks]);
 
   zone.current = (name) => {
     if (name === 'console') {
@@ -179,7 +179,7 @@ export function VaultQuest({ playerId, token, roleSlot, peerConnected, here, eve
       setSolved(true);
       onSuccess();
       setLearned(learn(playerId, ask.id, text));
-      void syncNotes(playerId, NOTEBOOK, token, asks).then((ok) => setOffline(!ok));
+      void syncNotes(playerId, NOTEBOOK, token, asks, noteFor).then((ok) => setOffline(!ok));
       setReply({ tone: 'win', text: `${mine ? '' : 'Tu pareja lo resolvió. '}${ask.win}${bet}` });
     } catch (e) {
       if (mine) setReply({ tone: 'miss', text: e instanceof SandboxTimeout ? explainError(e.message) : 'La pantalla parpadeó. Vuelve a preguntar.' });

@@ -94,11 +94,11 @@ describe('ejemplo, hueco y bitácora', () => {
     }) as typeof fetch;
     learn('a', 'nombres', 'SELECT name FROM products');
     learn('a', 'nombres', 'otra');
-    expect(await syncNotes('a', '/api/notebook', 't', asks, send)).toBe(false);
+    expect(await syncNotes('a', '/api/notebook', 't', asks, noteFor, send)).toBe(false);
     online = true;
-    expect(await syncNotes('a', '/api/notebook', 't', asks, send)).toBe(true);
+    expect(await syncNotes('a', '/api/notebook', 't', asks, noteFor, send)).toBe(true);
     mem.set('nullcity:datavault:notes:a', JSON.stringify({ nombres: { sql: 'SELECT name FROM products', synced: false } })); // otro navegador
-    expect(await syncNotes('a', '/api/notebook', 't', asks, send)).toBe(true);
+    expect(await syncNotes('a', '/api/notebook', 't', asks, noteFor, send)).toBe(true);
     expect(posted).toHaveLength(1);
     expect(posted[0].visibility).toBe('private');
     expect(posted[0].body).toContain('SELECT name FROM products');

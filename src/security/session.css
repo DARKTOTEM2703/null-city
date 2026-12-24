@@ -1,0 +1,8 @@
+/* Lo propio de «La sesión abierta»; el resto usa la misma pantalla del reto del café. */
+.quest-console>.quest-bit{grid-row:1/3;width:84px;height:84px;background-size:336px 168px;background-repeat:no-repeat;image-rendering:pixelated}
+.session-options{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.session-options button{flex:1 1 200px;min-height:48px;padding:8px 14px;background:#1d2030;border:1px solid #5b5775;border-radius:6px;color:#f4f0f7;font:600 15px/1.3 system-ui,sans-serif;text-align:left;cursor:pointer}
+.session-options button:hover{border-color:#ffd27a}.session-options button:focus-visible{outline:2px solid #68ded4;outline-offset:1px}
+.session-options .tried{color:#a7a2b6;border-style:dashed}
+.session-message{margin:8px 0 0;padding:8px 12px;background:#efe2c8;color:#2a1c1c;border-radius:4px;font:15px/1.4 system-ui,sans-serif}
+@media(max-width:680px),(max-height:520px){.quest-console>.quest-bit{display:none}.session-options button{min-height:44px;flex-basis:150px;padding:6px 10px;font-size:14px}}

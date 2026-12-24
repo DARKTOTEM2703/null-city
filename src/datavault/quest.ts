@@ -121,11 +121,11 @@ export function react(got: Row[], want: Row[], strict: boolean): string | null {
 }
 
 /** Traduce los errores más comunes de PostgreSQL a una frase útil. */
-export function explainError(error: string): string {
+export function explainError(error: string, labels = 'name, category, stock y price_cents', home = 'products'): string {
   const pick = (re: RegExp) => error.match(re)?.[1];
   const column = pick(/column "([^"]+)" does not exist/), table = pick(/relation "([^"]+)" does not exist/), near = pick(/syntax error at or near "([^"]+)"/);
-  if (column) return `No hay ninguna etiqueta llamada «${column}». Tenemos: name, category, stock y price_cents.`;
-  if (table) return `No conozco «${table}». Aquí todo está en products.`;
+  if (column) return `No hay ninguna etiqueta llamada «${column}». Tenemos: ${labels}.`;
+  if (table) return `No conozco «${table}». Aquí todo está en ${home}.`;
   if (near) return `La pantalla se atoró en «${near}». Revisa esa parte: puede sobrar o faltar algo justo antes.`;
   if (/end of input/.test(error)) return 'Te quedaste a media pregunta. Falta algo al final.';
   if (/límite de/.test(error)) return 'La pantalla se cansó de pensar. Pregunta algo más corto.';

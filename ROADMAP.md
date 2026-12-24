@@ -35,7 +35,7 @@
 - [ ] Confirmar que ambas personas guardan sus códigos de recuperación. Los códigos bearer no verifican identidad nominal.
 - [ ] Revisar si el presupuesto de alertas MXN 10 es suficiente; no es un cap y `max=1` no detiene el gasto.
 - [ ] Mantener Java arbitrario deshabilitado; este despliegue no marca niveles educativos como completados.
-- [ ] La lectura actual del spec Cloud Run no mostró escala min/max; el min 0/max 1 documentado previamente no queda comprobado. Confirmar explícitamente que la nueva revisión tenga esos límites.
+- [x] Escala comprobada el 24-dic-2026: `maxScale: 1` y ningún mínimo fijado.
 
 Detalles, comandos de operación, costos y limpieza: [docs/cloud-run-private-alpha.md](docs/cloud-run-private-alpha.md). La prueba cloud verificó dos navegadores sin alta; el multiplayer completo de dos cuentas sigue con evidencia local.
 
@@ -222,7 +222,7 @@ Verificación: `pnpm build`; `pnpm test` (Vitest no encontró specs unitarios fr
 - [x] El E2E del generador fuerza una caída del WebSocket y confirma que vuelve a conectar, mantiene la escena del robot y recupera presencia de pareja. `pnpm test:e2e:local`: 7 pasaron, 1 prueba de producción quedó omitida.
 - [x] Commit local `47640ad9da97fc3f4fc543abd3639182d4f1d670` y candidata `nullcity:first-session-candidate-47640ad` (`sha256:c4f149609596a63ee6514196704b627139d3823e43e7cf5ec54b24410e244eab`), UID 65532, 35,589,313 bytes. El smoke del contenedor devolvió 200 en `/` y `/health/db`; Playwright con dos sesiones confirmó generador, robot y reconexión. No se hizo push.
 - [x] En PostgreSQL desechable con el rol `nullcity_app` presente, la migración `008_player_journal.sql` concede solo lectura/escritura requerida a preferencias y bitácora, lectura/alta a eventos de práctica y uso de sus secuencias; no concede borrado de notas/eventos ni acceso a `schema_migrations`.
-- [ ] `008_player_journal.sql` (checksum actual `ee0aec17f8902777b3665a69ea09e0b984572d4a5b8aefc225dc495c831b75dc`) pasó localmente; queda pendiente aplicar únicamente en Neon `nullcity-alpha` con autorización. La revisión Cloud Run sigue en `null-city-00001-s87`, imagen `alpha-648b78f36cfb`.
+- [ ] `008_player_journal.sql` (checksum actual `ee0aec17f8902777b3665a69ea09e0b984572d4a5b8aefc225dc495c831b75dc`) pasó localmente y consta en el historial 001–010 de Neon `nullcity-alpha` (21-dic-2026).
 - [x] El E2E monolítico heredado se dividió: la cooperación generador→robot está en `boot-generator.spec.ts`; sala llena, PGlite, ajustes y navegación tienen pruebas focalizadas. Se corrigieron el estado observable de zona Phaser y un cierre de invitación oculto bajo el diario.
 - [ ] La aventura se conserva durante una reconexión WebSocket, pero el paso narrativo vuelve a `wake` al recargar la página; aún no hay guardado de la fase de misión en PostgreSQL. El generador y el robot son rompecabezas visuales, no compilación Java ni evaluación académica. No conceden dominio, progreso ni recompensa. El evaluador Java sigue deshabilitado. La sesión guiada de 30 minutos está preparada, pero no se ha observado con los dos estudiantes; E2E no demuestra diversión, aprendizaje ni retención.
 
@@ -368,7 +368,7 @@ Rollback de tráfico Cloud Run: `gcloud run services update-traffic null-city --
 - [ ] No se ha observado una sesión humana de 30 minutos ni se puede afirmar todavía que la aventura sea divertida, que la guía sea comprendida sin ayuda o que ambos recuerden los conceptos. Hacen falta las opiniones de los dos estudiantes. Tampoco se verificó una partida remota en esta fase.
 - [ ] El checkpoint persiste la posición narrativa por jugador, no toda la posición exacta del avatar ni el estado efímero de cada rompecabezas. No otorga aprobación educativa.
 - [x] La imagen Docker multi-stage candidata `nullcity:boot-ID_PRIVADO` se construyó localmente (37,227,713 bytes; usuario runtime 65532, imagen distroless y sin JDK/evaluador). Al correrla contra PostgreSQL disposable local con `APP_ENV=development`, `/`, `/health` y `/health/db` respondieron 200. El E2E de esa imagen pasó aventura + apartamento 2/2 y, tras reiniciar el proceso para respetar su rate limit por IP, alta/menú 6/6. Una corrida conjunta inicial alcanzó el limitador normal; no se redujeron límites para las pruebas. No se validó el arranque con `APP_ENV=production`, que exige TLS `verify-full` y DNS Neon, ni se usó Neon para fingirlo.
-- [ ] Para publicar esta candidata se necesitaría aplicar `010_story_checkpoints.sql` únicamente a Neon `nullcity-alpha` y actualizar Cloud Run/Vercel de forma coordinada. Esas operaciones remotas siguen pendientes de autorización explícita; conservar la revisión vigente para rollback.
+- [x] `010_story_checkpoints.sql` quedó registrada como aplicada a Neon `nullcity-alpha` el 21-dic-2026 en `docs/cloud-run-private-alpha.md`.
 - [ ] El build conserva avisos de chunks grandes de PGlite y `eval` dentro de esa dependencia; no se cambió esa parte en esta revisión.
 
 No se modificó infraestructura, Neon, despliegues ni la política del evaluador Java.
@@ -426,7 +426,7 @@ Motivo: segunda opinión de quien juega: «no entiendo qué hay que hacer en las
 - [x] Cada pregunta guiada del café tiene tres pasos: **Mira** (Tía Pixel resuelve otra pregunta y cada parte va explicada), **Completa** (el mismo patrón con un hueco) y **Te toca** (se escribe entera, con la instrucción exacta y el ejemplo a la vista). Los tres se ejecutan de verdad y encienden las cajas. «Ya lo sé» salta el ejemplo y «Repetir el ejemplo» vuelve a él. Una prueba comprueba que ni el ejemplo ni el hueco sirven como respuesta. La petición final no tiene ejemplo.
 - [x] Bitácora automática junto a la pantalla: etiquetas de las cajas, qué hace cada palabra y la pregunta que funcionó. Al resolver, se crea un apunte **privado** en `/api/notebook` (sin migración ni cambios de servidor), una sola vez por tema; si falla, queda en el navegador y se reintenta. No registra dominio.
 - [x] «Misión» abre «Tu ruta»: qué hacer ahora y el mapa de ciberseguridad con seis paradas ligadas a categorías OWASP que ya estaban en el catálogo. La reparación de la calle con Nova se abre desde ahí.
-- [ ] Las paradas de ciberseguridad **no se pueden jugar todavía** y así lo dice la pantalla. No se amplió el catálogo. Falta que las dos personas confirmen si ahora se entiende.
+- [ ] De las seis paradas de ciberseguridad solo se puede jugar la primera, «La sesión abierta» (ver su sección); las otras cinco lo dicen en pantalla. No se amplió el catálogo. Falta que las dos personas confirmen si ahora se entiende.
 
 ## Puesta en escena de personajes y objetos (24-dic-2026, local)
 
@@ -445,6 +445,15 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [x] Título, alta y código de recuperación usan el mismo hilo del capítulo 1. Sin cuenta, «Nueva partida» va primero y destacada; el botón de empezar cabe en 1280×720.
 - [x] En el reto SQL, el foco llega antes de pintar el botón: un Enter rápido ya no se pierde.
 - [x] Frontend publicado en Vercel: `dpl_4Ts2Aaxj5hsuesXFEWrKczRi9eeY` (commit `ed714ab`), READY; pruebas remotas sin consumir invitaciones.
-- [ ] La imagen nueva del backend no está desplegada. Al publicarla, la URL de Cloud Run deja de mostrar el juego.
-- [ ] Deuda: el limitador cuenta las consultas previas CORS (`OPTIONS`) en el cupo anónimo compartido de 120/min; al agotarse, el navegador muestra «Failed to fetch» también a quien tiene sesión.
+- [x] Backend sin frontend desplegado en Cloud Run: `null-city-00009-zer`, 100% del tráfico; rollback a `null-city-00007-dow`. Esa URL ya no muestra el juego; se juega en Vercel.
+- [x] Las consultas previas CORS (`OPTIONS`) ya no gastan cupo del limitador; prueba Go con 700 seguidas.
+- [ ] Evaluador Java en una `e2-micro`: guía lista en `docs/java-evaluator-gce-free-tier.md`, sin crear nada. Antes faltan cinco cambios de código; el primero, que la suite hostil reconozca Compute Engine.
 - [ ] PGlite pesa unos 16 MB sin comprimir y se descarga al empezar el reto. No se midió en teléfonos físicos.
+
+## Primera parada de ciberseguridad: «La sesión abierta» (24-dic-2026, local, sin publicar)
+
+- [x] Sigue la historia del café: alguien usó tu sesión a las 02:16. En casa aparecen cinco puertas, una por sesión abierta. Se miran tres, se busca al intruso con SQL, se cambia la contraseña (y se ve que la puerta sigue abierta), se cierra la puerta caminando hasta ella, se rechaza un mensaje que pide el código y se listan las sesiones viejas. Datos y pasos en `src/security/session.ts`.
+- [x] Se juega a solas o con la pareja conectada; el último SQL cambia según el rol. Equivocarse no castiga: se ve la consecuencia y se vuelve a intentar.
+- [x] Reutiliza PGlite aislado y de solo lectura, y la bitácora automática privada. No concede monedas, dominio ni cambia la campaña.
+- [x] Viajar del café a casa desde «Tu ruta» ya cambia la escena; antes se quedaba en el café. La guía de controles se oculta durante las misiones.
+- [ ] Límites: cada quien va a su ritmo, las decisiones no se sincronizan con la pareja; el avance queda en ese navegador; vista móvil solo emulada. Falta que las dos personas la jueguen.

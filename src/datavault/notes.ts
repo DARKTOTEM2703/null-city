@@ -48,7 +48,7 @@ export function noteFor(ask: Ask, sql: string) {
 
 type Listed = { ownerId: string; tags: string[] };
 /** Sube los apuntes pendientes. Devuelve false si alguno se quedó solo en este navegador; se reintenta con el siguiente. */
-export async function syncNotes(playerId: string, url: string, token: string, asks: Ask[], send: typeof fetch = fetch): Promise<boolean> {
+export async function syncNotes<T extends { id: string }>(playerId: string, url: string, token: string, asks: T[], make: (ask: T, answer: string) => { tags: string[] }, send: typeof fetch = fetch): Promise<boolean> {
   const pending = asks.filter((a) => loadLearned(playerId)[a.id]?.synced === false);
   if (!pending.length) return true;
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
@@ -58,8 +58,9 @@ export async function syncNotes(playerId: string, url: string, token: string, as
     const mine = ((await list.json()) as Listed[]).filter((n) => n.ownerId === playerId).flatMap((n) => n.tags);
     for (const ask of pending) {
       const { sql } = loadLearned(playerId)[ask.id];
-      if (!mine.includes(noteTag(ask.id))) {
-        const res = await send(url, { method: 'POST', headers, body: JSON.stringify(noteFor(ask, sql)) });
+      const note = make(ask, sql);
+      if (!mine.includes(note.tags.at(-1)!)) { // la última etiqueta identifica el apunte
+        const res = await send(url, { method: 'POST', headers, body: JSON.stringify(note) });
         if (!res.ok) return false;
       }
       store(playerId, { ...loadLearned(playerId), [ask.id]: { sql, synced: true } });
