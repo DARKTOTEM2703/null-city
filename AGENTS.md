@@ -6,7 +6,7 @@ Código versionado en el repositorio privado `DARKTOTEM2703/null-city`, rama `ma
 
 ## Alfa privada en Cloud Run (desplegada, dos usuarios pendientes)
 
-Se dispone de un Dockerfile multi-stage: pnpm compila React/Phaser, Go embebe los estáticos, y el runtime distroless usa UID no root. En producción `/api` y `/ws` son same-origin; no agregar localhost al bundle. El contenedor principal no incluye JDK/evaluador. Cloud Run debe recibir `PORT` y escuchar en `0.0.0.0`; no incorporar migraciones al arranque.
+El `Dockerfile` compila solo `server-go/` y termina en una imagen distroless con UID no root; el frontend se publica en Vercel. En esa imagen `/` responde 404 a propósito: solo atiende `/health`, `/health/db`, `/api` y `/ws`. Las revisiones desplegadas hasta el 24-dic-2026 todavía embeben el frontend. No agregar localhost al bundle. El contenedor principal no incluye JDK/evaluador. Cloud Run debe recibir `PORT` y escuchar en `0.0.0.0`; no incorporar migraciones al arranque.
 
 El servicio `null-city` está desplegado en `us-central1`, URL `https://null-city-fgb3wcbcda-uc.a.run.app`, revisión `null-city-00001-s87`. Configuración: 1 vCPU, 512 MiB, min 0/max 1, concurrency 20, timeout 3600. `APP_ENV=production`; Cloud Run inyecta `PORT=8080`. `DATABASE_URL` se monta server-side desde Secret Manager y usa `sslmode=verify-full`. La imagen `alpha-648b78f36cfb` (digest `sha256:6cc7b3b48cb7829dbf23bb5ce1d1481e4e567ac855211837115af6cee012be28`) no contiene Java/evaluador.
 
@@ -37,7 +37,7 @@ No marcar como terminada una función por tener solo estructura o documentación
 
 ## Migración del servidor
 
-El servidor del videojuego usa Go en `server-go/` y PostgreSQL mediante `DATABASE_URL`. Neon está configurado como entorno existente, pero las verificaciones locales deben usar PostgreSQL desechable. No contactar Neon production ni desplegar sin autorización. Java permanece como lenguaje educativo; `backend-legacy/` es referencia histórica, no servidor activo. Firestore fue retirado.
+El servidor del videojuego usa Go en `server-go/` y PostgreSQL mediante `DATABASE_URL`. Neon está configurado como entorno existente, pero las verificaciones locales deben usar PostgreSQL desechable. No contactar Neon production ni desplegar sin autorización. Java permanece como lenguaje educativo. `server-go/` es el único backend activo; el antiguo servidor Spring (`backend-legacy/`) se eliminó y queda en el historial de Git. Los manejadores se separan por tema en el mismo paquete: `workspace.go`, `notebook.go` (bitácora, práctica y preferencias) y `story_checkpoints.go`. La conexión del cliente vive en `src/game/useGameSocket.ts`. Firestore fue retirado.
 
 ## Campaña empresarial Full Stack
 

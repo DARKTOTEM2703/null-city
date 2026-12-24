@@ -4,7 +4,6 @@ dist/
 test-results/
 playwright-report/
 artifacts/
-backend-legacy/target/
 
 # Local credentials and environment files
 .env

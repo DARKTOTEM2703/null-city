@@ -2,7 +2,6 @@
 .env.*
 .neon
 server-go/
-backend-legacy/
 evaluator-java/
 docs/
 e2e/
