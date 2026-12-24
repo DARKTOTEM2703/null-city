@@ -466,7 +466,7 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [x] E2E con dos navegadores y a solas, más vistas de teléfono emuladas.
 - [ ] El juego no tiene chat ni voz: para jugar en pareja hay que estar juntos o en llamada. Falta que las dos personas digan si les divierte.
 
-## Rendimiento en PC y métricas discretas (24-dic-2026, local, sin publicar)
+## Rendimiento en PC y métricas discretas (24-dic-2026, publicado: commit `b5e01c2`, Vercel `dpl_Fn9xtMyEKLBG44faveBCAMqBqsKA`)
 
 - [x] La calle ya no se dibuja mientras se está en casa: duerme su ciclo y conserva la conexión. Antes corrían dos juegos por cuadro. En el equipo de desarrollo, con GPU por software y sin tope de monitor: de 115 y 91 FPS a 167 y 137 en dos corridas; de 11 a 5 dibujos por cuadro.
 - [x] Sin desenfoque permanente sobre el juego, atributos del DOM solo cuando cambian y WebGL con `high-performance`. «Automática» usa calidad alta con 8 núcleos o más.
