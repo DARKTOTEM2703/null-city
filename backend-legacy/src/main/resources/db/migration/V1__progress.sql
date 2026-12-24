@@ -1,1 +1,0 @@
-CREATE TABLE player_progress (player_id varchar(80) NOT NULL, district smallint NOT NULL, level smallint NOT NULL, completed boolean NOT NULL DEFAULT false, updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(player_id,district,level));
