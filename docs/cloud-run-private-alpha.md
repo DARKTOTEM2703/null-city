@@ -322,3 +322,9 @@ CLOUDSDK_CORE_ACCOUNT=correo@example.com gcloud run services update-traffic null
 - Imagen `duo-bf62946433fe`, digest `sha256:92f3bccc1d15989fcf28ce6412591746b19233f234b5555e2be99a6dafa5719e`, construida del commit `bf62946`. Revisión `null-city-00011-wov`, misma configuración que la anterior; se verificó sin tráfico y pasó a 100%. Rollback: `null-city-00009-zer`.
 - Vercel: `dpl_5p9XhnUMKKEv3yV3TeEvPwrvZCp5` READY. Comprobado en público: `/health`, `/health/db`, 401 sin token, CORS, WebSocket 101/403 y dos pruebas `@cloud`, sin usar invitaciones.
 - Neon: sin migraciones. No probado: el reto en línea con cuentas reales.
+
+## Sesión que no se pierde (24-dic-2026)
+
+- El backend responde 503, no 401, cuando falla la base; antes el cliente lo tomaba como sesión vencida y la borraba.
+- Imagen `permisos-d142a2f44e04`, digest `sha256:c2545bc7bfe4e7cffab880c633e813109586aa06d85a6bd1b45d3696f6042f46`, del commit `d142a2f`. Revisión `null-city-00013-som`, misma configuración; se verificó sin tráfico y pasó a 100%. Rollback: `null-city-00011-wov`.
+- Vercel: `dpl_4AZe798FzAMCccg13fqjTSKP6kJw` READY. Comprobado en público: `/health`, `/health/db`, 401 sin token, CORS, WebSocket 101/403 y dos pruebas `@cloud`, sin usar invitaciones. Neon: sin migraciones. No probado en línea con cuentas reales.
