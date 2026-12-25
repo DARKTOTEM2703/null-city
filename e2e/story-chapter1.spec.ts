@@ -46,13 +46,13 @@ test('capítulo 1 completo a solas siguiendo solo el objetivo',async({page})=>{
  await expect(page.getByTestId('story-end')).toBeVisible();await shot('10-fin');await page.getByTestId('story-finish').click();
  await expect(page.locator('.quickbar button:visible')).toHaveCount(4);await expect(page.getByTestId('story-objective')).toHaveCount(0);
  // Al recargar no se repite.
- await page.reload();await page.getByTestId('continue-game').click();await expect(page.locator('.rpg-app')).toBeVisible();await expect(page.getByTestId('story-dialogue')).toHaveCount(0);
+ await page.reload();await expect(page.locator('.rpg-app')).toBeVisible();await expect(page.getByTestId('story-dialogue')).toHaveCount(0);
 });
 
 test('la historia se puede saltar y retoma donde quedó al recargar',async({page})=>{
  await page.goto('/?e2e-canvas&guide');await page.getByTestId('new-game-menu').click();await page.getByTestId('create-game').click();await page.getByTestId('recovery-dismiss').click();
  await talk(page);await follow(page,'home','Habla con Bit','pet');await talk(page);await expect(page.getByTestId('story-objective')).toContainText('busca a Nova');
- await page.reload();await page.getByTestId('continue-game').click();await expect(page.getByTestId('story-objective')).toContainText('busca a Nova',{timeout:15000});
+ await page.reload();await expect(page.getByTestId('story-objective')).toContainText('busca a Nova',{timeout:15000});
  await page.getByTestId('pause-game').click();await page.getByTestId('skip-story').click();await expect(page.getByTestId('story-objective')).toHaveCount(0);await expect(page.getByTestId('open-social')).toBeVisible();
 });
 

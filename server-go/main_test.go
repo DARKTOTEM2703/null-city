@@ -374,6 +374,43 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	} else {
 		r.Body.Close()
 	}
+	saves := func(method, token string, in any, want int) (int, *gameSave) {
+		t.Helper()
+		r := req(method, "/api/save", token, in)
+		defer r.Body.Close()
+		if r.StatusCode != want {
+			t.Fatalf("%s /api/save = %d, want %d", method, r.StatusCode, want)
+		}
+		var out struct {
+			Rev  int       `json:"rev"`
+			Save *gameSave `json:"save"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&out)
+		return out.Rev, out.Save
+	}
+	put := func(base int, story string) map[string]any {
+		return map[string]any{"base": base, "save": map[string]any{"story": story, "place": "cafe", "done": []string{"datavault-1"}, "quests": map[string]any{"sesion": map[string]any{"opened": []int{1, 3}, "step": 2}}}}
+	}
+	saves("GET", "", nil, 401)
+	if rev, save := saves("GET", s1, nil, 200); rev != 0 || save != nil {
+		t.Fatalf("new account save = %d %+v", rev, save)
+	}
+	if rev, _ := saves("PUT", s1, put(0, "nova"), 200); rev != 1 {
+		t.Fatalf("first rev = %d", rev)
+	}
+	// Otro equipo con una versión vieja no pisa: recibe la actual.
+	if rev, save := saves("PUT", s1, put(0, "wake"), 409); rev != 1 || save == nil || save.Story != "nova" || save.Quests["sesion"].Step != 2 {
+		t.Fatalf("conflict = %d %+v", rev, save)
+	}
+	if rev, _ := saves("PUT", s1, put(1, "done"), 200); rev != 2 {
+		t.Fatalf("second rev = %d", rev)
+	}
+	if rev, save := saves("GET", s2, nil, 200); rev != 0 || save != nil {
+		t.Fatalf("second player saw another player's save: %d %+v", rev, save)
+	}
+	saves("PUT", s1, put(2, "Nova; DROP"), 400)
+	saves("PUT", s1, map[string]any{"base": 2, "save": map[string]any{"story": "done", "place": "home"}}, 400)
+	saves("PUT", s1, map[string]any{"base": 2, "player": p2, "save": map[string]any{}}, 400)
 	if r := req("GET", "/api/profile", "", nil); r.StatusCode != 401 {
 		t.Fatalf("unauth profile status %d", r.StatusCode)
 	} else {

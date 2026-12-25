@@ -1123,6 +1123,7 @@ func (h *hub) routes() http.Handler {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	})
 	mux.HandleFunc("/api/story/checkpoint", h.storyCheckpoint)
+	mux.HandleFunc("/api/save", h.playerSave)
 	mux.HandleFunc("/api/apartment", func(w http.ResponseWriter, r *http.Request) {
 		player, authorized := requireUser(w, r, h.db)
 		if !authorized {

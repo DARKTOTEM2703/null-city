@@ -1,8 +1,8 @@
 import {test,expect,type Page}from'@playwright/test';
 import {walkTo}from'./walk-helpers';
 
-const cont=async(p:Page)=>{await p.reload();await p.getByTestId('continue-game').click();await expect(p.locator('.connection')).toContainText('CONECTADO',{timeout:15000})};
-async function start(p:Page,query:string){await p.goto(query);await p.getByTestId('new-game-menu').click();await p.getByTestId('player-name').fill('Ana');await p.getByTestId('create-game').click();await p.getByTestId('recovery-dismiss').click()}
+const cont=async(p:Page)=>{await p.reload();await expect(p.locator('.connection')).toHaveText('CONECTADO',{timeout:15000})};
+async function start(p:Page,query:string){await p.goto(query);await p.getByTestId('new-game-menu').click();await p.getByTestId('player-name').fill('Ana');await p.getByTestId('create-game').click();await p.getByTestId('recovery-dismiss').click();await expect(p.locator('.connection')).toHaveText('CONECTADO',{timeout:15000})}
 
 test('en la historia, recargar en el café continúa en el café y con su misión',async({page})=>{
  test.setTimeout(60000);await start(page,'/?e2e-canvas&guide');await expect(page.getByTestId('story-dialogue')).toBeVisible();
