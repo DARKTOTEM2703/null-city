@@ -473,3 +473,8 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [x] Métricas apagadas por defecto: Ajustes o F3. Una línea en la orilla inferior, escrita directo en el DOM dos veces por segundo. El 1% low usa la hora real de cada cuadro; antes usaba el delta suavizado de Phaser.
 - [x] Velocidad al caminar medida a 30, 60, 144 y sin tope: 118–121 px/s.
 - [ ] Falta medir en la PC y el monitor reales; la GPU de estas pruebas es por software.
+
+## Continuar donde se quedó y bloque negro (24-dic-2026, local, sin publicar)
+
+- [x] «Continuar» vuelve al último lugar (casa, calle, café, azotea o balcón) y retoma la misión; antes siempre llevaba a casa. Se guarda en ese navegador. Una partida nueva o unirse empieza en casa. Dentro del lugar se aparece en la entrada, no en el punto exacto.
+- [x] Bloque negro sobre la bitácora larga: Chromium recorta mal WebGL junto a un panel opaco con desplazamiento. Esos paneles usan fondo al 99.6%. Reproducido y cubierto con una prueba de píxeles en WebGL.

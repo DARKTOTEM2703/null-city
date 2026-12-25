@@ -124,3 +124,20 @@ export function saveStory(playerId: string, step: StoryStep) {
     /* sin almacenamiento la historia sigue en memoria */
   }
 }
+
+/** Último lugar, para continuar donde se quedó. Es de este navegador, igual que el avance de la historia. */
+const PLACES_SAVED: Where[] = ['home', 'city', 'cafe', 'roof', 'balcony'];
+const placeKey = (playerId: string) => `nullcity:story:place:${playerId}`;
+export function loadPlace(playerId: string): Where {
+  try {
+    const v = localStorage.getItem(placeKey(playerId)) as Where | null;
+    return v && PLACES_SAVED.includes(v) ? v : 'home';
+  } catch {
+    return 'home';
+  }
+}
+export function savePlace(playerId: string, place: Where) {
+  try {
+    localStorage.setItem(placeKey(playerId), place);
+  } catch { /* sin almacenamiento se vuelve a casa */ }
+}

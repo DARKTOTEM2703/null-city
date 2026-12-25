@@ -205,3 +205,5 @@ Ciberseguridad: solo la primera parada, «La sesión abierta» (`src/security/`)
 Retos para dos: repartir información distinta y necesaria para que hablen (`src/security/duo.ts`), con versión a solas, invitación que se puede rechazar y sin puntaje ni castigo. Una acción nueva del WebSocket se agrega en tres lugares: lista y validación en `server-go/main.go`, lista en `src/game/City.tsx` y `actionCb` en `src/main.tsx`; el backend se despliega primero.
 
 Rendimiento: solo se dibuja la escena visible (`syncLoop` en `City.tsx`); no depender de que la calle se actualice desde casa. Nada de `backdrop-filter` permanente sobre el juego ni `setState` por cuadro; los atributos `data-*` se escriben con `setData`. Todo movimiento usa `delta`.
+
+Todo panel con `overflow:auto` encima del juego lleva fondo casi opaco (`#rrggbbfe`), nunca opaco: si no, Chromium pinta un bloque negro sobre WebGL. Los E2E con `?e2e-canvas` no lo detectan; los cambios visuales también se miran en WebGL.
