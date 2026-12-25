@@ -487,10 +487,10 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [x] Unitarias, Go `-race` con base desechable y E2E locales, incluidas las de invitación con dos y tres sesiones.
 - [ ] Límites: las decisiones no se sincronizan con la pareja; el avance de historia queda en ese navegador, no viaja con la cuenta; la sesión dura 30 días y después se necesita el código de recuperación. Falta que las dos personas la jueguen.
 
-## Avance en la cuenta y recargar sin salir (24-dic-2026, local, sin publicar)
+## Avance en la cuenta y recargar sin salir (24-dic-2026, publicado: commit `e7fc59d`, Cloud Run `null-city-00015-wur`, Vercel `dpl_B179pFTBHnthgsEBorvSnrrpfCNy`)
 
 - [x] Recargar vuelve directo al juego, al mismo lugar y misión. El menú sale al abrir una pestaña nueva o tras «Guardar y salir».
 - [x] Historia, lugar y misiones (terminadas y a medias) se guardan en la cuenta. Migración 011, `/api/save`, `src/story/cloudSave.ts`. El avance que ya existe en un navegador se sube solo la primera vez.
 - [x] Sin conexión se sigue jugando y se sube después. Si dos equipos avanzaron por separado, se combina; una versión vieja no pisa la nueva (409).
 - [x] Unitarias, Go `-race` con base desechable y E2E: recuperar la cuenta en otro navegador continúa la misma misión.
-- [ ] Pendiente para publicar: aplicar la 011 en `nullcity-alpha`, luego Cloud Run, luego Vercel. Para entrar desde otro equipo aún hacen falta el código de recuperación y el enlace de la sala. No viajan los intentos de práctica ni los apuntes del panel del reto (sí están en la Bitácora).
+- [ ] Falta probarlo en línea con cuentas reales. Para entrar desde otro equipo aún hacen falta el código de recuperación y el enlace de la sala. No viajan los intentos de práctica ni los apuntes del panel del reto (sí están en la Bitácora).
