@@ -167,24 +167,32 @@ func randomToken(n int) (string, error) {
 }
 func hashToken(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
 func sessionUser(ctx context.Context, db *sql.DB, r *http.Request) (string, bool) {
+	id, err := lookupSession(ctx, db, r)
+	return id, err == nil
+}
+
+// lookupSession devuelve sql.ErrNoRows si la sesión no vale; cualquier otro error es de la base, no de la persona.
+func lookupSession(ctx context.Context, db *sql.DB, r *http.Request) (string, error) {
 	header := r.Header.Get("Authorization")
 	if !strings.HasPrefix(header, "Bearer ") {
-		return "", false
+		return "", sql.ErrNoRows
 	}
 	token := strings.TrimSpace(strings.TrimPrefix(header, "Bearer "))
 	if len(token) < 64 || len(token) > 128 {
-		return "", false
+		return "", sql.ErrNoRows
 	}
 	var id string
 	err := db.QueryRowContext(ctx, `SELECT user_id FROM user_sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>now()`, hashToken(token)).Scan(&id)
-	return id, err == nil
+	return id, err
 }
 func requireUser(w http.ResponseWriter, r *http.Request, db *sql.DB) (string, bool) {
-	id, ok := sessionUser(r.Context(), db, r)
-	if !ok {
+	id, err := lookupSession(r.Context(), db, r)
+	if errors.Is(err, sql.ErrNoRows) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
+	} else if err != nil {
+		http.Error(w, "session unavailable", http.StatusServiceUnavailable)
 	}
-	return id, ok
+	return id, err == nil
 }
 
 func jsonOut(w http.ResponseWriter, status int, v any) {

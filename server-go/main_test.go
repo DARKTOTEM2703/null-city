@@ -816,7 +816,7 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 		t.Fatalf("outsider entered room: %+v", denied)
 	}
 	if err := b.WriteMessage(websocket.TextMessage, bytes.Repeat([]byte("x"), 4097)); err != nil {
-		t.Fatalf("could not send oversized test frame: %v", err)
+		t.Logf("el servidor cortó antes de terminar el envío: %v", err)
 	}
 	_ = b.SetReadDeadline(time.Now().Add(2 * time.Second))
 	closedForSize := false
