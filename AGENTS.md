@@ -200,10 +200,12 @@ Puesta en escena: todo personaje u objeto nuevo necesita apoyo (piso, barra o lo
 
 Imágenes nuevas en WebP (sin pérdida para arte pequeño; calidad 90 con alfa sin pérdida para hojas grandes). La entrada (título, alta, código) usa la voz del capítulo 1, sin hablar de distritos, servidores ni sistemas internos.
 
-Ciberseguridad: solo la primera parada, «La sesión abierta» (`src/security/`), se puede jugar; `ready` en `src/story/route.ts` decide cuáles abren. El reto ocurre en casa, con puertas que son sesiones; cada error muestra su consecuencia en el mundo y nunca castiga. No pedir contraseñas ni códigos reales. El avance es local al navegador, no se sincroniza con la pareja y no acredita dominio.
+Ciberseguridad: se pueden jugar las dos primeras paradas, «La sesión abierta» y «La puerta de al lado» (`src/security/session.ts` y `neighbor.ts`). Ambas son datos (`DoorStop` en `stop.ts`) sobre el mismo motor, `SessionQuest.tsx`; una parada nueva de este tipo aporta datos y se agrega a `STOPS` en `src/main.tsx`; `ready` en `src/story/route.ts` decide cuáles abren. El reto ocurre en casa, con puertas que son sesiones; cada error muestra su consecuencia en el mundo y nunca castiga. No pedir contraseñas ni códigos reales. El avance es local al navegador, no se sincroniza con la pareja y no acredita dominio.
 
 Retos para dos: repartir información distinta y necesaria para que hablen (`src/security/duo.ts`), con versión a solas, invitación que se puede rechazar y sin puntaje ni castigo. Una acción nueva del WebSocket se agrega en tres lugares: lista y validación en `server-go/main.go`, lista en `src/game/City.tsx` y `actionCb` en `src/main.tsx`; el backend se despliega primero.
 
 Rendimiento: solo se dibuja la escena visible (`syncLoop` en `City.tsx`); no depender de que la calle se actualice desde casa. Nada de `backdrop-filter` permanente sobre el juego ni `setState` por cuadro; los atributos `data-*` se escriben con `setData`. Todo movimiento usa `delta`.
 
 Todo panel con `overflow:auto` encima del juego lleva fondo casi opaco (`#rrggbbfe`), nunca opaco: si no, Chromium pinta un bloque negro sobre WebGL. Los E2E con `?e2e-canvas` no lo detectan; los cambios visuales también se miran en WebGL.
+
+Sesión y guardado: el cliente solo olvida la sesión con un 401; un corte de red o un 5xx nunca la borra ni crea otra cuenta. El backend responde 503, no 401, si falla la base. El avance de historia y misiones es local al navegador; Pausa tiene «Guardar y salir».

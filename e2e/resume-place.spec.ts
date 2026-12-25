@@ -28,3 +28,15 @@ test('la bitácora larga no deja un bloque negro sobre el juego en WebGL',async(
  const black=await page.evaluate(async png=>{const i=new Image();i.src='data:image/png;base64,'+png;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d')!;x.drawImage(i,0,0);const d=x.getImageData(20,70,80,200).data;let n=0;for(let k=0;k<d.length;k+=4)if(d[k]+d[k+1]+d[k+2]<20)n++;return n/(d.length/4)},shot);
  expect(black).toBeLessThan(.5);
 });
+
+test('Pausa permite guardar y salir, y un corte de red no borra la partida',async({page})=>{
+ test.setTimeout(60000);await start(page,'/?e2e-canvas');await page.getByTestId('intro-continue').click({force:true});await page.getByRole('dialog',{name:'Invitación privada'}).getByRole('button',{name:'×'}).click({force:true});
+ await page.getByTestId('place-cafe').evaluate(e=>(e as HTMLButtonElement).click());await expect(page.getByTestId('apartment-title')).toHaveText('Café Lúmen');
+ const who=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('nullcity-auth-v1')??'{}').playerId);const id=await who();
+ await page.getByTestId('pause-game').click();await expect(page.getByTestId('save-note')).toContainText('se guarda sola');await page.screenshot({path:'artifacts/security/pausa.png'});await page.getByTestId('save-exit').click();await expect(page.getByTestId('title-screen')).toBeVisible();
+ let created=0;page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/api/users'))created++});
+ // Sin red y con el servidor fallando: avisa y conserva la sesión.
+ await page.route('**/api/session',r=>r.abort());await page.getByTestId('continue-game').click();await expect(page.getByTestId('title-error')).toContainText('sigue guardada');expect(await who()).toBe(id);
+ await page.unroute('**/api/session');await page.route('**/api/session',r=>r.fulfill({status:503,headers:{'Access-Control-Allow-Origin':'*'}}));await page.getByTestId('continue-game').click();await expect(page.getByTestId('title-error')).toContainText('503');expect(await who()).toBe(id);
+ await page.unroute('**/api/session');await page.getByTestId('continue-game').click();await expect(page.getByTestId('apartment-title')).toHaveText('Café Lúmen',{timeout:15000});expect(await who()).toBe(id);expect(created).toBe(0);
+});

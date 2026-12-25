@@ -2,7 +2,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runReadOnly, validateAcross } from '../datavault/sandbox';
 import { demoSql, fillSql } from '../datavault/quest';
-import { DOORS, INTRO, INTRUDER, OUTRO, SESSIONS, checkDoors, litDoors, loadSession, makeSessions, saveSession, sessionNote, sessionsSql, stepsFor, type SqlStep } from './session';
+import { DOORS, INTRO, INTRUDER, OUTRO, SESSIONS, checkDoors, litDoors, loadSession, makeSessions, saveSession, sessionNote, sessionsSql, stepsFor } from './session';
+import type { SqlStep } from './stop';
 import { SPAWNS, WALK_AREAS, ZONES, blockedAt, doorArea, doorZones, resolveMove } from '../game/walkAreas';
 
 let db: PGlite;

@@ -14,3 +14,4 @@
  .auth-card .title-character-selector p{margin:6px 0 0}
  .auth-card .auth-submit{margin-top:10px}
 }
+.title-error{max-width:420px;margin:10px 0 0;padding:10px 14px;background:#2a1218e6;border:1px solid #ff8a7a;border-radius:6px;color:#ffd9d2;font:600 15px/1.4 system-ui,sans-serif}

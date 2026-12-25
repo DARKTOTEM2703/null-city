@@ -3,6 +3,7 @@
 import { mulberry32 } from '../datavault/datasets';
 import type { Lesson } from '../datavault/quest';
 import type { Row } from '../labs/sqlChallenges';
+import { checkRows, litRows, noteOf, progressStore, quoted as text, type DoorStop, type SqlStep, type Step } from './stop';
 import type { Line } from '../story/chapter1';
 
 export type Session = { id: number; device: string; place: string; last_used: string; days_open: number };
@@ -18,7 +19,6 @@ export const SESSIONS: Session[] = [
 /** Base de cada puerta en el piso de la sala (900×500), entre los escritorios y la entrada. */
 export const DOORS = SESSIONS.map((s, i) => ({ id: s.id, x: 304 + i * 73, y: i % 2 ? 284 : 274 }));
 
-const text = (v: string) => `'${v.replace(/'/g, "''")}'`;
 export const sessionsSql = (rows: Session[]) => `CREATE TABLE sessions (id INTEGER PRIMARY KEY, device TEXT NOT NULL UNIQUE, place TEXT NOT NULL, last_used TEXT NOT NULL, days_open INTEGER NOT NULL);
 INSERT INTO sessions VALUES ${rows.map((s) => `(${s.id},${text(s.device)},${text(s.place)},${text(s.last_used)},${s.days_open})`).join(',')};`;
 
@@ -32,42 +32,8 @@ export function makeSessions(seed: number): Session[] {
   return days.map((days_open, i) => ({ id: i + 1, device: devices[i], place: pick(['casa', 'calle', 'cafe']), last_used: i < 2 ? '02:16' : pick(['02:16', '08:00', '14:30', '21:45']), days_open }));
 }
 
-export type Lit = { order: number; label: string };
-export function litDoors(rows: Row[]): Map<number, Lit> {
-  const lit = new Map<number, Lit>();
-  rows.forEach((row, i) => {
-    const entries = Object.entries(row);
-    const hit = SESSIONS.find((s) => !lit.has(s.id) && entries.length > 0 && entries.every(([k, v]) => k in s && String(s[k as keyof Session]) === String(v)));
-    if (hit) lit.set(hit.id, { order: i + 1, label: entries.map(([, v]) => String(v)).join(' · ') });
-  });
-  return lit;
-}
-
-/** null si la respuesta sirve; si no, lo que diría Bit al ver las puertas. */
-export function checkDoors(got: Row[], want: Row[], strict: boolean): string | null {
-  const g = [...litDoors(got).keys()], w = [...litDoors(want).keys()];
-  if (!got.length) return 'No se encendió ninguna. Ninguna puerta cumple eso.';
-  if (!g.length) return 'Contestó algo, pero no son puertas de aquí. Pide las etiquetas tal cual.';
-  const missing = w.filter((id) => !g.includes(id)).length, extra = g.filter((id) => !w.includes(id)).length;
-  if (extra && !missing) return extra === 1 ? 'Casi. Se encendió una puerta de más.' : `Se encendieron ${extra} puertas de más.`;
-  if (missing && !extra) return missing === 1 ? 'Casi. Falta una puerta.' : `Faltan ${missing} puertas.`;
-  if (missing) return 'Esas no son. Revisa la condición después de WHERE.';
-  const gc = Object.keys(got[0]), wc = Object.keys(want[0]);
-  const lacking = wc.find((c) => !gc.includes(c));
-  if (lacking) return `Es esa puerta, pero me falta ver «${lacking}».`;
-  if (!strict) return null;
-  if (gc.length > wc.length) return 'Vas bien, pero me enseñas etiquetas que no pedí.';
-  if (gc.join() !== wc.join()) return `Son las etiquetas correctas, pero las pedí así: ${wc.join(', ')}.`;
-  if (g.join() !== w.join()) return 'Son esas, pero no en ese orden. Mira los números.';
-  return null;
-}
-
-type Base = { id: string; topic: string; say: string; win: string; /** Lo que queda en la bitácora. */ note: string[] };
-export type SqlStep = Base & { kind: 'sql'; own: boolean; task: string; lesson?: Lesson; hints: string[]; reference: string };
-export type Option = { text: string; reply: string; ok?: true; /** El intruso vuelve a entrar un momento. */ fooled?: true };
-export type ChoiceStep = Base & { kind: 'choice'; message?: string; options: Option[] };
-export type DoorStep = Base & { kind: 'door'; objective: string };
-export type Step = SqlStep | ChoiceStep | DoorStep;
+export const litDoors = (rows: Row[]) => litRows(SESSIONS, rows);
+export const checkDoors = (got: Row[], want: Row[], strict: boolean) => checkRows(SESSIONS, got, want, strict);
 
 const expired = { kind: 'sql', own: true, id: 's-caducan', topic: 'Las sesiones caducan', say: 'Este va por tu cuenta. Quedan puertas que abriste hace días y ya no usas. ¿Cuáles?', win: 'Y se cerraron solas. Eso es una sesión que caduca: ya nadie tiene que acordarse.', note: ['Una sesión olvidada es una puerta que nadie vigila.', 'Por eso los sistemas las cierran después de cierto tiempo.'] } as const;
 const OWN: Record<'owner' | 'guest', SqlStep> = {
@@ -98,7 +64,7 @@ const SHARED: Step[] = [
     note: ['Larga, difícil de adivinar y distinta en cada cuenta.', 'Cambiarla no siempre saca a quien ya entró. Hay que cerrar también las sesiones.', 'Nunca escribas una contraseña real en un juego o en un chat.'],
   },
   {
-    id: 's-cerrar', kind: 'door', topic: 'Cerrar una sesión', objective: 'Cierra la puerta de la calle', say: '',
+    id: 's-cerrar', kind: 'door', topic: 'Cerrar una sesión', tries: [{ objective: 'Cierra la puerta de la calle', hint: 'Es la que está en rojo. Acércate y pulsa E.', target: INTRUDER, ids: [INTRUDER], wrong: 'Esa la abriste tú y no la usó nadie más. Busca la roja.', line: '' }], away: 'Desde aquí no. Ve a la puerta roja y ciérrala.', go: 'Ir a cerrarla', verb: 'Cerrar esta puerta', say: '',
     win: 'Se apagó. Quien estaba adentro acaba de quedarse afuera.',
     note: ['Cerrar la sesión apaga esa puerta aunque estés lejos del aparato.', 'Busca en tus cuentas «dispositivos» o «sesiones activas».', 'En una computadora ajena, cierra la sesión antes de irte.'],
   },
@@ -107,7 +73,7 @@ const SHARED: Step[] = [
     say: 'Puse un segundo paso: además de la contraseña, se necesita un código que llega a tu teléfono. Y mira lo que acaba de llegar.',
     message: 'Soporte de la ciudad: alguien quiere entrar a tu cuenta. Mándanos tu código de 6 números para bloquearlo.',
     options: [
-      { text: 'Mandarles el código', reply: 'Mira la puerta: volvió a entrar, y con tu ayuda. Ya la cerré. El código solo sirve si no sale de tus manos.', fooled: true },
+      { text: 'Mandarles el código', reply: 'Mira la puerta: volvió a entrar, y con tu ayuda. Ya la cerré. El código solo sirve si no sale de tus manos.', effect: 'fooled' },
       { text: 'No mandar nada y avisarle a Nova', reply: '', ok: true },
       { text: 'Preguntarles quiénes son', reply: 'Te van a contestar algo muy convincente. Aun así, nadie de soporte necesita tu código.' },
     ],
@@ -115,6 +81,7 @@ const SHARED: Step[] = [
     note: ['El segundo paso detiene a quien ya tiene tu contraseña.', 'El código no se comparte con nadie, aunque diga que es de soporte.', 'Si te presionan para que te apures, desconfía.'],
   },
 ];
+const DOOR_AT = SHARED.findIndex((s) => s.kind === 'door');
 export const stepsFor = (slot: 'owner' | 'guest'): Step[] => [...SHARED, OWN[slot]];
 
 export const COLUMNS = [
@@ -136,29 +103,20 @@ export const OUTRO: Line[] = [
   { who: 'bit', text: 'Y hay algo peor. Con tu cuenta se pudo borrar la ciudad entera. ¿Desde cuándo puedes hacer eso?' },
 ];
 
-/** Apunte con el formato de /api/notebook. Siempre privado. */
-export function sessionNote(step: Step, answer: string) {
-  const sql = step.kind === 'sql';
-  return {
-    category: 'glossary', title: `Seguridad · ${step.topic}`, tags: ['seguridad', 'automático', `sesion-${step.id.slice(2)}`],
-    concept: step.topic, district: null, level: null, language: sql ? 'sql' : 'text',
-    body: [...step.note.map((n) => (sql ? `-- ${n}` : n)), ...(sql ? ['', `-- ${step.task}`, answer] : [])].join('\n'), reviewOn: '', visibility: 'private' as const, room: '',
-  };
-}
-
+export const sessionNote = noteOf('sesion');
 export const MISSION = 'sesion-1';
-const key = (playerId: string) => `nullcity:security:session:${playerId}`;
-export type SessionSave = { looked: number[]; step: number };
-export function loadSession(playerId: string): SessionSave | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(key(playerId)) ?? 'null') as SessionSave | null;
-    if (v && Array.isArray(v.looked) && Number.isInteger(v.step) && v.step >= 0 && v.step <= SHARED.length) return { looked: v.looked.filter((n) => SESSIONS.some((s) => s.id === n)), step: v.step };
-  } catch { /* se empieza de cero */ }
-  return null;
-}
-export const saveSession = (playerId: string, save: SessionSave | null) => {
-  try {
-    if (save) localStorage.setItem(key(playerId), JSON.stringify(save));
-    else localStorage.removeItem(key(playerId));
-  } catch { /* sin almacenamiento sigue en memoria */ }
+export const { load: loadSession, save: saveSession } = progressStore('session', SESSIONS.map((s) => s.id), SHARED.length);
+
+export const SESSION_STOP: DoorStop = {
+  id: 'sesion', mission: MISSION, table: 'sessions', rows: SESSIONS, name: (id) => SESSIONS.find((s) => s.id === id)!.device, title: 'device', columns: COLUMNS, legend: 'Etiquetas de las puertas (sessions)',
+  steps: stepsFor, note: sessionNote, load: loadSession, save: saveSession, intro: INTRO, outro: OUTRO,
+  setup: (index) => sessionsSql(SESSIONS.filter((s) => index <= DOOR_AT || s.id !== INTRUDER)), make: (seed) => sessionsSql(makeSessions(seed)),
+  look: { need: 3, objective: 'Mira 3 puertas', hint: 'Acércate a una y pulsa E. Cada una es una sesión abierta a tu nombre.', early: 'Primero mira 3 puertas del piso.', first: 'Pregunta en tu computadora quién entró', verb: 'Mirar esta puerta', line: (_, shut) => (shut ? 'Está cerrada.' : 'Sigue abierta.') },
+  copied: 'Con estas puertas sale, pero en otra cuenta ya no serviría. Escribe la condición exacta, no los nombres.',
+  scene: ({ step, index, solved, writing, effect }) => {
+    const out = index > DOOR_AT, fooled = effect === 'fooled';
+    const closed = step.kind === 'sql' && step.own && solved ? SESSIONS.filter((s) => s.days_open > 7).map((s) => s.id) : out && !fooled ? [INTRUDER] : [];
+    // Una vez encontrada, la puerta del intruso queda en rojo hasta cerrarla.
+    return { closed, red: fooled || (!out && (index > 0 || (solved && writing))) ? [INTRUDER] : [] };
+  },
 };

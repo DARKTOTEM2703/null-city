@@ -426,7 +426,7 @@ Motivo: segunda opinión de quien juega: «no entiendo qué hay que hacer en las
 - [x] Cada pregunta guiada del café tiene tres pasos: **Mira** (Tía Pixel resuelve otra pregunta y cada parte va explicada), **Completa** (el mismo patrón con un hueco) y **Te toca** (se escribe entera, con la instrucción exacta y el ejemplo a la vista). Los tres se ejecutan de verdad y encienden las cajas. «Ya lo sé» salta el ejemplo y «Repetir el ejemplo» vuelve a él. Una prueba comprueba que ni el ejemplo ni el hueco sirven como respuesta. La petición final no tiene ejemplo.
 - [x] Bitácora automática junto a la pantalla: etiquetas de las cajas, qué hace cada palabra y la pregunta que funcionó. Al resolver, se crea un apunte **privado** en `/api/notebook` (sin migración ni cambios de servidor), una sola vez por tema; si falla, queda en el navegador y se reintenta. No registra dominio.
 - [x] «Misión» abre «Tu ruta»: qué hacer ahora y el mapa de ciberseguridad con seis paradas ligadas a categorías OWASP que ya estaban en el catálogo. La reparación de la calle con Nova se abre desde ahí.
-- [ ] De las seis paradas de ciberseguridad solo se puede jugar la primera, «La sesión abierta» (ver su sección); las otras cinco lo dicen en pantalla. No se amplió el catálogo. Falta que las dos personas confirmen si ahora se entiende.
+- [ ] De las seis paradas de ciberseguridad se pueden jugar dos, «La sesión abierta» y «La puerta de al lado» (ver sus secciones); las otras cuatro lo dicen en pantalla. No se amplió el catálogo. Falta que las dos personas confirmen si ahora se entiende.
 
 ## Puesta en escena de personajes y objetos (24-dic-2026, local)
 
@@ -478,3 +478,11 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 
 - [x] «Continuar» vuelve al último lugar (casa, calle, café, azotea o balcón) y retoma la misión; antes siempre llevaba a casa. Se guarda en ese navegador. Una partida nueva o unirse empieza en casa. Dentro del lugar se aparece en la entrada, no en el punto exacto.
 - [x] Bloque negro sobre la bitácora larga: Chromium recorta mal WebGL junto a un panel opaco con desplazamiento. Esos paneles usan fondo al 99.6%. Reproducido y cubierto con una prueba de píxeles en WebGL.
+
+## Segunda parada: «La puerta de al lado», y guardar y salir (24-dic-2026, local, sin publicar)
+
+- [x] Control de acceso (A01:2025). En casa se proyectan cinco casas de la calle: con tu cuenta abres las ajenas y quedan en rojo. Se elige la regla, se escribe con `AND` (el número y de quién es), se prueba en el piso que la ajena no abre y la propia sí, se deja el permiso mínimo y se rastrea quién lo cambió a las 02:11. Datos en `src/security/neighbor.ts`.
+- [x] Las dos paradas comparten motor. «Tu ruta» marca las terminadas y permite repetirlas. Las respuestas se comprueban con otras calles: revisar una sola condición no pasa. No concede dominio ni monedas.
+- [x] Pausa: «Guardar y salir». Defecto corregido: un corte de red o de la base al dar «Continuar» borraba la sesión del navegador y además intentaba crear otra cuenta. El backend ahora distingue base caída (503) de sesión vencida (401); esa parte requiere desplegar Cloud Run.
+- [x] Unitarias, Go `-race` con base desechable y E2E locales, incluidas las de invitación con dos y tres sesiones.
+- [ ] Límites: las decisiones no se sincronizan con la pareja; el avance de historia queda en ese navegador, no viaja con la cuenta; la sesión dura 30 días y después se necesita el código de recuperación. Falta que las dos personas la jueguen.

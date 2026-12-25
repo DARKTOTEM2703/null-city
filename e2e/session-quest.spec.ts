@@ -31,7 +31,7 @@ test('de la primera puerta a la última, solo con teclado y siguiendo el objetiv
  await sql.fill('SELECT device, days_open FROM sessions WHERE days_open > 7');await sql.press('Enter');await expect(say).toHaveClass(/win|miss/,{timeout:30000});
  if(!/win/.test(await say.getAttribute('class')??'')){await sql.fill('SELECT device, days_open FROM sessions WHERE days_open > 7 ORDER BY days_open');await sql.press('Enter')}
  await won();await page.waitForTimeout(500);await shot('9-caducan');await expect(next).toHaveText('Terminar');await next.press('Enter');await expect(page.getByTestId('story-dialogue')).toBeVisible();await talk(page);
- await expect(o).toHaveCount(0);await page.getByTestId('quest-journal').click();await expect(page.getByTestId('route-map')).toContainText('La sesión abierta: terminada');
+ await expect(o).toHaveCount(0);await page.getByTestId('quest-journal').click();await expect(page.getByTestId('route-map')).toContainText('Ahora: la puerta de al lado');
  await page.getByTestId('route-notebook').click();const book=page.getByRole('dialog',{name:'Bitácora personal'});await expect(book.getByText(/^Seguridad · /)).toHaveCount(5);
  const practice=await page.evaluate(()=>Object.entries(localStorage).filter(([k])=>k.includes('datavault:practice:')).flatMap(([,v])=>JSON.parse(v)));
  expect(practice.length).toBeGreaterThan(4);expect(practice.every((a:{evaluation:string})=>a.evaluation==='not-evaluated')).toBe(true);

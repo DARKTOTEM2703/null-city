@@ -20,6 +20,7 @@ type Props = {
 const BEAT = 2000;
 export const AWAY = 7000;
 const ALL = SESSIONS.map((s) => s.id);
+const deviceOf = (id: number) => SESSIONS.find((s) => s.id === id)!.device;
 
 export function DuoQuest({ roleSlot, peerConnected, peer, onSend, onView, onSuccess, onDone, zone }: Props) {
   const [solo, setSolo] = useState(!peerConnected);
@@ -80,8 +81,8 @@ export function DuoQuest({ roleSlot, peerConnected, peer, onSend, onView, onSucc
   }, [game, seed, round, puzzle]);
 
   const closed = useMemo(() => [...new Set([...flash, ...held, ...(peerHeld ? [peerHeld] : [])])], [flash, held, peerHeld]);
-  const closing = useMemo(() => (mine.length && door && !held.includes(door) ? [door] : []), [mine.length, door, held]);
-  useEffect(() => onView({ looked: ALL, closed, lit: null, alarm: false, closing }), [closed, closing, onView]);
+  const closing = mine.length && door && !held.includes(door) ? door : 0;
+  useEffect(() => onView({ looked: ALL, closed, lit: null, red: [], name: deviceOf, verb: (id) => (id === closing ? 'Cerrar esta puerta' : 'Mirar esta puerta') }), [closed, closing, onView]);
 
   zone.current = (name) => {
     if (!playing || !name.startsWith('session-')) return;

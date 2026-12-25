@@ -17,3 +17,4 @@
 .route-map .route-duo{margin-bottom:10px}.route-duo b{color:#ffd27a}
 .route-map footer{color:#a7a2b6;font:14px system-ui,sans-serif}
 @media(max-width:680px){.route-stops{display:block;height:auto;padding-left:8px;background:linear-gradient(#4a4663,#4a4663) 15px 0/2px 100% no-repeat}.route-map .route-stops button{min-height:44px;padding-left:28px;text-align:left}.route-stops li i,.route-stops li:nth-child(n) i{left:7px;top:14px;bottom:auto;margin:0}}
+.route-stops small{display:block;color:#8df0b0;font-size:12px;font-weight:400}

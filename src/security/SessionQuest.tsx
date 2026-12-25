@@ -7,12 +7,13 @@ import { demoSql, explainError, fillSql } from '../datavault/quest';
 import { SandboxTimeout, SqlSandbox } from '../datavault/sandboxClient';
 import type { Row } from '../labs/sqlChallenges';
 import type { Guide } from '../story/chapter1';
-import { COLUMNS, INTRUDER, MISSION, SESSIONS, checkDoors, litDoors, loadSession, makeSessions, saveSession, sessionNote, sessionsSql, stepsFor, type Lit, type Option } from './session';
+import { checkRows, litRows, type DoorStop, type DoorStep, type Lit, type Option } from './stop';
 import '../datavault/quest.css';
 import './session.css';
 
-export type DoorView = { looked: number[]; closed: number[]; lit: Map<number, Lit> | null; alarm: boolean; /** Puertas que E cierra; las demás solo se miran. */ closing: number[] };
+export type DoorView = { looked: number[]; closed: number[]; lit: Map<number, Lit> | null; /** En rojo: por ahí pasa quien no debe. */ red: number[]; name: (id: number) => string; /** Lo que hace E en cada puerta. */ verb: (id: number) => string };
 type Props = {
+  stop: DoorStop;
   playerId: string;
   token: string;
   roleSlot: 'owner' | 'guest';
@@ -25,20 +26,16 @@ type Props = {
   /** Interacciones que llegan del mundo: 'session-3' o la computadora. */
   zone: MutableRefObject<((name: string) => void) | null>;
 };
-const NEED = 3;
-const EVERY = SESSIONS.map((s) => s.id);
 const NOTEBOOK = `${API_BASE}/api/notebook`;
 const PHASES = ['Mira', 'Completa', 'Te toca'] as const;
 const MINE = 2;
-const LABELS = COLUMNS.map((c) => c.code).join(', ').replace(/, ([^,]*)$/, ' y $1');
-const explain = (error: string) => explainError(error, LABELS, 'sessions');
 const roomForNotes = () => !matchMedia('(max-width: 1099px), (max-height: 520px)').matches;
 type Reply = { tone: 'miss' | 'win'; text: string } | null;
 
-export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView, onGuide, onConsole, onSuccess, onDone, zone }: Props) {
-  const saved = useMemo(() => loadSession(playerId), [playerId]);
-  const steps = useMemo(() => stepsFor(roleSlot), [roleSlot]);
-  const doorAt = steps.findIndex((s) => s.kind === 'door');
+/** Motor de las paradas que se juegan en casa con puertas y la computadora. El contenido llega en «stop». */
+export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, onView, onGuide, onConsole, onSuccess, onDone, zone }: Props) {
+  const saved = useMemo(() => stop.load(playerId), [stop, playerId]);
+  const steps = useMemo(() => stop.steps(roleSlot), [stop, roleSlot]);
   const [looked, setLooked] = useState(saved?.looked ?? []);
   const [index, setIndex] = useState(saved?.step ?? 0);
   const step = steps[index];
@@ -50,7 +47,9 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
   const [sql, setSql] = useState('');
   const [lit, setLit] = useState<Map<number, Lit> | null>(null);
   const [tried, setTried] = useState<string[]>([]);
-  const [fooled, setFooled] = useState(false);
+  const [effect, setEffect] = useState('');
+  /** En un paso de puertas puede haber más de una prueba. */
+  const [tryAt, setTryAt] = useState(0);
   const [reply, setReply] = useState<Reply>(null);
   const [hints, setHints] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -61,23 +60,23 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
   const box = useRef<SqlSandbox | null>(null);
   const focus = useRef<HTMLElement | null>(null);
   const next = useRef<HTMLButtonElement>(null);
-  const ready = looked.length >= NEED;
-  const intruderOut = index > doorAt;
-  const expired = step.kind === 'sql' && step.own && solved;
-  const closed = useMemo(() => (expired ? SESSIONS.filter((s) => s.days_open > 7).map((s) => s.id) : intruderOut && !fooled ? [INTRUDER] : []), [expired, intruderOut, fooled]);
-  // Una vez encontrada, la puerta del intruso queda en rojo hasta cerrarla.
-  const alarm = fooled || (!intruderOut && (index > 0 || (solved && phase === MINE)));
+  const { need } = stop.look;
+  const ready = looked.length >= need;
+  const { closed, red } = useMemo(() => stop.scene({ step, index, looked, solved, writing: phase === MINE, effect }), [stop, step, index, looked, solved, phase, effect]);
+  const labels = stop.columns.map((c) => c.code).join(', ').replace(/, ([^,]*)$/, ' y $1');
+  const explain = (error: string) => explainError(error, labels, stop.table);
+  const note = stop.note;
 
   useEffect(() => () => { box.current?.dispose(); box.current = null; }, []);
-  useEffect(() => saveSession(playerId, { looked, step: index }), [playerId, looked, index]);
-  useEffect(() => onView({ looked, closed, lit, alarm, closing: step.kind === 'door' ? EVERY : [] }), [looked, closed, lit, alarm, step, onView]);
+  useEffect(() => stop.save(playerId, { looked, step: index }), [stop, playerId, looked, index]);
+  useEffect(() => onView({ looked, closed, lit, red, name: stop.name, verb: () => (step.kind === 'door' ? step.verb : stop.look.verb) }), [stop, looked, closed, lit, red, step, onView]);
   useEffect(() => onConsole(open), [open, onConsole]);
   useEffect(() => {
-    const closest = SESSIONS.find((s) => !looked.includes(s.id));
-    if (!ready) onGuide({ objective: `Mira ${NEED} puertas (${looked.length} de ${NEED})`, hint: 'Acércate a una y pulsa E. Cada una es una sesión abierta a tu nombre.', target: `session-${closest?.id ?? 1}` });
-    else if (step.kind === 'door') onGuide({ objective: step.objective, hint: 'Es la que está en rojo. Acércate y pulsa E.', target: `session-${INTRUDER}` });
-    else onGuide({ objective: index ? 'Vuelve a tu computadora' : 'Pregunta en tu computadora quién entró', hint: 'Está en el escritorio, arriba. Acércate y pulsa E.', target: 'computer-ada' });
-  }, [looked, ready, index, step, onGuide]);
+    const closest = stop.rows.find((s) => !looked.includes(s.id));
+    if (!ready) onGuide({ objective: `${stop.look.objective} (${looked.length} de ${need})`, hint: stop.look.hint, target: `session-${closest?.id ?? 1}` });
+    else if (step.kind === 'door') onGuide({ objective: step.tries[tryAt].objective, hint: step.tries[tryAt].hint, target: `session-${step.tries[tryAt].target}` });
+    else onGuide({ objective: index ? 'Vuelve a tu computadora' : stop.look.first, hint: 'Está en el escritorio, arriba. Acércate y pulsa E.', target: 'computer-ada' });
+  }, [stop, need, looked, ready, index, step, tryAt, onGuide]);
   // Antes de pintar: si el botón ya se ve, Enter ya funciona.
   useLayoutEffect(() => {
     if (!open) return;
@@ -85,7 +84,7 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
     to?.focus();
     if (to instanceof HTMLTextAreaElement) to.setSelectionRange(to.value.length, to.value.length);
   }, [open, solved, index, phase]);
-  useEffect(() => { void syncNotes(playerId, NOTEBOOK, token, steps, sessionNote).then((ok) => setOffline(!ok)); }, [playerId, token, steps]);
+  useEffect(() => { void syncNotes(playerId, NOTEBOOK, token, steps, note).then((ok) => setOffline(!ok)); }, [playerId, token, steps, note]);
 
   const goTo = (nextIndex: number, nextPhase: number) => {
     setIndex(nextIndex);
@@ -96,21 +95,22 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
     setLit(null);
     setBlank('');
     setTried([]);
-    setFooled(false);
+    setEffect('');
+    setTryAt(0);
   };
   const win = (answer: string) => {
     setLearned(learn(playerId, step.id, answer));
-    void syncNotes(playerId, NOTEBOOK, token, steps, sessionNote).then((ok) => setOffline(!ok));
+    void syncNotes(playerId, NOTEBOOK, token, steps, note).then((ok) => setOffline(!ok));
     onSuccess();
   };
   const attempt = (passed: boolean, total: number) =>
-    recordAttempt(playerId, { missionId: MISSION, kind: step.kind === 'sql' && step.own ? 'individual' : 'guided', challenge: step.id, passed, datasetsPassed: passed ? total : 0, datasetsTotal: total });
+    recordAttempt(playerId, { missionId: stop.mission, kind: step.kind === 'sql' && step.own ? 'individual' : 'guided', challenge: step.id, passed, datasetsPassed: passed ? total : 0, datasetsTotal: total });
 
   zone.current = (name) => {
     if (!name.startsWith('session-')) {
       setCard(null);
-      if (!ready) setCard({ id: 0, line: `Primero mira ${NEED} puertas del piso.` });
-      else if (step.kind === 'door') setCard({ id: 0, line: 'Desde aquí no. Ve a la puerta roja y ciérrala.' });
+      if (!ready) setCard({ id: 0, line: stop.look.early });
+      else if (step.kind === 'door') setCard({ id: 0, line: step.away });
       else setOpen(true);
       return;
     }
@@ -118,15 +118,20 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
     const id = Number(name.slice(8));
     setLooked((l) => (l.includes(id) ? l : [...l, id]));
     if (step.kind === 'door' && ready) {
-      if (id !== INTRUDER) return setCard({ id, line: 'Esa la abriste tú y no la usó nadie más. Busca la roja.' });
+      const now = step.tries[tryAt];
+      if (!now.ids.includes(id)) return setCard({ id, line: now.wrong });
+      if (tryAt + 1 < step.tries.length) {
+        setTryAt(tryAt + 1);
+        return setCard({ id, line: now.line });
+      }
       win(step.win);
       goTo(index + 1, MINE);
       return setCard({ id, line: step.win });
     }
-    setCard({ id, line: closed.includes(id) ? 'Está cerrada.' : 'Sigue abierta.' });
+    setCard({ id, line: stop.look.line(id, closed.includes(id)) });
   };
 
-  const setup = useMemo(() => sessionsSql(SESSIONS.filter((s) => !intruderOut || s.id !== INTRUDER)), [intruderOut]);
+  const setup = useMemo(() => stop.setup(index), [stop, index]);
   const run = (text: string) => (box.current ??= new SqlSandbox()).run(setup, text);
 
   /** Ejemplo y hueco: se ejecutan de verdad y encienden las puertas, pero no cuentan como intento. */
@@ -142,8 +147,8 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
         setReply({ tone: 'miss', text: explain(got.error) });
         return;
       }
-      setLit(litDoors(got.rows));
-      const why = phase ? checkDoors(got.rows, want.rows, lesson.fill.strict) : null;
+      setLit(litRows(stop.rows, got.rows));
+      const why = phase ? checkRows(stop.rows, got.rows, want.rows, lesson.fill.strict) : null;
       setReply(why ? { tone: 'miss', text: why } : { tone: 'win', text: phase ? lesson.fill.win : lesson.demo.saw });
       if (!why) setSolved(true);
     } catch {
@@ -157,11 +162,11 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
     if (step.kind !== 'sql') return null;
     const want = await run(step.reference);
     if (!want.ok) throw new Error(want.error);
-    const why = checkDoors(rows, want.rows, true);
+    const why = checkRows(stop.rows, rows, want.rows, true);
     if (why) return why;
     const seed = 1000 + (Date.now() % 9973);
-    const out = await box.current!.validate([0, 1, 2].map((n) => ({ id: `cuenta-${n}`, sql: sessionsSql(makeSessions(seed + n)) })), sql, step.reference);
-    return out.verdicts.every((v) => v.ok) ? null : 'Con estas puertas sale, pero en otra cuenta ya no serviría. Escribe la condición exacta, no los nombres.';
+    const out = await box.current!.validate([0, 1, 2].map((n) => ({ id: `cuenta-${n}`, sql: stop.make(seed + n) })), sql, step.reference);
+    return out.verdicts.every((v) => v.ok) ? null : stop.copied;
   };
   const submit = async () => {
     if (busy || solved || step.kind !== 'sql' || !sql.trim()) return;
@@ -174,7 +179,7 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
         attempt(false, 1);
         return;
       }
-      setLit(litDoors(res.rows));
+      setLit(litRows(stop.rows, res.rows));
       const why = await judge(res.rows);
       attempt(!why, 4);
       if (why) return setReply({ tone: 'miss', text: why });
@@ -190,7 +195,7 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
   const choose = (o: Option) => {
     if (solved) return;
     attempt(Boolean(o.ok), 1);
-    setFooled(Boolean(o.fooled));
+    setEffect(o.effect ?? '');
     if (!o.ok) {
       setTried((t) => [...t, o.text]);
       return setReply({ tone: 'miss', text: o.reply });
@@ -203,18 +208,20 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
     if (phase < MINE) return goTo(index, phase + 1);
     const after = steps[index + 1];
     if (!after) {
-      saveNarrative(playerId, MISSION, 'done');
-      saveSession(playerId, null);
+      saveNarrative(playerId, stop.mission, 'done');
+      stop.save(playerId, null);
       return onDone();
     }
     setSql('');
-    goTo(index + 1, MINE);
+    goTo(index + 1, after.kind === 'sql' && after.lesson ? 0 : MINE);
     if (after.kind === 'door') setOpen(false);
   };
 
-  const session = SESSIONS.find((s) => s.id === card?.id);
+  const seen = stop.rows.find((s) => s.id === card?.id);
+  // Tras una puerta con cerradura no se enseña lo de adentro.
+  const inside = seen && !(stop.secret && closed.includes(seen.id));
   const line = !lesson || phase === MINE ? step.say : phase ? lesson.fill.say : lesson.demo.say;
-  const nextLabel = phase === 0 ? 'Ahora complétala' : phase === 1 ? 'Ahora yo' : !steps[index + 1] ? 'Terminar' : steps[index + 1].kind === 'door' ? 'Ir a cerrarla' : 'Seguir';
+  const nextLabel = phase === 0 ? 'Ahora complétala' : phase === 1 ? 'Ahora yo' : !steps[index + 1] ? 'Terminar' : steps[index + 1].kind === 'door' ? (steps[index + 1] as DoorStep).go : 'Seguir';
   const go = <button key="next" ref={next} type="button" className="quest-ask" data-testid="session-next" onClick={advance}>{nextLabel}</button>;
   // Cerrar la puerta ocurre en el piso, no en la pantalla: por eso no cuenta como pregunta.
   const screens = steps.filter((s) => s.kind !== 'door');
@@ -222,8 +229,8 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
     <>
       {card && !open && (
         <aside className="quest-card" data-testid="session-card" aria-live="polite">
-          {session && <strong>{session.device}</strong>}
-          {session && <dl>{COLUMNS.filter((c) => c.code !== 'device').map((c) => <div key={c.code}><dt>{c.code}</dt><dd>{session[c.code]}</dd></div>)}</dl>}
+          {seen && <strong>{stop.name(seen.id)}</strong>}
+          {inside && <dl>{stop.columns.filter((c) => c.code !== stop.title).map((c) => <div key={c.code}><dt>{c.code}</dt><dd>{seen[c.code]}</dd></div>)}</dl>}
           <p>{card.line}</p>
         </aside>
       )}
@@ -260,7 +267,7 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
             </form>
           ) : (
             <form className="quest-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-              {solved ? <p className="quest-done">{sql}</p> : <textarea ref={(el) => { focus.current = el; }} rows={2} aria-label="Tu pregunta en SQL" data-testid="session-sql" placeholder="SELECT … FROM sessions …" spellCheck={false} autoCapitalize="off" autoCorrect="off" value={sql}
+              {solved ? <p className="quest-done">{sql}</p> : <textarea ref={(el) => { focus.current = el; }} rows={2} aria-label="Tu pregunta en SQL" data-testid="session-sql" placeholder={`SELECT … FROM ${stop.table} …`} spellCheck={false} autoCapitalize="off" autoCorrect="off" value={sql}
                 onChange={(e) => setSql(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit(); } }} />}
               {solved ? go : <button key="ask" type="submit" className="quest-ask" disabled={busy || !sql.trim()}>{busy ? 'Pensando…' : 'Preguntar'}</button>}
             </form>
@@ -283,8 +290,8 @@ export function SessionQuest({ playerId, token, roleSlot, peerConnected, onView,
           <h3>Tu bitácora</h3>
           <p>{offline ? 'No se pudo guardar en tu cuenta. Sigue aquí, en este navegador.' : 'Se llena sola mientras avanzas.'}</p>
           <section>
-            <h4>Etiquetas de las puertas (sessions)</h4>
-            <dl>{COLUMNS.map((l) => <div key={l.code}><dt>{l.code}</dt><dd>{l.means}</dd></div>)}</dl>
+            <h4>{stop.legend}</h4>
+            <dl>{stop.columns.map((l) => <div key={l.code}><dt>{l.code}</dt><dd>{l.means}</dd></div>)}</dl>
           </section>
           {steps.slice(0, index + 1).filter((s) => learned[s.id] && (s !== step || solved)).reverse().map((s) => (
             <section key={s.id}>
