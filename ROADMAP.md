@@ -426,7 +426,7 @@ Motivo: segunda opinión de quien juega: «no entiendo qué hay que hacer en las
 - [x] Cada pregunta guiada del café tiene tres pasos: **Mira** (Tía Pixel resuelve otra pregunta y cada parte va explicada), **Completa** (el mismo patrón con un hueco) y **Te toca** (se escribe entera, con la instrucción exacta y el ejemplo a la vista). Los tres se ejecutan de verdad y encienden las cajas. «Ya lo sé» salta el ejemplo y «Repetir el ejemplo» vuelve a él. Una prueba comprueba que ni el ejemplo ni el hueco sirven como respuesta. La petición final no tiene ejemplo.
 - [x] Bitácora automática junto a la pantalla: etiquetas de las cajas, qué hace cada palabra y la pregunta que funcionó. Al resolver, se crea un apunte **privado** en `/api/notebook` (sin migración ni cambios de servidor), una sola vez por tema; si falla, queda en el navegador y se reintenta. No registra dominio.
 - [x] «Misión» abre «Tu ruta»: qué hacer ahora y el mapa de ciberseguridad con seis paradas ligadas a categorías OWASP que ya estaban en el catálogo. La reparación de la calle con Nova se abre desde ahí.
-- [ ] De las seis paradas de ciberseguridad se pueden jugar dos, «La sesión abierta» y «La puerta de al lado» (ver sus secciones); las otras cuatro lo dicen en pantalla. No se amplió el catálogo. Falta que las dos personas confirmen si ahora se entiende.
+- [ ] (Histórico: desde el 26-dic-2026 se juegan las seis.) De las seis paradas de ciberseguridad se pueden jugar dos, «La sesión abierta» y «La puerta de al lado» (ver sus secciones); las otras cuatro lo dicen en pantalla. No se amplió el catálogo. Falta que las dos personas confirmen si ahora se entiende.
 
 ## Puesta en escena de personajes y objetos (24-dic-2026, local)
 
@@ -494,3 +494,12 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [x] Sin conexión se sigue jugando y se sube después. Si dos equipos avanzaron por separado, se combina; una versión vieja no pisa la nueva (409).
 - [x] Unitarias, Go `-race` con base desechable y E2E: recuperar la cuenta en otro navegador continúa la misma misión.
 - [ ] Falta probarlo en línea con cuentas reales. Para entrar desde otro equipo aún hacen falta el código de recuperación y el enlace de la sala. No viajan los intentos de práctica ni los apuntes del panel del reto (sí están en la Bitácora).
+
+## La historia completa: cuatro paradas más y el final (26-dic-2026, local, sin publicar)
+
+- [x] «La pregunta con trampa» (OR, inyección y consulta parametrizada), «La llave bajo el tapete» (IN, claves de fábrica y secretos), «El mensaje a la vista» (LIKE, https y hash) y «Las huellas de las 02:17» (DESC, LIMIT, alertas y respuesta a incidentes).
+- [x] La inyección se hace dentro de un formulario simulado, sobre la base de práctica del navegador, que solo permite leer. No toca el servidor.
+- [x] Final con Eco, pantalla de cierre, nombre de la calle en la ciudad y «Ver el final otra vez» en «Tu ruta». Sale una sola vez, al terminar las seis paradas, y viaja con el guardado de la cuenta.
+- [x] Unitarias con las respuestas ejecutadas en varios conjuntos de datos, y E2E `final-quests.spec.ts` de principio a fin.
+- [ ] Falta que las dos personas la jueguen: las pruebas demuestran que se puede terminar, no que divierta ni que enseñe. Sin arte propio para Eco.
+- [x] Laboratorio, Inglés, Tareas y «Solo estudiar» quedan juntos en «Extras» (escritorio y Pausa). En el menú de título, «Extras» reemplaza a «Productividad». No se borró ninguna.

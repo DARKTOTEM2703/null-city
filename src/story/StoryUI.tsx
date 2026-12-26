@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import novaPortrait from '../assets/nova-technician.webp';
 import petSheet from '../assets/nullcity-pet.png';
 import tiaPortrait from '../assets/tia-pixel.webp';
+import finaleArt from '../assets/nullcity-title-screen.webp';
 import { isEditableTarget } from '../game/keyboardGuard';
 import type { Guide, Line, Speaker } from './chapter1';
+import { STREET } from './finale';
 import './story.css';
 
-const NAMES: Record<Speaker, string> = { narrador: '', tu: 'Tú', bit: 'Bit', nova: 'Nova', tia: 'Tía Pixel' };
+const NAMES: Record<Speaker, string> = { narrador: '', tu: 'Tú', bit: 'Bit', nova: 'Nova', tia: 'Tía Pixel', eco: 'Eco' };
 const PORTRAITS: Partial<Record<Speaker, string>> = { nova: novaPortrait, tia: tiaPortrait };
 
 /** Diálogo a pantalla: una línea a la vez. E, Espacio, Enter o clic completan el texto y luego avanzan. */
@@ -86,6 +88,35 @@ export function ChapterEnd({ peerConnected, onInvite, onContinue, onSession }: {
           <button className="story-primary" data-testid="story-session" onClick={onSession}>Seguir: la sesión abierta</button>
           <button data-testid="story-finish" onClick={onContinue}>Explorar la ciudad</button>
           {!peerConnected && <button onClick={onInvite}>Invitar a mi pareja</button>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+const LEARNED = [
+  ['Preguntar a una base de datos', 'SELECT, WHERE, AND, OR, IN, LIKE, ORDER BY y LIMIT.'],
+  ['Cuidar una cuenta', 'Contraseñas largas, sesiones cerradas y segundo paso.'],
+  ['Dar permisos', 'Revisar de quién es cada cosa y dar solo lo justo.'],
+  ['Frenar una inyección', 'Lo que alguien escribe es un dato, nunca parte de la pregunta.'],
+  ['Guardar secretos', 'Claves aparte, mensajes cifrados y contraseñas como huella.'],
+  ['Leer un registro', 'Ordenar los hechos y avisar solo de lo que importa.'],
+] as const;
+/** Pantalla final de la historia. */
+export function StoryEnd({ onContinue, onNotebook }: { onContinue: () => void; onNotebook: () => void }) {
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => first.current?.focus(), []);
+  return (
+    <div className="story-end story-finale" style={{ backgroundImage: `linear-gradient(90deg,#05060ff5 0 40%,#05060f99), url(${finaleArt})` }} role="dialog" aria-modal="true" aria-label="Fin de la historia" data-testid="story-finale">
+      <section>
+        <small>FIN</small>
+        <h1>{STREET}</h1>
+        <p>La ciudad recuperó sus nombres. Empezaste sin saber cómo se llamaba tu calle y terminaste cuidando sus puertas.</p>
+        <h2>Lo que practicaste</h2>
+        <dl>{LEARNED.map(([what, how]) => <div key={what}><dt>{what}</dt><dd>{how}</dd></div>)}</dl>
+        <div>
+          <button ref={first} className="story-primary" data-testid="finale-continue" onClick={onContinue}>Salir a la {STREET}</button>
+          <button data-testid="finale-notebook" onClick={onNotebook}>Ver mis apuntes</button>
         </div>
       </section>
     </div>

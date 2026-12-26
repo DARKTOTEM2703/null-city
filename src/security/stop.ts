@@ -39,7 +39,7 @@ export function checkRows(all: DoorRow[], got: Row[], want: Row[], strict: boole
 }
 
 type Base = { id: string; topic: string; say: string; win: string; /** Lo que queda en la bitácora. */ note: string[] };
-export type SqlStep = Base & { kind: 'sql'; own: boolean; task: string; lesson?: Lesson; hints: string[]; reference: string };
+export type SqlStep = Base & { kind: 'sql'; own: boolean; task: string; lesson?: Lesson; /** El texto se escribe dentro de una pregunta ya hecha, como en un formulario. */ form?: { before: string; after: string }; hints: string[]; reference: string };
 export type Option = { text: string; reply: string; ok?: true; /** Consecuencia que se ve en las puertas; la interpreta scene(). */ effect?: string };
 export type ChoiceStep = Base & { kind: 'choice'; message?: string; options: Option[] };
 /** Pruebas en el piso, en orden. «win» es lo que se lee al superar la última. */

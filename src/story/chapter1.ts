@@ -7,7 +7,7 @@ export const STORY_STEPS: StoryStep[] = ['wake', 'pet', 'nova', 'tia', 'vault', 
 export type Where = 'home' | 'city' | 'cafe' | 'roof' | 'balcony';
 /** Nombres de zonas de interacción existentes en cada escena. */
 export type Target = 'pet' | 'door' | 'computer-ada' | 'nova' | 'cafe-door' | 'home-door' | 'tia' | 'exit' | 'console' | `crate-${number}` | `session-${number}` | '';
-export type Speaker = 'narrador' | 'tu' | 'bit' | 'nova' | 'tia';
+export type Speaker = 'narrador' | 'tu' | 'bit' | 'nova' | 'tia' | 'eco';
 export type Line = { who: Speaker; text: string };
 export type SceneId = 'wake' | 'pet' | 'nova' | 'tia' | 'clue' | 'computer';
 

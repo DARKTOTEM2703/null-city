@@ -131,6 +131,8 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
     setCard({ id, line: stop.look.line(id, closed.includes(id)) });
   };
 
+  /** La pregunta completa: en un formulario solo se escribe el hueco. */
+  const full = step.kind === 'sql' && step.form ? `${step.form.before}${sql}${step.form.after}` : sql;
   const setup = useMemo(() => stop.setup(index), [stop, index]);
   const run = (text: string) => (box.current ??= new SqlSandbox()).run(setup, text);
 
@@ -165,14 +167,14 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
     const why = checkRows(stop.rows, rows, want.rows, true);
     if (why) return why;
     const seed = 1000 + (Date.now() % 9973);
-    const out = await box.current!.validate([0, 1, 2].map((n) => ({ id: `cuenta-${n}`, sql: stop.make(seed + n) })), sql, step.reference);
+    const out = await box.current!.validate([0, 1, 2].map((n) => ({ id: `cuenta-${n}`, sql: stop.make(seed + n) })), full, step.reference);
     return out.verdicts.every((v) => v.ok) ? null : stop.copied;
   };
   const submit = async () => {
     if (busy || solved || step.kind !== 'sql' || !sql.trim()) return;
     setBusy(true);
     try {
-      const res = await run(sql);
+      const res = await run(full);
       if (!res.ok) {
         setLit(null);
         setReply({ tone: 'miss', text: explain(res.error) });
@@ -185,7 +187,7 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
       if (why) return setReply({ tone: 'miss', text: why });
       setSolved(true);
       setReply({ tone: 'win', text: step.win });
-      win(sql);
+      win(full);
     } catch (e) {
       setReply({ tone: 'miss', text: e instanceof SandboxTimeout ? explain(e.message) : 'La pantalla parpadeó. Vuelve a preguntar.' });
     } finally {
@@ -267,7 +269,7 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
             </form>
           ) : (
             <form className="quest-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-              {solved ? <p className="quest-done">{sql}</p> : <textarea ref={(el) => { focus.current = el; }} rows={2} aria-label="Tu pregunta en SQL" data-testid="session-sql" placeholder={`SELECT … FROM ${stop.table} …`} spellCheck={false} autoCapitalize="off" autoCorrect="off" value={sql}
+              {solved ? <p className="quest-done">{full}</p> : step.kind === 'sql' && step.form ? <p className="quest-fill">{step.form.before.slice(0, -1)}<span className="session-hole">{step.form.before.slice(-1)}<input ref={(el) => { focus.current = el; }} aria-label="Lo que escribes en el formulario" data-testid="session-form" spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" maxLength={80} value={sql} onChange={(e) => setSql(e.target.value)} />{step.form.after}</span></p> : <textarea ref={(el) => { focus.current = el; }} rows={2} aria-label="Tu pregunta en SQL" data-testid="session-sql" placeholder={`SELECT … FROM ${stop.table} …`} spellCheck={false} autoCapitalize="off" autoCorrect="off" value={sql}
                 onChange={(e) => setSql(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit(); } }} />}
               {solved ? go : <button key="ask" type="submit" className="quest-ask" disabled={busy || !sql.trim()}>{busy ? 'Pensando…' : 'Preguntar'}</button>}
             </form>

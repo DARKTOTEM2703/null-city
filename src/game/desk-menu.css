@@ -5,3 +5,4 @@
 .desk-menu ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 22px;margin:0;padding:0;list-style:none}
 .desk-menu li button{display:block;width:100%;padding:12px 4px;background:none;border:0;border-top:1px solid #2d2f42;color:inherit;text-align:left;cursor:pointer}
 .desk-menu li button:hover b,.desk-menu li button:focus-visible b{color:#ffd27a}.desk-menu li b{display:block;font-size:17px}.desk-menu li span{color:#a7a2b6}
+.desk-menu header>span{display:flex;gap:8px}.desk-menu>p{margin:0 0 10px;color:#a7a2b6}.desk-menu button:focus-visible{outline:2px solid #68ded4;outline-offset:2px}

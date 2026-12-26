@@ -28,7 +28,7 @@ test('de abrir casas ajenas a dejar el permiso justo, siguiendo el objetivo',asy
  await use(page,'session-1');await expect(card).toContainText('probaste las dos cosas');
  await use(page,'computer-ada');await expect(page.getByTestId('session-console')).toContainText('BORRAR toda la ciudad');await page.getByTestId('session-option-0').press('Enter');await expect(say).toContainText('Hizo falta anoche');await shot('6-de-mas');await page.getByTestId('session-option-1').press('Enter');await expect(say).toContainText('tampoco entras a tu casa');await shot('7-de-menos');await page.getByTestId('session-option-2').press('Enter');await won();await next.press('Enter');
  await sql.fill("SELECT owner, can_delete FROM houses WHERE can_delete = 'todos' AND changed_at = '02:11' ORDER BY owner");await sql.press('Enter');await won();await shot('8-rastro');await expect(next).toHaveText('Terminar');await next.press('Enter');await talk(page);
- await expect(o).toHaveCount(0);await page.getByTestId('quest-journal').click();await expect(page.getByTestId('route-map')).toContainText('La puerta de al lado: terminada');
+ await expect(o).toHaveCount(0);await page.getByTestId('quest-journal').click();await expect(page.getByTestId('route-map')).toContainText('Ahora: la pregunta con trampa');
  // La primera parada se puede repetir.
  await page.getByTestId('route-sesion').click();await expect(page.getByTestId('route-play')).toHaveText('Repetirla');
  await page.getByTestId('route-notebook').click();await expect(page.getByRole('dialog',{name:'Bitácora personal'}).getByText(/^Seguridad · /)).toHaveCount(5);

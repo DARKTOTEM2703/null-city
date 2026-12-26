@@ -43,3 +43,11 @@
 @keyframes story-bob{50%{transform:translateY(5px)}}
 @media(max-width:680px){.story-objective{top:calc(64px + env(safe-area-inset-top));width:calc(100vw - 1.5rem)}.story-objective strong{font-size:15px}.story-portrait{width:84px;height:126px;margin-top:-64px}.story-text p{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.story-objective>span{animation:none}.story-dark{transition:none}}
+/* Eco es una voz, no un personaje en escena: se distingue por color. */
+.story-line.eco{border-color:#7fe3da}.story-line.eco .story-text b{color:#7fe3da}
+.story-finale{place-items:center start;padding:1rem clamp(1rem,7vw,7rem);overflow:auto;background-color:#05060ffe;background-size:cover;background-position:right center}
+.story-finale section{width:min(620px,100%)}
+.story-finale h2{margin:1.4rem 0 .6rem;font:650 18px system-ui,sans-serif;color:#ffd27a}
+.story-finale section dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 24px;margin:0}
+.story-finale section dl div{display:block;margin:0}
+.story-finale dt{font:600 15px/1.4 system-ui,sans-serif;color:#f4f0f7}.story-finale dd{margin:2px 0 0;font:14px/1.45 system-ui,sans-serif;color:#c3bfcf}

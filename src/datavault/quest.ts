@@ -127,6 +127,7 @@ export function explainError(error: string, labels = 'name, category, stock y pr
   if (column) return `No hay ninguna etiqueta llamada «${column}». Tenemos: ${labels}.`;
   if (table) return `No conozco «${table}». Aquí todo está en ${home}.`;
   if (near) return `La pantalla se atoró en «${near}». Revisa esa parte: puede sobrar o faltar algo justo antes.`;
+  if (/unterminated quoted string/.test(error)) return 'Hay una comilla sin pareja. Abre y cierra cada texto con comilla simple.';
   if (/end of input/.test(error)) return 'Te quedaste a media pregunta. Falta algo al final.';
   if (/límite de/.test(error)) return 'La pantalla se cansó de pensar. Pregunta algo más corto.';
   if (/no está permitida|Solo se permiten/.test(error)) return 'Esta pantalla solo contesta preguntas; no deja borrar ni cambiar nada. Empieza con SELECT.';

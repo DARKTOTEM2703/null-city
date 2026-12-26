@@ -14,7 +14,9 @@ export async function walkToInteraction(page:Page,name:'nova'|'terminal',box:{mi
 
 /** Las herramientas ya no están en la barra: viven en el escritorio, accesible también desde Pausa. */
 export async function openTool(page:Page,id:'open-notebook'|'open-terminal'|'open-voice'|'open-workspace'|'open-map'|'open-inventory'|'open-productivity'|'fullscreen'){
- await page.getByTestId('pause-game').click();await page.getByTestId('open-desk').click();await page.getByTestId(id).click();
+ await page.getByTestId('pause-game').click();await page.getByTestId('open-desk').click();
+ if(['open-terminal','open-voice','open-workspace','open-productivity'].includes(id))await page.getByTestId('open-extras').click();
+ await page.getByTestId(id).click();
 }
 
 /** La reparación de la calle se abre desde la ruta (Misión). Para cerrarla basta pulsar Misión otra vez. */

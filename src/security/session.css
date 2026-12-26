@@ -6,6 +6,8 @@
 .session-options .tried{color:#a7a2b6;border-style:dashed}
 .session-message{margin:8px 0 0;padding:8px 12px;background:#efe2c8;color:#2a1c1c;border-radius:4px;font:15px/1.4 system-ui,sans-serif}
 @media(max-width:680px),(max-height:520px){.quest-console>.quest-bit{display:none}.session-options button{min-height:44px;flex-basis:150px;padding:6px 10px;font-size:14px}}
+/* Las comillas del formulario van pegadas al hueco: ahí está la trampa. */
+.session-hole{white-space:nowrap}.session-hole input{width:min(17ch,60vw)!important}
 /* «Ronda de puertas»: panel bajo y corto, para que las cinco puertas sigan a la vista. */
 .duo-panel{position:fixed;z-index:56;top:70px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 16px;width:min(860px,calc(100vw - 1.5rem));padding:10px 16px;background:#0d0e1af5;border:1px solid #4a4663;border-radius:10px;color:#f4f0f7;font:15px/1.4 system-ui,sans-serif}
 .duo-panel>.quest-bit{width:63px;height:63px;background-size:252px 126px;background-repeat:no-repeat;image-rendering:pixelated}
