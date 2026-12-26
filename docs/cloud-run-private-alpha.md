@@ -334,3 +334,8 @@ CLOUDSDK_CORE_ACCOUNT=correo@example.com gcloud run services update-traffic null
 - Orden: migración, backend, frontend. Neon `nullcity-alpha`: se aplicó solo `011_player_saves.sql` con `migrate-cloud` (SHA-256 `36cbd461b85f1d6b1b859bd3c9657cf59d11e2a9b8439b22725dc1daa7abacfd`); el historial tiene 001–011 y `nullcity_app` recibió `INSERT/SELECT/UPDATE` en `player_saves`. `production` no se tocó.
 - Imagen `avance-e7fc59d842d6`, digest `sha256:b410731345a05e446abc1a0e4b9ac1e1fae4b62645baf7778b74dfbe80822267`, del commit `e7fc59d`. Revisión `null-city-00015-wur`, misma configuración; se verificó sin tráfico y pasó a 100%. Rollback: `null-city-00013-som` (la tabla nueva no le estorba).
 - Vercel: `dpl_B179pFTBHnthgsEBorvSnrrpfCNy` READY. Comprobado en público: `/health`, `/health/db`, 401 sin token (también `/api/save`), CORS, WebSocket 101/403 y dos pruebas `@cloud`, sin usar invitaciones. No probado en línea con cuentas reales.
+
+## Historia completa y Extras (26-dic-2026)
+
+- Solo frontend: Vercel `dpl_5hZtLVkiq2KVF7bNQckmb1yLVqwz` READY, del commit `9c0f6c2`. Cloud Run sigue en `null-city-00015-wur` y Neon no cambió. Rollback del frontend: `dpl_B179pFTBHnthgsEBorvSnrrpfCNy`.
+- Comprobado en público: revisión del backend 10/10, dos pruebas `@cloud` y el contenido nuevo en el bundle, sin usar invitaciones. No probado en línea con cuentas reales.

@@ -495,7 +495,7 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [x] Unitarias, Go `-race` con base desechable y E2E: recuperar la cuenta en otro navegador continúa la misma misión.
 - [ ] Falta probarlo en línea con cuentas reales. Para entrar desde otro equipo aún hacen falta el código de recuperación y el enlace de la sala. No viajan los intentos de práctica ni los apuntes del panel del reto (sí están en la Bitácora).
 
-## La historia completa: cuatro paradas más y el final (26-dic-2026, local, sin publicar)
+## La historia completa: cuatro paradas más y el final (26-dic-2026, publicado: commit `9c0f6c2`, Vercel `dpl_5hZtLVkiq2KVF7bNQckmb1yLVqwz`)
 
 - [x] «La pregunta con trampa» (OR, inyección y consulta parametrizada), «La llave bajo el tapete» (IN, claves de fábrica y secretos), «El mensaje a la vista» (LIKE, https y hash) y «Las huellas de las 02:17» (DESC, LIMIT, alertas y respuesta a incidentes).
 - [x] La inyección se hace dentro de un formulario simulado, sobre la base de práctica del navegador, que solo permite leer. No toca el servidor.
