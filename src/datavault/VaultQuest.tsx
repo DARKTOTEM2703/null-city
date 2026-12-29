@@ -192,7 +192,8 @@ export function VaultQuest({ playerId, token, roleSlot, peerConnected, here, eve
     if (!event || event.playerId === playerId || event.action !== 'vault-query' || seen.current === event.sequence) return;
     seen.current = event.sequence;
     // Mientras alguien va en el ejemplo, la respuesta de su pareja no se lo salta.
-    if (here && ready && phase === MINE && event.data) void submit(event.data, false);
+    // Lo que empieza con «{» es de una parada de ciberseguridad, no una pregunta.
+    if (here && ready && phase === MINE && event.data && !event.data.startsWith('{')) void submit(event.data, false);
   });
 
   const goTo = (nextIndex: number, nextPhase: number) => {

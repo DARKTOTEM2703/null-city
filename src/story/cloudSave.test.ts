@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { applySave, cleanSave, mergeSaves, openSave, pushSave, readSave, savePending, type GameSave } from './cloudSave';
+import { loadPlayed, savePlayed } from '../academy/progress';
 import { savePlace, saveStory } from './chapter1';
 import { STOPS } from '../security/stops';
 
@@ -65,4 +66,14 @@ it('cada cuenta tiene su avance y lo que no se reconoce se descarta', () => {
   applySave('ana', HALF); expect(readSave('luz')).toEqual({ story: 'wake', place: 'home', done: [], quests: {} });
   expect(cleanSave(null)).toBeNull();
   expect(cleanSave({ story: 'x', place: 7, done: 'no', quests: { cafe: { opened: 'a' }, raro: { opened: [], step: 1 } } })).toEqual({ story: 'wake', place: 'home', done: [], quests: {} });
+});
+it('las luces de los distritos se juntan entre equipos y la ciudad completa cabe en el guardado del servidor', async () => {
+  savePlayed('ana', { 1: [1, 2] }); await push(); use('tel'); await open(); savePlayed('ana', { 1: [1, 2, 4], 9: [3] }); await push();
+  use('pc'); savePlayed('ana', { 1: [1, 2, 3] }); await push();
+  expect(loadPlayed('ana')).toEqual({ 1: [1, 2, 3, 4], 9: [3] });
+  savePlayed('ana', Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i + 1, [1, 2, 3, 4, 5, 6]])));
+  for (const s of STOPS) s.save('ana', { looked: [1, 2, 3, 4, 5], step: 2 });
+  const full = readSave('ana');
+  expect(Object.keys(full.quests).length).toBeLessThanOrEqual(32); // server-go/player_save.go
+  expect(new TextEncoder().encode(JSON.stringify({ base: 999, save: full })).length).toBeLessThan(8192);
 });

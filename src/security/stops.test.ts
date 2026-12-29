@@ -7,7 +7,10 @@ import { SECURITY_ROUTE } from '../story/route';
 import { TRAP } from './injection';
 import { DOORS } from './session';
 import { STOPS } from './stops';
-import { checkRows, litRows, type DoorStop, type SqlStep } from './stop';
+import { STREET_AREA, WALK_AREAS, ZONES, blockedAt } from '../game/walkAreas';
+import { DRIFT, HOME_STAGE, stageArea, stageZones } from './stage';
+import { TRACES, TRAIL } from './traces';
+import { checkRows, decodeShared, encodeShared, litRows, rotate, type DoorStop, type SqlStep } from './stop';
 
 // Reglas que cumple cualquier parada, con las respuestas ejecutadas de verdad.
 const slots = ['owner', 'guest'] as const;
@@ -55,6 +58,40 @@ describe.each(STOPS.map((s) => [s.id, s] as const))('parada %s', (_, stop) => {
   });
 });
 const rowsOn = async (stop: DoorStop, sql: string) => { await use(stop.setup(0)); return rows(sql); };
+
+it('cada objeto está en piso libre de su lugar y el escritorio de la parada existe ahí', () => {
+  for (const { id, stage = HOME_STAGE } of STOPS) {
+    const area = stageArea(stage.place === 'city' ? STREET_AREA : WALK_AREAS[stage.place], stage), zones = stageZones(stage);
+    expect(ZONES[stage.place].map((z) => z.name), id).toContain(stage.desk.zone);
+    expect(zones.map((z) => z.name), id).toEqual(DOORS.map((d) => `session-${d.id}`));
+    for (const z of zones) {
+      expect(blockedAt(area, z.x + z.w / 2, z.y + 32), `${id} ${z.name}`).toBe(false);
+      for (const o of zones) if (o !== z) expect(z.x < o.x + o.w && o.x < z.x + z.w && z.y < o.y + o.h && o.y < z.y + z.h, `${id} ${z.name}/${o.name}`).toBe(false);
+    }
+  }
+  expect(DRIFT).toBeLessThan(34); // debajo de un dron siempre se alcanza
+});
+it('la rueda solo se lee en una vuelta', () => {
+  const step = stopOf('cifrado').steps('owner').find((s) => s.kind === 'dial')!;
+  if (step.kind !== 'dial') throw new Error();
+  expect(step.plain).toMatch(/^[a-z ]+$/);
+  expect(Array.from({ length: 26 }, (_, n) => rotate(step.plain, step.shift + n)).filter((t) => t === step.plain)).toHaveLength(1);
+});
+it('el rastro va por hora, se apaga al recorrerlo y ayuda sin dar la respuesta', () => {
+  const steps = stopOf('huellas').steps('owner'), index = steps.length - 1, step = steps[index];
+  if (step.kind !== 'door') throw new Error();
+  expect(TRAIL).toEqual([2, 4, 5, 1, 3]);
+  expect(step.tries.map((t) => t.target)).toEqual(TRAIL);
+  for (const [i, t] of step.tries.entries()) for (const r of TRACES) if (r.id !== t.target) expect((t.wrong as (id: number) => string)(r.id)).toContain(TRAIL.indexOf(r.id) < i ? 'ya la pasaste' : 'más temprana');
+  expect(stopOf('huellas').scene({ step, index, looked: [], solved: false, writing: true, effect: '', tryAt: 2 })).toEqual({ closed: [2, 4], red: [] });
+});
+it('lo que comparte la pareja se reconoce y lo ajeno se ignora', () => {
+  const m = { s: 'cifrado', k: 'm-abiertos', a: "SELECT sender FROM messages WHERE body LIKE 'x%'" };
+  expect(decodeShared(encodeShared(m))).toEqual(m);
+  for (const bad of [undefined, 'SELECT name FROM products', '{', '{"s":1,"k":"a","a":"b"}', '{"s":"a","k":"b","a":"c","t":"0"}']) expect(decodeShared(bad)).toBeNull();
+  // Cabe en el límite del servidor (800 bytes).
+  for (const stop of STOPS) for (const s of stop.steps('owner')) if (s.kind === 'sql') expect(new TextEncoder().encode(encodeShared({ s: stop.id, k: s.id, a: s.reference })).length).toBeLessThan(800);
+});
 
 it('respuestas incompletas no pasan', async () => {
   const no: [string, string, string][] = [

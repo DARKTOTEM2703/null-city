@@ -3,6 +3,7 @@
 import type { Lesson } from '../datavault/quest';
 import type { Row } from '../labs/sqlChallenges';
 import type { Line } from '../story/chapter1';
+import type { Stage } from './stage';
 
 export type DoorRow = { id: number; [column: string]: string | number };
 export type Lit = { order: number; label: string };
@@ -20,17 +21,17 @@ export function litRows(all: DoorRow[], rows: Row[]): Map<number, Lit> {
 }
 
 /** null si la respuesta sirve; si no, lo que diría Bit al ver las puertas. */
-export function checkRows(all: DoorRow[], got: Row[], want: Row[], strict: boolean): string | null {
+export function checkRows(all: DoorRow[], got: Row[], want: Row[], strict: boolean, noun: Stage['noun'] = 'puerta'): string | null {
   const g = [...litRows(all, got).keys()], w = [...litRows(all, want).keys()];
-  if (!got.length) return 'No se encendió ninguna. Ninguna puerta cumple eso.';
-  if (!g.length) return 'Contestó algo, pero no son puertas de aquí. Pide las etiquetas tal cual.';
+  if (!got.length) return `No se encendió ninguna. Ninguna ${noun} cumple eso.`;
+  if (!g.length) return `Contestó algo, pero no son ${noun}s de aquí. Pide las etiquetas tal cual.`;
   const missing = w.filter((id) => !g.includes(id)).length, extra = g.filter((id) => !w.includes(id)).length;
-  if (extra && !missing) return extra === 1 ? 'Casi. Se encendió una puerta de más.' : `Se encendieron ${extra} puertas de más.`;
-  if (missing && !extra) return missing === 1 ? 'Casi. Falta una puerta.' : `Faltan ${missing} puertas.`;
+  if (extra && !missing) return extra === 1 ? `Casi. Se encendió una ${noun} de más.` : `Se encendieron ${extra} ${noun}s de más.`;
+  if (missing && !extra) return missing === 1 ? `Casi. Falta una ${noun}.` : `Faltan ${missing} ${noun}s.`;
   if (missing) return 'Esas no son. Revisa la condición después de WHERE.';
   const gc = Object.keys(got[0]), wc = Object.keys(want[0]);
   const lacking = wc.find((c) => !gc.includes(c));
-  if (lacking) return `Es esa puerta, pero me falta ver «${lacking}».`;
+  if (lacking) return `Es esa ${noun}, pero me falta ver «${lacking}».`;
   if (!strict) return null;
   if (gc.length > wc.length) return 'Vas bien, pero me enseñas etiquetas que no pedí.';
   if (gc.join() !== wc.join()) return `Son las etiquetas correctas, pero las pedí así: ${wc.join(', ')}.`;
@@ -43,15 +44,34 @@ export type SqlStep = Base & { kind: 'sql'; own: boolean; task: string; lesson?:
 export type Option = { text: string; reply: string; ok?: true; /** Consecuencia que se ve en las puertas; la interpreta scene(). */ effect?: string };
 export type ChoiceStep = Base & { kind: 'choice'; message?: string; options: Option[] };
 /** Pruebas en el piso, en orden. «win» es lo que se lee al superar la última. */
-export type DoorTry = { objective: string; hint: string; target: number; ids: number[]; wrong: string; line: string };
+export type DoorTry = { objective: string; hint: string; target: number; ids: number[]; wrong: string | ((id: number) => string); line: string; /** Sin flecha hasta el primer error: hay que saber a dónde ir. */ quiet?: true };
 export type DoorStep = Base & { kind: 'door'; tries: DoorTry[]; /** Si vuelve a la computadora. */ away: string; /** Botón que lleva al piso. */ go: string; verb: string };
-export type Step = SqlStep | ChoiceStep | DoorStep;
+/** Texto con las letras corridas: se gira hasta que se lee. */
+export type DialStep = Base & { kind: 'dial'; plain: string; shift: number; wrong: string };
+export type Step = SqlStep | ChoiceStep | DoorStep | DialStep;
+/** Corre cada letra n lugares. Espacios y signos se quedan igual. */
+export const rotate = (text: string, n: number) => text.replace(/[a-z]/g, (c) => String.fromCharCode(97 + ((((c.charCodeAt(0) - 97 + n) % 26) + 26) % 26)));
+
+/** Lo que una persona resuelve en pareja y le sirve a la otra. Viaja por «vault-query», que solo retransmite texto. */
+export type Shared = { s: string; k: string; a: string; t?: number };
+export const encodeShared = (m: Shared) => JSON.stringify(m);
+export function decodeShared(data?: string): Shared | null {
+  if (!data?.startsWith('{')) return null;
+  try {
+    const m = JSON.parse(data) as Shared;
+    return typeof m.s === 'string' && typeof m.k === 'string' && typeof m.a === 'string' && (m.t === undefined || Number.isInteger(m.t)) ? m : null;
+  } catch {
+    return null;
+  }
+}
 
 export type StopSave = { looked: number[]; step: number };
-export type SceneState = { step: Step; index: number; looked: number[]; solved: boolean; writing: boolean; effect: string };
+export type SceneState = { step: Step; index: number; looked: number[]; solved: boolean; writing: boolean; effect: string; /** Prueba actual dentro de un paso del piso. */ tryAt?: number };
 export type DoorStop = {
   id: string;
   mission: string;
+  /** Sin esto ocurre en casa, con puertas y la computadora. */
+  stage?: Stage;
   table: string;
   rows: DoorRow[];
   name: (id: number) => string;

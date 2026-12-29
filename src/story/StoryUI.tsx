@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import novaPortrait from '../assets/nova-technician.webp';
+import ecoSheet from '../assets/nullcity-eco.png';
 import petSheet from '../assets/nullcity-pet.png';
 import tiaPortrait from '../assets/tia-pixel.webp';
 import finaleArt from '../assets/nullcity-title-screen.webp';
@@ -53,6 +54,7 @@ export function StoryDialogue({ lines, playerName, onDone }: { lines: Line[]; pl
     <div className="story-dialogue" role="dialog" aria-modal="true" aria-label="Conversación" data-testid="story-dialogue" onClick={advance}>
       <div className={`story-line ${line.who}`}>
         {line.who === 'bit' && <span className="story-portrait bit" style={{ backgroundImage: `url(${petSheet})` }} aria-hidden="true" />}
+        {line.who === 'eco' && <span className="story-portrait eco" style={{ backgroundImage: `url(${ecoSheet})` }} aria-hidden="true" />}
         {PORTRAITS[line.who] && <img className="story-portrait" src={PORTRAITS[line.who]} alt="" />}
         <div className="story-text">
           {NAMES[line.who] && <b>{NAMES[line.who]}</b>}
@@ -103,7 +105,7 @@ const LEARNED = [
   ['Leer un registro', 'Ordenar los hechos y avisar solo de lo que importa.'],
 ] as const;
 /** Pantalla final de la historia. */
-export function StoryEnd({ onContinue, onNotebook }: { onContinue: () => void; onNotebook: () => void }) {
+export function StoryEnd({ onContinue, onBalcony, onNotebook }: { onContinue: () => void; onBalcony: () => void; onNotebook: () => void }) {
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus(), []);
   return (
@@ -116,6 +118,7 @@ export function StoryEnd({ onContinue, onNotebook }: { onContinue: () => void; o
         <dl>{LEARNED.map(([what, how]) => <div key={what}><dt>{what}</dt><dd>{how}</dd></div>)}</dl>
         <div>
           <button ref={first} className="story-primary" data-testid="finale-continue" onClick={onContinue}>Salir a la {STREET}</button>
+          <button data-testid="finale-balcony" onClick={onBalcony}>Verla desde el balcón</button>
           <button data-testid="finale-notebook" onClick={onNotebook}>Ver mis apuntes</button>
         </div>
       </section>

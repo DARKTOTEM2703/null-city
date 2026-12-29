@@ -6,7 +6,7 @@ export const STORY_STEPS: StoryStep[] = ['wake', 'pet', 'nova', 'tia', 'vault', 
 
 export type Where = 'home' | 'city' | 'cafe' | 'roof' | 'balcony';
 /** Nombres de zonas de interacción existentes en cada escena. */
-export type Target = 'pet' | 'door' | 'computer-ada' | 'nova' | 'cafe-door' | 'home-door' | 'tia' | 'exit' | 'console' | `crate-${number}` | `session-${number}` | '';
+export type Target = 'pet' | 'door' | 'computer-ada' | 'nova' | 'cafe-door' | 'home-door' | 'tia' | 'exit' | 'console' | 'radio' | 'terminal' | 'eco' | `crate-${number}` | `session-${number}` | '';
 export type Speaker = 'narrador' | 'tu' | 'bit' | 'nova' | 'tia' | 'eco';
 export type Line = { who: Speaker; text: string };
 export type SceneId = 'wake' | 'pet' | 'nova' | 'tia' | 'clue' | 'computer';
@@ -104,6 +104,7 @@ export function idleLine(target: string): Line | null {
   if (target === 'tia') return { who: 'tia', text: 'Gracias por las luces. El té va por la casa.' };
   if (target.startsWith('computer-')) return { who: 'narrador', text: 'La pantalla está negra. Todavía no hay nada que ver aquí.' };
   if (target === 'terminal') return { who: 'narrador', text: 'El terminal parpadea: «MEMORIA NO DISPONIBLE».' };
+  if (target === 'radio') return { who: 'narrador', text: 'Solo se oye la lluvia. Y a alguien muy lejos, tarareando.' };
   if (target === 'relay') return { who: 'narrador', text: 'El relé zumba. Nova parece tenerlo bajo control.' };
   return null;
 }

@@ -69,7 +69,11 @@ var validRoom = regexp.MustCompile(`^[A-Z0-9]{4,8}$`)
 var validUser = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
 var robotProgramPattern = regexp.MustCompile(`^[FRL]{1,8}$`)
 var fingerprintedAssetName = regexp.MustCompile(`-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$`)
-var apartmentPrices = map[string]int{"sofa-neon": 15, "lamp-cyan": 5, "bot-rose": 10}
+
+// Las 20 monedas del relé alcanzan para todo: es la única fuente y se cobra una sola vez.
+var apartmentPrices = map[string]int{"sofa-neon": 10, "lamp-cyan": 4, "bot-rose": 6}
+
+const relayReward = 20
 
 const alphaBranchMigrationHost = "ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech"
 
@@ -456,13 +460,13 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if m.Type == "action" && m.Action == "activate-relay" {
-			awarded, err := h.contributeApartmentMission(r.Context(), room, player, "relay-first", 20)
+			awarded, err := h.contributeApartmentMission(r.Context(), room, player, "relay-first", relayReward)
 			if err != nil {
 				_ = h.writeJSON(c, message{Type: "action-denied"})
 				continue
 			}
 			if awarded {
-				h.broadcast(room, message{Type: "cooperative-reward", Action: "relay-first", Coins: 20})
+				h.broadcast(room, message{Type: "cooperative-reward", Action: "relay-first", Coins: relayReward})
 			}
 		}
 		m.PlayerID = player

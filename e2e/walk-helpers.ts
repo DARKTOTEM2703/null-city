@@ -12,17 +12,23 @@ const scenes={
  /** La sala con las puertas de «La sesión abierta». */
  doors:{b:[22,878,108,470],block:[...layer(H,'collision'),...doors.map(d=>({x:d[0]-17,y:d[1]-7,w:34,h:8}))],zones:[...doors.map((d,i)=>({name:`session-${i+1}`,x:d[0]-34,y:d[1]-16,w:68,h:46})),...layer(H,'interactions')]},
  city:{b:[30,862,205,345],block:layer(S,'collision'),zones:layer(S,'interactions')},
+ /** La azotea con los drones y la calle con las pisadas (src/security/stage.ts). */
+ drones:{b:[105,800,150,440],block:[{x:130,y:75,w:195,h:125},{x:595,y:110,w:200,h:105}],zones:[...[[240,345],[350,300],[455,350],[560,300],[670,345]].map(([x,y],i)=>({name:`session-${i+1}`,x:x-10,y:y-16,w:20,h:46})),{name:'radio',x:232,y:200,w:104,h:46}]},
+ traces:{b:[30,862,205,345],block:layer(S,'collision'),zones:[...[[620,310],[700,250],[215,315],[560,245],[340,280]].map(([x,y],i)=>({name:`session-${i+1}`,x:x-34,y:y-16,w:68,h:Math.min(46,345-y+16)})),...layer(S,'interactions')]},
  cafe:{b:[85,815,255,462],block:[{x:85,y:328,w:130,h:112},{x:665,y:328,w:150,h:112},...crates.map(c=>({x:c[0]-18,y:c[1]-8,w:36,h:10}))],zones:[{name:'tia',x:530,y:255,w:118,h:45},{name:'exit',x:365,y:422,w:130,h:40},...crates.map((c,i)=>({name:`crate-${i+1}`,x:c[0]-34,y:c[1]-16,w:68,h:40})),{name:'console',x:652,y:255,w:96,h:50}]},
 };
 export type Place=keyof typeof scenes;
-const pos=async(p:Page,where:Place)=>(await p.locator(where==='city'?'.game':'.apartment-phaser').getAttribute(where==='city'?'data-player-position':'data-home-local-position'))!.split(',').map(Number);
+const outside=(w:Place)=>w==='city'||w==='traces';
+const pos=async(p:Page,where:Place)=>(await p.locator(outside(where)?'.game':'.apartment-phaser').getAttribute(outside(where)?'data-player-position':'data-home-local-position'))!.split(',').map(Number);
 
 export async function walkTo(p:Page,where:Place,target:string){
  const sc=scenes[where],z=sc.zones.find(q=>q.name===target)!,G=8;
  const blocked=(x:number,y:number)=>x<sc.b[0]||x>sc.b[1]||y<sc.b[2]||y>sc.b[3]||sc.block.some((r:R)=>x+15>r.x&&x-15<r.x+r.w&&y+8>r.y&&y-9<r.y+r.h);
  const inZone=(x:number,y:number)=>x>=z.x+6&&x<=z.x+z.w-6&&y>=z.y+4&&y<=z.y+z.h-4;
+ // La escena publica la posición cuando termina de cargar; en un equipo ocupado tarda más que la interfaz.
+ await p.waitForFunction(([sel,at])=>document.querySelector(sel)?.hasAttribute(at),outside(where)?['.game','data-player-position']:['.apartment-phaser','data-home-local-position'],{timeout:20000});
  for(let tries=0;tries<60;tries++){
-  const near=await p.locator(where==='city'?'.game':'.apartment-phaser').getAttribute(where==='city'?'data-nearby-interaction':'data-home-nearby-target');
+  const near=await p.locator(outside(where)?'.game':'.apartment-phaser').getAttribute(outside(where)?'data-nearby-interaction':'data-home-nearby-target');
   if(near===target)return;
   const [x,y]=await pos(p,where),start=[Math.round(x/G),Math.round(y/G)],prev=new Map<string,string>([[start.join(),'']]),q=[start];let end='';
   while(q.length){const [cx,cy]=q.shift()!;if(inZone(cx*G,cy*G)){end=`${cx},${cy}`;break}for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=`${cx+dx},${cy+dy}`;if(!prev.has(k)&&!blocked((cx+dx)*G,(cy+dy)*G)){prev.set(k,`${cx},${cy}`);q.push([cx+dx,cy+dy])}}}

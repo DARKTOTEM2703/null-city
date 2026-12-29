@@ -1,0 +1,76 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { playLight } from '../game/soundtrack';
+import { DISTRICTS } from './levels';
+import { LevelPlayer } from './LevelPlayer';
+import { addPlayed, loadPlayed, savePlayed, total } from './progress';
+import type { District } from './types';
+import './academy.css';
+
+const HEIGHTS = [7, 9, 6, 8, 10, 7, 9, 11, 8, 6, 12, 8, 7, 9, 8, 13, 9, 7, 10, 14];
+/** Lo primero sin encender, siguiendo el orden de la ciudad. */
+export const nextUp = (played: Record<number, number[]>) => { for (const d of DISTRICTS) for (let i = 1; i <= d.levels.length; i++) if (!played[d.n]?.includes(i)) return { d: d.n, i }; return null; };
+
+/** «La ciudad entera»: 20 distritos, seis niveles cada uno. Cada nivel jugado enciende un piso, y con la ciudad encendida amanece. */
+export function Academy({ playerId, onChanged, onClose }: { playerId: string; onChanged: () => void; onClose: () => void }) {
+  const [played, setPlayed] = useState(() => loadPlayed(playerId)), [open, setOpen] = useState<{ d: number; i: number } | null>(null), [pick, setPick] = useState(() => nextUp(loadPlayed(playerId))?.d ?? 1), [party, setParty] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null), go = useRef<HTMLButtonElement>(null);
+  const lit = total(played), next = nextUp(played), district = DISTRICTS[pick - 1], level = open && DISTRICTS[open.d - 1].levels[open.i - 1];
+  // Un <dialog> modal deja lo de atrás inerte, encierra el foco y lo devuelve al cerrar.
+  useEffect(() => { const el = dialog.current!; if (!el.open) el.showModal(); return () => el.close(); }, []);
+  useEffect(() => { if (!open) go.current?.focus({ preventScroll: true }); }, [open, pick]);
+  const win = useCallback(() => {
+    if (!open) return; const now = addPlayed(loadPlayed(playerId), open.d, open.i); savePlayed(playerId, now); setPlayed(now); onChanged();
+    if (now[open.d]?.length === 6 && played[open.d]?.length !== 6) setParty(open.d);
+  }, [open, playerId, onChanged, played]);
+  const back = () => { setOpen(null); if (party) { setPick(party); for (let i = 0; i < 6; i++) playLight(i, i * 0.09); } };
+  const forward = () => {
+    if (!open || party) return back(); // al completar un distrito se vuelve a ver la ciudad
+    const rest = [1, 2, 3, 4, 5, 6].filter((i) => !played[open.d]?.includes(i)), after = rest.find((i) => i > open.i) ?? rest[0];
+    if (after) setOpen({ d: open.d, i: after }); else if (open.i < 6) setOpen({ d: open.d, i: open.i + 1 }); else back();
+  };
+  // Escape sube un paso, aunque el foco se haya perdido al cambiar de vista; y el juego de atrás no oye ninguna tecla.
+  const up = useRef(() => {}); up.current = () => (open ? back() : onClose());
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) up.current(); }
+      else if (!dialog.current?.contains(e.target as Node)) e.stopImmediatePropagation();
+    };
+    window.addEventListener('keydown', key, true); return () => window.removeEventListener('keydown', key, true);
+  }, []);
+  const first = (d: District) => d.levels.findIndex((_, i) => !played[d.n]?.includes(i + 1));
+  return (
+    <dialog ref={dialog} className="ac" aria-label="La ciudad entera" data-testid="academy" style={{ '--dawn': lit / 120 } as React.CSSProperties} onCancel={(e) => { e.preventDefault(); up.current(); }} onKeyDown={(e) => e.stopPropagation()}>
+      <header className="ac-head">
+        {open ? <button data-testid="ac-back" onClick={back}>← Ciudad</button> : <h2>La ciudad entera</h2>}
+        {open ? <nav aria-label={`Niveles de ${district.name}`}><b>{DISTRICTS[open.d - 1].name}</b>{DISTRICTS[open.d - 1].levels.map((l, i) => <button key={l.id} aria-current={open.i === i + 1 ? 'step' : undefined} className={played[open.d]?.includes(i + 1) ? 'lit' : undefined} aria-label={`Nivel ${i + 1}: ${l.name}`} onClick={() => setOpen({ d: open.d, i: i + 1 })}>{i + 1}</button>)}</nav>
+          : <p data-testid="ac-count"><b>{lit}</b> de 120 luces encendidas</p>}
+        <button onClick={onClose} data-testid="ac-close">Cerrar</button>
+      </header>
+      {open && level ? (
+        <LevelPlayer key={level.id} district={DISTRICTS[open.d - 1]} level={level} played={Boolean(played[open.d]?.includes(open.i))} onWin={win} onNext={forward} onMap={back} last={Boolean(party) || (open.i === 6 && played[open.d]?.length === 6)} />
+      ) : (
+        <div className="ac-city">
+          <div className="ac-sky" aria-hidden="true"><i /></div>
+          <ol className="ac-skyline">
+            {DISTRICTS.map((d) => { const mine = played[d.n] ?? [], full = mine.length === 6; return (
+              <li key={d.n} style={{ '--hue': d.hue, '--h': HEIGHTS[d.n - 1] } as React.CSSProperties} className={`${full ? 'full' : ''} ${next?.d === d.n ? 'next' : ''} ${party === d.n ? 'party' : ''}`}>
+                <button aria-pressed={pick === d.n} data-testid={`ac-d${d.n}`} aria-label={`${d.name}, ${d.topic}. ${mine.length} de 6 luces`} onClick={() => { setPick(d.n); setParty(0); }}>
+                  <span className="ac-tower" aria-hidden="true">{[6, 5, 4, 3, 2, 1].map((f) => <i key={f} className={mine.includes(f) ? 'on' : undefined} />)}</span>
+                  <small>{d.n}</small>
+                </button>
+              </li>); })}
+          </ol>
+          <section className="ac-info" style={{ '--hue': district.hue } as React.CSSProperties} aria-live="polite" data-testid="ac-info">
+            <div>
+              <h3>{district.name}<small>{district.topic}</small></h3>
+              <p>{party === district.n ? `${district.name} está encendido por completo. Se ve desde tu azotea.` : lit === 120 ? 'La ciudad entera está encendida. Amaneció.' : district.place}</p>
+              <button ref={go} className="main" data-testid="ac-go" onClick={() => { const i = first(district); setParty(0); setOpen({ d: district.n, i: i < 0 ? 1 : i + 1 }); }}>{first(district) < 0 ? 'Volver a jugarlo' : played[district.n] ? 'Seguir encendiendo' : 'Entrar'}</button>
+              {party === district.n && next && <button data-testid="ac-following" onClick={() => { setPick(next.d); setParty(0); }}>Ir a {DISTRICTS[next.d - 1].name}</button>}
+            </div>
+            <ol>{district.levels.map((l, i) => <li key={l.id}><button className={played[district.n]?.includes(i + 1) ? 'lit' : undefined} data-testid={`ac-l${i + 1}`} onClick={() => { setParty(0); setOpen({ d: district.n, i: i + 1 }); }}><i aria-hidden="true" />{l.name}</button></li>)}</ol>
+          </section>
+        </div>
+      )}
+    </dialog>
+  );
+}

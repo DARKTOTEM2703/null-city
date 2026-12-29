@@ -4,7 +4,6 @@
 import apartmentMap from './apartment-map.json';
 import streetMap from './boot-street-map.json';
 import { CONSOLE_AT, CRATES } from '../datavault/quest';
-import { DOORS } from '../security/session';
 
 export type Place = 'home' | 'cafe' | 'roof' | 'balcony';
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -85,20 +84,20 @@ export const ZONES: Record<Place | 'city', Zone[]> = {
   home: toZones(objectsOf(apartmentMap, 'interactions')),
   city: toZones(objectsOf(streetMap, 'interactions')),
   cafe: [{ name: 'tia', x: 530, y: 255, w: 118, h: 45 }, exit(365, 422, 130, 40)],
-  roof: [exit(105, 200, 70, 90)],
+  roof: [{ name: 'radio', x: 232, y: 200, w: 104, h: 46 }, exit(105, 200, 70, 90)],
   balcony: [exit(400, 425, 130, 40)],
 };
 /** Dónde flota la flecha de objetivo (sobre el dibujo, no sobre la zona). */
 export const MARKERS: Record<string, [number, number]> = {
   'home:pet': [560, 312], 'home:door': [450, 405], 'home:computer-ada': [392, 50],
   'cafe:tia': [606, 88], 'cafe:exit': [430, 400], 'roof:exit': [66, 80], 'balcony:exit': [465, 405],
-  'city:nova': [445, 188], 'city:cafe-door': [185, 105], 'city:home-door': [277, 75],
+  'city:nova': [445, 188], 'city:cafe-door': [185, 105], 'city:home-door': [277, 75], 'city:terminal': [44, 146], 'roof:radio': [287, 112],
 };
 
 export const ZONE_LABELS: Record<string, string> = {
   pet: 'Hablar con Bit', door: 'Salir a la calle', exit: 'Salir a la calle', 'computer-ada': 'Usar computadora', 'computer-grace': 'Usar computadora',
   'resting-couch': 'Descansar', bedroom: 'Descansar', tia: 'Hablar con Tía Pixel', nova: 'Hablar con Nova', terminal: 'Revisar registro',
-  relay: 'Usar el relé', console: 'Preguntarle a la pantalla', 'cafe-door': 'Entrar al Café Lúmen', 'home-door': 'Entrar a casa',
+  relay: 'Usar el relé', console: 'Preguntarle a la pantalla', 'cafe-door': 'Entrar al Café Lúmen', 'home-door': 'Entrar a casa', radio: 'Usar la radio', eco: 'Hablar con Eco',
 };
 
 /** Reto SQL: Tía Pixel saca las cajas del almacén al piso del café. */
@@ -111,9 +110,6 @@ export const questArea = (area: WalkArea): WalkArea => ({
   blockers: [...area.blockers, ...CRATES.map((c) => ({ x: c.x - 18, y: c.y - 8, w: 36, h: 10 }))],
 });
 
-/** «La sesión abierta»: Bit proyecta en la sala una puerta por cada sesión. */
-export const doorZones = (): Zone[] => DOORS.map((d) => ({ name: `session-${d.id}`, x: d.x - 34, y: d.y - 16, w: 68, h: 46 }));
-export const doorArea = (area: WalkArea): WalkArea => ({
-  ...area,
-  blockers: [...area.blockers, ...DOORS.map((d) => ({ x: d.x - 17, y: d.y - 7, w: 34, h: 8 }))],
-});
+/** Dónde se queda Eco después del final. */
+export const ECO_AT = { x: 640, y: 272 } as const;
+export const ecoZone: Zone = { name: 'eco', x: ECO_AT.x - 44, y: ECO_AT.y - 6, w: 88, h: 48 };

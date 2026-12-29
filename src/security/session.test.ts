@@ -4,7 +4,8 @@ import { runReadOnly, validateAcross } from '../datavault/sandbox';
 import { demoSql, fillSql } from '../datavault/quest';
 import { DOORS, INTRO, INTRUDER, OUTRO, SESSIONS, checkDoors, litDoors, loadSession, makeSessions, saveSession, sessionNote, sessionsSql, stepsFor } from './session';
 import type { SqlStep } from './stop';
-import { SPAWNS, WALK_AREAS, ZONES, blockedAt, doorArea, doorZones, resolveMove } from '../game/walkAreas';
+import { SPAWNS, WALK_AREAS, ZONES, blockedAt, resolveMove } from '../game/walkAreas';
+import { HOME_STAGE, stageArea, stageZones } from './stage';
 
 let db: PGlite;
 const use = async (rows = SESSIONS) => { await db.exec('DROP TABLE IF EXISTS sessions'); await db.exec(sessionsSql(rows)); };
@@ -87,7 +88,7 @@ it('retoma el avance y descarta lo que no reconoce', () => {
 });
 
 it('las puertas tienen piso enfrente, no se enciman y dejan pasar', () => {
-  const area = doorArea(WALK_AREAS.home), zones = doorZones();
+  const area = stageArea(WALK_AREAS.home, HOME_STAGE), zones = stageZones(HOME_STAGE);
   expect(zones).toHaveLength(DOORS.length);
   for (const z of zones) {
     expect(blockedAt(area, z.x + z.w / 2, z.y + 32), z.name).toBe(false);

@@ -1,6 +1,7 @@
 // «El mensaje a la vista»: quinta parada. Datos y reglas puras.
 // La idea central: lo que viaja se cifra; las contraseñas ni siquiera se guardan, se guarda su huella.
 import { mulberry32 } from '../datavault/datasets';
+import { ROOF_STAGE } from './stage';
 import { noteOf, progressStore, quoted, type DoorStop, type SqlStep, type Step } from './stop';
 
 export type Message = { id: number; sender: string; address: string; body: string; sent_at: string };
@@ -43,10 +44,16 @@ const SHARED: Step[] = [
     note: ['LIKE busca textos parecidos; % significa «lo que sea».', 'Con http cualquiera en el camino puede leer lo que mandas. Con https va cifrado.'],
   },
   {
+    id: 'm-rueda', kind: 'dial', topic: 'Un truco no es un cifrado', plain: 'hay pan en la mesa', shift: 7,
+    say: 'Sol mandó otro, pero corrió las letras para esconderlo. Gira la rueda hasta que se lea.', wrong: 'Eso todavía no es español. Sigue girando.',
+    win: 'Te tomó segundos. Solo hay 25 vueltas posibles, y cualquiera puede probarlas todas.',
+    note: ['Correr las letras se llama cifrado César. Se rompe probando todas las vueltas.', 'Un cifrado de verdad tiene tantas claves posibles que no alcanza la vida para probarlas.'],
+  },
+  {
     id: 'm-sobre', kind: 'choice', topic: 'Cifrar lo que viaja',
     say: '¿Cómo hacemos para que nadie los lea en el camino?',
     options: [
-      { text: 'Escribirlos al revés', reply: '«7anul». Lo leí en dos segundos, y soy un gato. Un truco secreto no es un cifrado.' },
+      { text: 'Correr las letras, pero más lugares', reply: 'Acabas de leer uno así girando una rueda. Más vueltas no lo hacen más difícil.' },
       { text: 'Mandarlos de noche, cuando nadie mira', reply: 'De noche fue cuando los leyeron.' },
       { text: 'Cifrar todo el camino con https', reply: '', ok: true },
     ],
@@ -54,7 +61,7 @@ const SHARED: Step[] = [
     note: ['https cifra el camino entre tu aparato y el sitio.', 'El candado no dice que el sitio sea honesto: solo que nadie lee en medio.', 'No inventes tu propio cifrado. Usa uno conocido y probado.'],
   },
   {
-    id: 'm-probar', kind: 'door', topic: 'Comprobar el cifrado', say: '', away: 'Ve a los mensajes e intenta leer el de Nova.', go: 'Ir a comprobarlo', verb: 'Intentar leerlo',
+    id: 'm-probar', kind: 'door', topic: 'Comprobar el cifrado', say: '', away: 'Ve con los drones e intenta leer el mensaje de Nova.', go: 'Ir a comprobarlo', verb: 'Intentar leerlo',
     tries: [{ objective: 'Intenta leer el mensaje de Nova', hint: 'Antes se leía completo. Acércate y pulsa E.', target: 3, ids: [3], wrong: 'También va cerrado. Falta el de Nova, que llevaba la clave.', line: '' }],
     win: '«q9#x&V…». Puras letras revueltas. Nova pide que olvides la clave que leíste.',
     note: ['Compruébalo como lo haría quien espía: mirando lo que pasa por el camino.'],
@@ -75,7 +82,7 @@ const RULE = SHARED.findIndex((s) => s.id === 'm-sobre');
 const progress = progressStore('crypto', ALL, SHARED.length);
 
 export const CRYPTO_STOP: DoorStop = {
-  id: 'cifrado', mission: 'cifrado-1', table: 'messages', rows: MESSAGES, name: (id) => TITLES[id], title: 'sender', secret: true, legend: 'Etiquetas de los mensajes (messages)',
+  id: 'cifrado', mission: 'cifrado-1', stage: ROOF_STAGE, table: 'messages', rows: MESSAGES, name: (id) => TITLES[id], title: 'sender', secret: true, legend: 'Etiquetas de los mensajes (messages)',
   columns: [
     { code: 'sender', means: 'quién lo mandó: tu, sol, nova, pixel o bit' },
     { code: 'address', means: 'a qué dirección iba' },
@@ -84,9 +91,9 @@ export const CRYPTO_STOP: DoorStop = {
   ],
   steps: (slot) => [...SHARED, OWN[slot]], note: noteOf('sobre'), ...progress,
   intro: [
-    { who: 'bit', text: 'Conecté el cable del panel a mi oreja. Se oyen los mensajes de anoche.' },
-    { who: 'tu', text: '¿Todos? ¿Así nada más?' },
-    { who: 'bit', text: 'Los que van sin sobre. Te proyecto cinco. Intenta leerlos y dime si te parece normal.' },
+    { who: 'bit', text: 'Sube a la azotea. Por aquí pasan los drones que llevan los mensajes de la ciudad.' },
+    { who: 'tu', text: '¿Y se pueden leer? ¿Así nada más?' },
+    { who: 'bit', text: 'Los que van sin sobre, sí. Detuve cinco de anoche. Léelos y dime si te parece normal.' },
   ],
   outro: [
     { who: 'bit', text: 'Con la clave de Nova se entra a la torre. Ahí vive el registro de toda la ciudad.' },
@@ -94,7 +101,7 @@ export const CRYPTO_STOP: DoorStop = {
     { who: 'bit', text: 'Seguro. Lo raro es que nadie lo haya leído. Debió sonar una alarma.' },
   ],
   setup: () => messagesSql(MESSAGES), make: (seed) => messagesSql(makeMessages(seed)),
-  look: { need: 3, objective: 'Intenta leer 3 mensajes', hint: 'Acércate a uno y pulsa E.', early: 'Primero intenta leer 3 mensajes del piso.', first: 'Cuéntale a Bit en tu computadora', verb: 'Intentar leerlo', line: (_, shut) => (shut ? 'Va cerrado. Se sabe quién lo manda, pero no qué dice.' : 'Se lee completo, y no era para ti.') },
+  look: { need: 3, objective: 'Intenta leer 3 mensajes', hint: 'Ponte debajo de un dron y pulsa E.', early: 'Primero intenta leer los mensajes de 3 drones.', first: 'Usa la radio para preguntar por todos', verb: 'Intentar leerlo', line: (_, shut) => (shut ? 'Va cerrado. Se sabe quién lo manda, pero no qué dice.' : 'Se lee completo, y no era para ti.') },
   copied: 'Con estos mensajes sale, pero con otros fallaría. Escribe las condiciones, no los nombres.',
   scene: ({ index, looked, solved }) => (index > RULE || (index === RULE && solved) ? { closed: ALL, red: [] } : { closed: ALL.filter((id) => !OPEN.includes(id)), red: OPEN.filter((id) => index > 0 || looked.includes(id)) }),
 };

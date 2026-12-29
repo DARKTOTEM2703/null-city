@@ -3,10 +3,18 @@ import type { Line } from './chapter1';
 
 export const FINALE_MISSION = 'final-1';
 export const STREET = 'Calle del Eco';
+/** Desde el balcón, al cerrar la pantalla final. */
+export const EPILOGUE: Line[] = [
+  { who: 'bit', text: 'Desde aquí se ve toda. ¿Cuentas las ventanas o las cuento yo?' },
+  { who: 'tu', text: 'Míralas. Ayer no había ninguna encendida.' },
+  { who: 'bit', text: 'Anoté la fecha. En papel, claro.' },
+  { who: 'eco', text: 'Aquí Eco, bajito. Si un día quieren ayudarme a elegir qué avisar, estoy en la calle.' },
+  { who: 'nova', text: 'Y yo por la radio: quedan veinte distritos a oscuras. Están en «Tu ruta». Trae café.' },
+];
 /** Ya se puede ver el final. */
 export const storyComplete = (done: string[], stops: string[]) => stops.every((id) => done.includes(id));
 export const FINALE: Line[] = [
-  { who: 'eco', text: 'Hola. Soy Eco. Era la alarma de esta ciudad, antes de que me pusieran en silencio.' },
+  { who: 'eco', text: 'No corras. Soy Eco. Era la alarma de esta ciudad, antes de que me pusieran en silencio.' },
   { who: 'tu', text: '¿Tú borraste los nombres?' },
   { who: 'eco', text: 'Encontré las puertas abiertas y avisé. Avisé 412 veces. También avisaba del viento. Ese fue mi error.' },
   { who: 'eco', text: 'Hasta te pedí tu código, fingiendo ser de soporte. Quería saber si alguien seguía cayendo.' },

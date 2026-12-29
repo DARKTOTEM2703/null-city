@@ -1,23 +1,27 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import petSheet from '../assets/nullcity-pet.png';
 import { API_BASE } from '../api';
+import { playCue } from '../game/soundtrack';
 import { learn, loadLearned, syncNotes } from '../datavault/notes';
 import { recordAttempt, saveNarrative } from '../datavault/progress';
 import { demoSql, explainError, fillSql } from '../datavault/quest';
 import { SandboxTimeout, SqlSandbox } from '../datavault/sandboxClient';
 import type { Row } from '../labs/sqlChallenges';
 import type { Guide } from '../story/chapter1';
-import { checkRows, litRows, type DoorStop, type DoorStep, type Lit, type Option } from './stop';
+import { HOME_STAGE, type Stage } from './stage';
+import { checkRows, decodeShared, encodeShared, litRows, rotate, type DoorStop, type DoorStep, type Lit, type Option } from './stop';
 import '../datavault/quest.css';
 import './session.css';
 
-export type DoorView = { looked: number[]; closed: number[]; lit: Map<number, Lit> | null; /** En rojo: por ahí pasa quien no debe. */ red: number[]; name: (id: number) => string; /** Lo que hace E en cada puerta. */ verb: (id: number) => string };
+export type DoorView = { looked: number[]; closed: number[]; lit: Map<number, Lit> | null; /** En rojo: por ahí pasa quien no debe. */ red: number[]; name: (id: number) => string; /** Lo que hace E en cada puerta. */ verb: (id: number) => string; /** Sin esto son las puertas de casa. */ stage?: Stage };
 type Props = {
   stop: DoorStop;
   playerId: string;
   token: string;
   roleSlot: 'owner' | 'guest';
   peerConnected: boolean;
+  event: { action: string; playerId: string; sequence: number; data?: string } | null;
+  onSend: (action: string, data?: string) => void;
   onView: (view: DoorView) => void;
   onGuide: (guide: Guide) => void;
   onConsole: (open: boolean) => void;
@@ -29,16 +33,18 @@ type Props = {
 const NOTEBOOK = `${API_BASE}/api/notebook`;
 const PHASES = ['Mira', 'Completa', 'Te toca'] as const;
 const MINE = 2;
+const TOGETHER = 'Lo resolvieron entre los dos. ';
 const roomForNotes = () => !matchMedia('(max-width: 1099px), (max-height: 520px)').matches;
 type Reply = { tone: 'miss' | 'win'; text: string } | null;
 
 /** Motor de las paradas que se juegan en casa con puertas y la computadora. El contenido llega en «stop». */
-export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, onView, onGuide, onConsole, onSuccess, onDone, zone }: Props) {
+export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, event, onSend, onView, onGuide, onConsole, onSuccess, onDone, zone }: Props) {
   const saved = useMemo(() => stop.load(playerId), [stop, playerId]);
   const steps = useMemo(() => stop.steps(roleSlot), [stop, roleSlot]);
   const [looked, setLooked] = useState(saved?.looked ?? []);
   const [index, setIndex] = useState(saved?.step ?? 0);
   const step = steps[index];
+  const stage = stop.stage ?? HOME_STAGE, desk = stage.desk;
   const lesson = step.kind === 'sql' ? step.lesson : undefined;
   const [phase, setPhase] = useState<number>(lesson ? 0 : MINE);
   const [open, setOpen] = useState(false);
@@ -50,6 +56,8 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
   const [effect, setEffect] = useState('');
   /** En un paso de puertas puede haber más de una prueba. */
   const [tryAt, setTryAt] = useState(0);
+  const [missed, setMissed] = useState(false);
+  const [turn, setTurn] = useState(0);
   const [reply, setReply] = useState<Reply>(null);
   const [hints, setHints] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -62,21 +70,21 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
   const next = useRef<HTMLButtonElement>(null);
   const { need } = stop.look;
   const ready = looked.length >= need;
-  const { closed, red } = useMemo(() => stop.scene({ step, index, looked, solved, writing: phase === MINE, effect }), [stop, step, index, looked, solved, phase, effect]);
+  const { closed, red } = useMemo(() => stop.scene({ step, index, looked, solved, writing: phase === MINE, effect, tryAt }), [stop, step, index, looked, solved, phase, effect, tryAt]);
   const labels = stop.columns.map((c) => c.code).join(', ').replace(/, ([^,]*)$/, ' y $1');
   const explain = (error: string) => explainError(error, labels, stop.table);
   const note = stop.note;
 
   useEffect(() => () => { box.current?.dispose(); box.current = null; }, []);
   useEffect(() => stop.save(playerId, { looked, step: index }), [stop, playerId, looked, index]);
-  useEffect(() => onView({ looked, closed, lit, red, name: stop.name, verb: () => (step.kind === 'door' ? step.verb : stop.look.verb) }), [stop, looked, closed, lit, red, step, onView]);
+  useEffect(() => onView({ looked, closed, lit, red, name: stop.name, verb: () => (step.kind === 'door' ? step.verb : stop.look.verb), stage }), [stop, stage, looked, closed, lit, red, step, onView]);
   useEffect(() => onConsole(open), [open, onConsole]);
   useEffect(() => {
     const closest = stop.rows.find((s) => !looked.includes(s.id));
     if (!ready) onGuide({ objective: `${stop.look.objective} (${looked.length} de ${need})`, hint: stop.look.hint, target: `session-${closest?.id ?? 1}` });
-    else if (step.kind === 'door') onGuide({ objective: step.tries[tryAt].objective, hint: step.tries[tryAt].hint, target: `session-${step.tries[tryAt].target}` });
-    else onGuide({ objective: index ? 'Vuelve a tu computadora' : stop.look.first, hint: 'Está en el escritorio, arriba. Acércate y pulsa E.', target: 'computer-ada' });
-  }, [stop, need, looked, ready, index, step, tryAt, onGuide]);
+    else if (step.kind === 'door') onGuide({ objective: step.tries[tryAt].objective, hint: step.tries[tryAt].hint, target: step.tries[tryAt].quiet && !missed ? '' : `session-${step.tries[tryAt].target}` });
+    else onGuide({ objective: index ? desk.back : stop.look.first, hint: desk.hint, target: desk.zone });
+  }, [stop, desk, need, looked, ready, index, step, tryAt, missed, onGuide]);
   // Antes de pintar: si el botón ya se ve, Enter ya funciona.
   useLayoutEffect(() => {
     if (!open) return;
@@ -97,6 +105,8 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
     setTried([]);
     setEffect('');
     setTryAt(0);
+    setMissed(false);
+    setTurn(0);
   };
   const win = (answer: string) => {
     setLearned(learn(playerId, step.id, answer));
@@ -105,6 +115,27 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
   };
   const attempt = (passed: boolean, total: number) =>
     recordAttempt(playerId, { missionId: stop.mission, kind: step.kind === 'sql' && step.own ? 'individual' : 'guided', challenge: step.id, passed, datasetsPassed: passed ? total : 0, datasetsTotal: total });
+
+  const share = (k: string, a: string, t?: number) => { if (peerConnected) onSend('vault-query', encodeShared({ s: stop.id, k, a, t })); };
+  const finish = () => {
+    saveNarrative(playerId, stop.mission, 'done');
+    stop.save(playerId, null);
+    onDone();
+  };
+  /** Una prueba del piso superada, por mí o por mi pareja. */
+  const passTry = (id: number, together: boolean) => {
+    if (step.kind !== 'door') return;
+    const extra = together ? TOGETHER : '';
+    setMissed(false);
+    if (tryAt + 1 < step.tries.length) {
+      setTryAt(tryAt + 1);
+      return setCard({ id, line: extra + step.tries[tryAt].line });
+    }
+    win(step.win);
+    if (!steps[index + 1]) return finish();
+    goTo(index + 1, MINE);
+    setCard({ id, line: extra + step.win });
+  };
 
   zone.current = (name) => {
     if (!name.startsWith('session-')) {
@@ -115,18 +146,16 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
       return;
     }
     if (open) return;
+    playCue(stage.prop === 'trace' ? 'step' : stage.prop === 'drone' ? 'paper' : 'door');
     const id = Number(name.slice(8));
+    // Va la lista completa: si un aviso se pierde, el siguiente lo corrige.
+    if (!looked.includes(id)) share('look', [...looked, id].join());
     setLooked((l) => (l.includes(id) ? l : [...l, id]));
     if (step.kind === 'door' && ready) {
       const now = step.tries[tryAt];
-      if (!now.ids.includes(id)) return setCard({ id, line: now.wrong });
-      if (tryAt + 1 < step.tries.length) {
-        setTryAt(tryAt + 1);
-        return setCard({ id, line: now.line });
-      }
-      win(step.win);
-      goTo(index + 1, MINE);
-      return setCard({ id, line: step.win });
+      if (!now.ids.includes(id)) { setMissed(true); return setCard({ id, line: typeof now.wrong === 'string' ? now.wrong : now.wrong(id) }); }
+      share(step.id, String(id), tryAt);
+      return passTry(id, false);
     }
     setCard({ id, line: stop.look.line(id, closed.includes(id)) });
   };
@@ -150,7 +179,7 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
         return;
       }
       setLit(litRows(stop.rows, got.rows));
-      const why = phase ? checkRows(stop.rows, got.rows, want.rows, lesson.fill.strict) : null;
+      const why = phase ? checkRows(stop.rows, got.rows, want.rows, lesson.fill.strict, stage.noun) : null;
       setReply(why ? { tone: 'miss', text: why } : { tone: 'win', text: phase ? lesson.fill.win : lesson.demo.saw });
       if (!why) setSolved(true);
     } catch {
@@ -160,14 +189,14 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
     }
   };
 
-  const judge = async (rows: Row[]) => {
+  const judge = async (rows: Row[], text = full) => {
     if (step.kind !== 'sql') return null;
     const want = await run(step.reference);
     if (!want.ok) throw new Error(want.error);
-    const why = checkRows(stop.rows, rows, want.rows, true);
+    const why = checkRows(stop.rows, rows, want.rows, true, stage.noun);
     if (why) return why;
     const seed = 1000 + (Date.now() % 9973);
-    const out = await box.current!.validate([0, 1, 2].map((n) => ({ id: `cuenta-${n}`, sql: stop.make(seed + n) })), full, step.reference);
+    const out = await box.current!.validate([0, 1, 2].map((n) => ({ id: `cuenta-${n}`, sql: stop.make(seed + n) })), text, step.reference);
     return out.verdicts.every((v) => v.ok) ? null : stop.copied;
   };
   const submit = async () => {
@@ -188,6 +217,7 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
       setSolved(true);
       setReply({ tone: 'win', text: step.win });
       win(full);
+      if (!step.own) share(step.id, sql);
     } catch (e) {
       setReply({ tone: 'miss', text: e instanceof SandboxTimeout ? explain(e.message) : 'La pantalla parpadeó. Vuelve a preguntar.' });
     } finally {
@@ -205,15 +235,54 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
     setSolved(true);
     setReply({ tone: 'win', text: step.win });
     win(o.text);
+    share(step.id, o.text);
   };
+  /** Al volver a girar se quita el aviso anterior: ya no habla de lo que se ve. */
+  const spin = (n: number) => { playCue('tick'); setReply(null); setTurn(n); };
+  const turnDone = () => {
+    if (solved || step.kind !== 'dial') return;
+    const ok = rotate(step.plain, step.shift + turn) === step.plain;
+    attempt(ok, 1);
+    if (!ok) return setReply({ tone: 'miss', text: step.wrong });
+    setSolved(true);
+    setReply({ tone: 'win', text: step.win });
+    win(step.plain);
+    share(step.id, step.plain);
+  };
+  // Lo que resuelve la pareja en la misma parte también sirve aquí, después de comprobarlo. La pregunta propia y los ejemplos, no.
+  const heard = useRef<number | null>(event?.sequence ?? null);
+  useEffect(() => {
+    if (!event || heard.current === event.sequence || event.playerId === playerId || event.action !== 'vault-query') return;
+    const m = decodeShared(event.data);
+    if (busy && m?.s === stop.id && m.k === step.id) return; // se atiende al terminar lo que está en curso
+    heard.current = event.sequence;
+    if (!m || m.s !== stop.id) return;
+    if (m.k === 'look') {
+      const ids = m.a.split(',').map(Number).filter((id) => stop.rows.some((r) => r.id === id));
+      setLooked((l) => (ids.every((id) => l.includes(id)) ? l : [...new Set([...l, ...ids])]));
+      return;
+    }
+    if (!ready || m.k !== step.id || solved || phase !== MINE) return;
+    if (step.kind === 'door') { if (m.t === tryAt && step.tries[tryAt].ids.includes(Number(m.a))) passTry(Number(m.a), true); return; }
+    const accept = (answer: string) => { setSolved(true); setReply({ tone: 'win', text: TOGETHER + step.win }); win(answer); };
+    if (step.kind === 'choice') { if (step.options.some((o) => o.ok && o.text === m.a)) accept(m.a); return; }
+    if (step.kind === 'dial') { if (m.a === step.plain) { setTurn((26 - step.shift) % 26); accept(m.a); } return; }
+    if (step.own) return;
+    const text = step.form ? `${step.form.before}${m.a}${step.form.after}` : m.a;
+    setBusy(true);
+    void (async () => {
+      // En un equipo lento la comprobación puede pasarse de tiempo: se intenta otra vez antes de rendirse.
+      for (let left = 2; left >= 0; left--) try {
+        const res = await run(text);
+        if (res.ok && !(await judge(res.rows, text))) { setSql(m.a); setLit(litRows(stop.rows, res.rows)); accept(text); }
+        return;
+      } catch { /* si no se pudo, la pregunta sigue disponible para resolverla aquí */ }
+    })().finally(() => setBusy(false));
+  });
   const advance = () => {
     if (phase < MINE) return goTo(index, phase + 1);
     const after = steps[index + 1];
-    if (!after) {
-      saveNarrative(playerId, stop.mission, 'done');
-      stop.save(playerId, null);
-      return onDone();
-    }
+    if (!after) return finish();
     setSql('');
     goTo(index + 1, after.kind === 'sql' && after.lesson ? 0 : MINE);
     if (after.kind === 'door') setOpen(false);
@@ -237,7 +306,7 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
         </aside>
       )}
       {open && step.kind !== 'door' && (
-        <section className="quest-console" role="dialog" aria-label="Tu computadora" data-testid="session-console" data-step={step.id} data-phase={phase}
+        <section className="quest-console" role="dialog" aria-label={desk.label} data-testid="session-console" data-step={step.id} data-phase={phase}
           onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); e.nativeEvent.stopImmediatePropagation(); setOpen(false); } }}>
           <span className="quest-bit" style={{ backgroundImage: `url(${petSheet})` }} aria-hidden="true" />
           <div className="quest-talk">
@@ -257,6 +326,16 @@ export function SessionQuest({ stop, playerId, token, roleSlot, peerConnected, o
                 {step.options.map((o, i) => <button key={o.text} ref={i ? undefined : (el) => { focus.current = el; }} type="button" data-testid={`session-option-${i}`} className={tried.includes(o.text) ? 'tried' : ''} onClick={() => choose(o)}>{o.text}</button>)}
               </div>}
             </div>
+          ) : step.kind === 'dial' ? (
+            <form className="quest-form session-dial" onSubmit={(e) => { e.preventDefault(); turnDone(); }}>
+              <output data-testid="session-dial-text">{rotate(step.plain, step.shift + turn)}</output>
+              {solved ? go : <>
+                <button type="button" aria-label="Una vuelta atrás" onClick={() => spin((turn + 25) % 26)}>−</button>
+                <input ref={(el) => { focus.current = el; }} type="range" min={0} max={25} value={turn} aria-label="Girar la rueda" aria-valuetext={rotate(step.plain, step.shift + turn)} data-testid="session-dial" onChange={(e) => spin(Number(e.target.value))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); turnDone(); } }} />
+                <button type="button" aria-label="Una vuelta adelante" onClick={() => spin((turn + 1) % 26)}>+</button>
+                <button type="submit" className="quest-ask">Ya se lee</button>
+              </>}
+            </form>
           ) : lesson && phase === 0 ? (
             <div className="quest-form">
               <dl className="quest-parts">{lesson.demo.parts.map((p) => <div key={p.code}><dt>{p.code}</dt><dd>{p.means}</dd></div>)}</dl>

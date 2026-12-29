@@ -3,6 +3,7 @@
 import { API_BASE } from '../api';
 import { loadNarrative, saveNarrative } from '../datavault/progress';
 import { loadQuest, saveQuest } from '../datavault/quest';
+import { DISTRICTS, loadPlayed, savePlayed, slotId, type Played } from '../academy/progress';
 import { STOPS } from '../security/stops';
 import { STORY_STEPS, loadPlace, loadStory, savePlace, saveStory, type StoryStep, type Where } from './chapter1';
 
@@ -23,9 +24,12 @@ const SLOTS: Slot[] = [
   })),
 ];
 
+// Los niveles de distrito viajan como un registro por distrito: el servidor admite 32 registros y 64 misiones, y son 120 niveles.
+const districts = Array.from({ length: DISTRICTS }, (_, i) => i + 1);
 export function readSave(playerId: string): GameSave {
   const quests: GameSave['quests'] = {};
   for (const s of SLOTS) { const q = s.load(playerId); if (q) quests[s.id] = q; }
+  const played = loadPlayed(playerId); for (const d of districts) if (played[d]) quests[slotId(d)] = { opened: played[d], step: played[d].length };
   const narrative = loadNarrative(playerId);
   return { story: loadStory(playerId), place: loadPlace(playerId), done: Object.keys(narrative).filter((m) => narrative[m] === 'done').sort(), quests };
 }
@@ -35,12 +39,13 @@ export function applySave(playerId: string, save: GameSave) {
   savePlace(playerId, save.place);
   for (const m of save.done) saveNarrative(playerId, m, 'done');
   for (const s of SLOTS) s.save(playerId, save.quests[s.id] ?? null);
+  const played: Played = {}; for (const d of districts) { const q = save.quests[slotId(d)]; if (q) played[d] = q.opened; } savePlayed(playerId, played);
 }
 /** Lo que llega de la red, con forma conocida y siempre en el mismo orden. */
 export function cleanSave(v: unknown): GameSave | null {
   if (!v || typeof v !== 'object') return null;
   const s = v as Partial<GameSave>, quests: GameSave['quests'] = {};
-  for (const { id } of SLOTS) {
+  for (const id of [...SLOTS.map((x) => x.id), ...districts.map(slotId)]) {
     const q = s.quests?.[id];
     if (q && Array.isArray(q.opened) && Number.isInteger(q.step)) quests[id] = { opened: q.opened.filter(Number.isInteger), step: q.step };
   }
@@ -59,6 +64,8 @@ export function mergeSaves(here: GameSave, there: GameSave): GameSave {
     if (a && b) quests[id] = b.step > a.step ? b : a;
     else if ((a || b) && !done.includes(mission)) quests[id] = a ?? b;
   }
+  // De los distritos no se pierde nada: se juntan los de ambos equipos.
+  for (const id of districts.map(slotId)) { const opened = [...new Set([...(here.quests[id]?.opened ?? []), ...(there.quests[id]?.opened ?? [])])].sort((a, b) => a - b); if (opened.length) quests[id] = { opened, step: opened.length }; }
   return { story: STORY_STEPS.indexOf(there.story) > STORY_STEPS.indexOf(here.story) ? there.story : here.story, place: here.place, done, quests };
 }
 

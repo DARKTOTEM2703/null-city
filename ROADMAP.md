@@ -503,3 +503,25 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [x] Unitarias con las respuestas ejecutadas en varios conjuntos de datos, y E2E `final-quests.spec.ts` de principio a fin.
 - [ ] Falta que las dos personas la jueguen: las pruebas demuestran que se puede terminar, no que divierta ni que enseñe. Sin arte propio para Eco.
 - [x] Laboratorio, Inglés, Tareas y «Solo estudiar» quedan juntos en «Extras» (escritorio y Pausa). En el menú de título, «Extras» reemplaza a «Productividad». No se borró ninguna.
+
+## Mapa, inventario y dos misiones distintas (28-dic-2026, local, sin publicar)
+
+Motivo: «siento que todavía le falta». Las seis misiones se jugaban igual (casa, cinco puertas, cinco pasos), el mundo casi no participaba y al terminar no se abría nada.
+
+- [x] Inventario: monedas, objetos del hogar para comprar y poner, y un recuerdo por misión. Antes leía una tabla en la que nada escribía, así que siempre salía vacío.
+- [x] Mapa con el dibujo real de los cinco lugares, los puntos donde se interactúa, tu posición y el objetivo. Antes, dentro de casa, tu posición se pintaba sobre el plano de la calle.
+- [x] Monedas: los tres objetos cuestan 10, 4 y 6, las 20 que gana cada persona. Una prueba Go impide que el catálogo cueste más. Cambia el servidor: requiere desplegar Cloud Run.
+- [x] «El mensaje a la vista» ocurre en la azotea: se leen los mensajes de drones y se descifra uno girando una rueda. «Las huellas de las 02:17» ocurre en la calle: se escribe en la terminal y se caminan las pisadas en orden, sin flecha hasta el primer error.
+- [x] En pareja, lo que resuelve una persona en la misma parte le sirve a la otra después de comprobarlo. La pregunta propia no se comparte. No requirió cambios en el servidor.
+- [x] Final: Eco tiene dibujo y aparece en la calle, epílogo en el balcón, ventanas encendidas y letrero «Calle del Eco». Se abre «Avisos de Eco».
+- [x] Música por lugar, lluvia y efectos, hechos por código. Inglés pasa de tres a seis conversaciones. El laboratorio aclara que no ejecuta Java.
+- [x] Pruebas automáticas en `.github/workflows/ci.yml`, sin secretos ni despliegue.
+- [ ] Falta que las dos personas lo jueguen y digan si divierte. A solas no se ganan monedas. Las cuatro misiones de casa conservan la fórmula anterior. Nadie ha escuchado la música con atención. El flujo de CI no se ha ejecutado en GitHub.
+
+## La ciudad entera: 120 niveles jugables (28-dic-2026, local, sin publicar)
+
+- [x] 20 distritos, 120 niveles y 241 retos, contados por Nova, Bit, Tía Pixel y Eco. Se abre desde «Misión» y desde el escritorio, en cualquier momento después del capítulo 1.
+- [x] Cada caso que pasa enciende una ventana; cada nivel, un piso; cada distrito, su edificio. Con las 120 luces, amanece.
+- [x] Java y JavaScript en un intérprete propio dentro del navegador, compatible con la CSP de producción (sin `eval`). SQL en PGlite de solo lectura, comprobado con varios datos. HTML y CSS dibujados y medidos de verdad.
+- [x] Playwright jugó los 120 niveles por la interfaz con las cabeceras de `vercel.json`, y comprobó errores, pistas, guardado en la cuenta y teléfono emulado.
+- [ ] Nadie ha jugado los niveles todavía: las pruebas dicen que se pueden terminar, no que enseñen o diviertan. Faltan los 12 de React. No hay versión en pareja de los distritos. Spring, JPA, Angular, Docker y CI no se ejecutan. El catálogo sigue `designed`.

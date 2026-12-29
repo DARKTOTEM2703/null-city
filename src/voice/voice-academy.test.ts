@@ -1,7 +1,16 @@
 import{describe,expect,it}from'vitest';
-import{assessVoiceReply}from'./voiceRules';
+import{assessVoiceReply,type Scene}from'./voiceRules';
+import{SCENES}from'./scenes';
 
 describe('NULL//VOICE feedback',()=>{
+ it('los ejemplos de cada conversación, en A1 y A2, cumplen su propia guía',()=>{
+  for(const [id,s] of Object.entries(SCENES))for(const model of [s.model,s.a1.model])expect(assessVoiceReply(model,id as Scene).notes,model).toEqual([]);
+ });
+ it('orienta según la situación de trabajo',()=>{
+  expect(assessVoiceReply('Hello, good morning friend.','help').notes.join(' ')).toContain('cuál es el problema');
+  expect(assessVoiceReply('Someone deleted the names.','incident').notes.join(' ')).toContain('cuándo empezó');
+  expect(assessVoiceReply('I read your code.','review').notes.join(' ')).toContain('algo que cambiarías');
+ });
  it('reconoce una presentación sencilla sin puntuar acento ni afirmar dominio',()=>{
   const result=assessVoiceReply('Hi, my name is Alex. I am doing well, thank you.','nova');
   expect(result.words).toBe(11);

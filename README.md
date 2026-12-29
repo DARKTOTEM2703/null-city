@@ -1,6 +1,10 @@
 # NULL//CITY
 
-NULL//CITY es una academia cooperativa de formación Full Stack con Java/Spring Boot y Angular, inglés técnico progresivo y una campaña cerrada de 20 distritos/120 niveles, más 12 niveles opcionales de React.
+NULL//CITY es un juego de historia, para una o dos personas, donde se aprende SQL y ciberseguridad básica preguntándole a los datos de una ciudad que perdió sus nombres.
+
+**Qué se juega hoy:** el capítulo 1, seis misiones de ciberseguridad, el final y «La ciudad entera»: 20 distritos con 120 niveles de Java, SQL, web y oficio. Aparte, en «Extras», hay práctica de SQL, inglés y tareas.
+
+**Lo que conviene saber:** el Java de los niveles corre en un intérprete pequeño dentro del navegador, no en `javac`, y jugar un nivel no certifica dominio. Faltan los 12 niveles opcionales de React. El estado de cada parte está en [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md).
 
 ## Estado comprobado
 
