@@ -1,5 +1,33 @@
 # Hoja de ruta
 
+## Dónde estamos (28 de diciembre de 2026)
+
+Este resumen manda. Lo que sigue más abajo es el historial de cada entrega, y algunos de sus pendientes ya se resolvieron después. El estado por módulo está en [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md).
+
+**Se juega y está publicado**
+
+- [x] Capítulo 1, seis misiones de ciberseguridad, final con Eco, epílogo y «Avisos de Eco».
+- [x] La ciudad entera: 20 distritos, 120 niveles y 241 retos.
+- [x] Del otro lado del río: 12 niveles opcionales de React y 25 retos.
+- [x] Avance en la cuenta, mapa, inventario, música por lugar y distritos adaptados a teléfono y pantalla grande.
+
+**Para darlo por terminado**
+
+- [ ] Que las dos personas lo jueguen, con cuentas reales y al menos un teléfono físico. Nadie ha jugado los niveles.
+- [x] Los distritos 1 a 8 tienen cada uno su escena, y se ve qué falló. Siguen siendo sobre todo «escribe Java» (64 de 96 retos): cambió lo que pasa en pantalla, no el tipo de reto.
+- [ ] Cuatro de las seis misiones de ciberseguridad comparten forma y lugar.
+- [ ] Corregir lo que salga de esas partidas: dificultad, textos y ritmo.
+
+**Después, si se quiere**
+
+- [ ] Distritos en pareja. Hoy cada quien enciende su propia ciudad.
+- [ ] Java compilado de verdad: sigue bloqueado hasta probar su aislamiento. Los niveles usan un intérprete propio.
+- [ ] Música grabada, y más conversaciones de inglés.
+
+---
+
+# Historial de entregas
+
 ## Compatibilidad móvil (Playwright emulado comprobado localmente)
 
 - [x] Se mantienen WASD, flechas, Gamepad API y accesos de escritorio. En pantallas táctiles aparecen joystick virtual y botón contextual en ciudad/apartamento. La entrada usa el delta de Phaser y no aumenta frecuencia de mensajes WebSocket.
@@ -524,7 +552,7 @@ Motivo: «siento que todavía le falta». Las seis misiones se jugaban igual (ca
 - [x] Cada caso que pasa enciende una ventana; cada nivel, un piso; cada distrito, su edificio. Con las 120 luces, amanece.
 - [x] Java y JavaScript en un intérprete propio dentro del navegador, compatible con la CSP de producción (sin `eval`). SQL en PGlite de solo lectura, comprobado con varios datos. HTML y CSS dibujados y medidos de verdad.
 - [x] Playwright jugó los 120 niveles por la interfaz con las cabeceras de `vercel.json`, y comprobó errores, pistas, guardado en la cuenta y teléfono emulado.
-- [ ] Nadie ha jugado los niveles todavía: las pruebas dicen que se pueden terminar, no que enseñen o diviertan. Faltan los 12 de React. No hay versión en pareja de los distritos. Spring, JPA, Angular, Docker y CI no se ejecutan. El catálogo sigue `designed`.
+- [ ] Nadie ha jugado los niveles todavía: las pruebas dicen que se pueden terminar, no que enseñen o diviertan. No hay versión en pareja de los distritos. Spring, JPA, Angular, Docker y CI no se ejecutan. El catálogo sigue `designed`.
 
 ## React del otro lado del río, y pantallas de todos los tamaños (28-dic-2026, publicado: commit `8b13816`, Vercel `dpl_5LNiAm6AjhdrPazVaYqLgAw7MPiX`)
 
@@ -533,3 +561,9 @@ Motivo: «siento que todavía le falta». Las seis misiones se jugaban igual (ca
 - [x] En el mundo, la guía ya no queda debajo del control táctil ni el aviso de girar tapa los botones.
 - [x] Playwright juega los 12 por la interfaz y revisa seis tamaños de pantalla.
 - [ ] Falta en teléfonos físicos y que alguien los juegue.
+
+## Ocho escenas para los distritos 1 a 8 (28-dic-2026, local, sin publicar)
+
+- [x] Terminal que arranca, cruce con autos, mercado, antenas, taller de robots, biblioteca, letreros de neón y metro. Cada caso es un objeto: si acierta, funciona; si no, el auto se detiene, el robot queda en piezas o el tren se para a medio túnel.
+- [x] El editor recoloca el cursor en el mismo dibujo que el texto; antes, un cambio inmediato después de `{`, Tab o Enter podía caer en otro lugar.
+- [ ] Los distritos 9 a 20 conservan el edificio de ventanas. Falta que las dos personas digan si engancha.

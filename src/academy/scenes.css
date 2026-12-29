@@ -1,0 +1,92 @@
+/* Escenas de los distritos 1 a 8. Estado base = quieto; .on = funciona; .off = se ve cómo falla.
+   El movimiento solo existe si no se pidió reducirlo, y el estado final es el mismo con o sin él. */
+.sc{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;width:min(560px,100%);height:94%}
+.sc>ul{display:flex;gap:14px;width:100%;min-height:0;margin:auto 0;padding:4px;overflow:auto;list-style:none}
+.sc svg{display:block;width:100%;height:auto;overflow:visible;shape-rendering:geometricPrecision}
+.sc-t{display:flex;flex-direction:column;gap:2px;min-width:0;color:#d3cfe0;font-size:14px;line-height:1.3;overflow-wrap:anywhere}.sc-t b{font-weight:600}.sc-t em{display:-webkit-box;overflow:hidden;color:#fff;font:600 14px/1.35 ui-monospace,monospace;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.sc .off em{color:#ffb4a8}
+
+/* 1 · Terminal */
+.sc-boot{gap:0;height:auto;max-height:94%;align-self:center;padding:26px 26px 54px;background:#2c3340;border:3px solid #4b5568;border-radius:18px 18px 8px 8px;box-shadow:inset 0 -26px 0 #232a36}
+.sc-boot .ac-sign{position:absolute;bottom:8px;padding:2px 14px;font-size:15px}
+.sc-crt{width:100%;padding:16px 18px 0;background:#04140f;border-radius:14px 14px 0 0;color:#5fd6a0;font:600 15px/1.5 ui-monospace,monospace}.sc-crt p{margin:0}.sc-crt i{position:absolute;right:26px;bottom:20px;width:12px;height:12px;border-radius:50%;background:#7a2f2f}
+.sc-crt .sc-ready{height:0;overflow:hidden;color:#04140f}
+.sc-boot>ul{flex-direction:column;gap:2px;min-height:170px;margin:0;padding:10px 18px 18px;background:repeating-linear-gradient(#04140f 0 2px,#062019 2px 4px);border-radius:0 0 14px 14px}
+.sc-boot li{display:flex;gap:12px;padding:5px 0;font-family:ui-monospace,monospace}.sc-boot .sc-mark{flex:none;color:#5b7a6c;font-weight:700}.sc-boot .sc-t{color:#8fe8c0;font-family:inherit}.sc-boot em{color:#d8ffec}
+.sc-boot .on .sc-mark{color:#7dffb8}.sc-boot .off .sc-mark{color:#ff8a7a}
+.done .sc-boot .sc-crt i{background:#7dffb8;box-shadow:0 0 16px #7dffb8}.done .sc-crt .sc-ready{height:auto;margin-top:8px;padding:2px 10px;background:#7dffb8;font-weight:800;text-align:center}.done .sc-boot{box-shadow:inset 0 -26px 0 #232a36,0 0 90px #3dffa866}
+
+/* 2 · Cruce */
+.sc-gate>ul{flex-direction:column;gap:6px}.sc-gate li{padding:8px 14px 0;background:#1a1930;border-radius:6px}.sc-gate .sc-t{flex-direction:row;justify-content:space-between;gap:12px}
+.sc-gate .car>path:first-child{fill:hsl(var(--k) 75% 62%)}.sc-gate .post{fill:#0b0c18;stroke:#8a86a0;stroke-width:2}.sc-gate .pass,.sc-gate .halt{fill:none;stroke-width:3;stroke-linecap:round;opacity:0}.sc-gate .pass{stroke:#6dffb0}.sc-gate .halt{stroke:#ff8a94}
+.sc-gate .arm{transform-origin:153px 17px}.sc-gate .on .pass,.sc-gate .off .halt{opacity:1}.sc-gate .on .post{stroke:#6dffb0}.sc-gate .off .post{stroke:#ff8a94}
+.sc-gate .on .arm{transform:rotate(82deg)}.sc-gate .on .car{transform:translateX(238px)}.sc-gate .off .car{transform:translateX(44px)}
+
+/* 3 · Mercado */
+.sc-stall>ul{flex-wrap:wrap;justify-content:center;align-content:center;gap:18px}.sc-stall li{width:clamp(120px,38%,190px);text-align:center}.sc-stall .sc-t{margin-top:4px;align-items:center}
+.sc-stall .wood{fill:#7a4d33}.sc-stall .inside{fill:#120d18}.sc-stall .aw{fill:hsl(var(--k) 30% 34%)}.sc-stall .aw2{fill:#7d7788}.sc-stall .bulb{fill:#4a4454}.sc-stall .goods{fill:#3b3547}
+.sc-stall .on .aw{fill:hsl(var(--k) 72% 56%)}.sc-stall .on .aw2{fill:#fff1dc}.sc-stall .on .inside{fill:#6b4420}.sc-stall .on .goods{fill:hsl(var(--k) 85% 72%)}.sc-stall .on .bulb{fill:#fff3b8;filter:drop-shadow(0 0 9px #ffd27a)}
+.sc-stall .off .goods{transform:translateY(16px) rotate(6deg);transform-origin:48px 50px;opacity:.5}
+
+/* 4 · Antenas */
+.sc-mast>ul{flex-wrap:wrap;justify-content:center;align-content:flex-end;gap:26px 18px;padding-top:26px}.sc-mast li{width:clamp(100px,38%,190px);text-align:center}.sc-mast .sc-t{margin-top:6px;align-items:center}
+.sc-mast .waves{fill:none;stroke:#7fd4ff;stroke-width:3;stroke-linecap:round;opacity:0}.sc-mast .tip{fill:#4a5270}
+.sc-mast .on .waves{opacity:1}.sc-mast .on .tip{fill:#c4f0ff;filter:drop-shadow(0 0 10px #7fd4ff)}.sc-mast .off .tip{fill:#ff6b6b}
+
+/* 5 · Taller de robots */
+.sc-robot>ul{flex-wrap:wrap;justify-content:center;align-content:center;gap:16px}.sc-robot li{width:clamp(100px,29%,175px);text-align:center}.sc-robot .sc-t{margin-top:6px;align-items:center}
+.sc-robot g{fill:hsl(var(--k) 14% 46%)}.sc-robot .dark{fill:#14121f}.sc-robot .floor{fill:#4d4236}.sc-robot .eyes,.sc-robot .heart{fill:#3a3648}
+/* Desarmado: la cabeza a un lado, los brazos en el piso. */
+.sc-robot li:not(.on) .head{transform:translate(-22px,56px) rotate(-14deg);transform-origin:46px 26px}.sc-robot li:not(.on) .arms{transform:translateY(26px)}.sc-robot li:not(.on) .torso{transform:translateY(18px)}.sc-robot li:not(.on) .legs{opacity:.0}
+.sc-robot .on g{fill:hsl(var(--k) 62% 60%)}.sc-robot .on .eyes,.sc-robot .on .heart{fill:#eafff8;filter:drop-shadow(0 0 6px #8ff)}
+
+/* 6 · Biblioteca */
+.sc-book>ul{flex-wrap:wrap;align-content:center;justify-content:center;gap:26px 10px;padding:14px 18px 0}.sc-book li{position:relative;width:clamp(92px,28%,140px);height:190px;border-bottom:12px solid #6b442c;box-shadow:0 5px 0 #452a1b}
+.sc-book li::before,.sc-book li::after{content:"";position:absolute;bottom:0;width:9px;height:112px;background:#3d3350;border-radius:2px 2px 0 0}.sc-book li::before{left:-5px}.sc-book li::after{right:-5px;height:94px;background:#4d3a44}
+.sc-book .sc-vol{position:absolute;inset:auto 6px 0;display:flex;align-items:center;justify-content:center;height:160px;padding:8px 5px;background:linear-gradient(90deg,hsl(var(--k) 22% 24%),hsl(var(--k) 22% 32%) 16%,hsl(var(--k) 22% 25%));border-radius:3px 3px 0 0;text-align:center;transform-origin:0 100%}
+.sc-book .sc-vol .sc-t{color:#fff}.sc-book em{font-size:13px;-webkit-line-clamp:4}
+.sc-book .on .sc-vol{background:linear-gradient(90deg,hsl(var(--k) 58% 34%),hsl(var(--k) 62% 48%) 16%,hsl(var(--k) 58% 36%));box-shadow:0 0 26px hsl(var(--k) 85% 60%/.6)}.sc-book .on .sc-vol::after{content:"";position:absolute;inset:7px 5px auto;height:3px;background:#ffd98f}
+.sc-book .off .sc-vol{transform:rotate(11deg)}
+
+/* 7 · Neón */
+.sc-neon>ul{flex-wrap:wrap;justify-content:center;align-content:center;gap:20px 16px}.sc-neon li{flex:0 1 auto;max-width:100%}
+.sc-tube{display:block;min-width:130px;padding:12px 20px;border:3px solid #544d63;border-radius:12px;background:#0d0a16;text-align:center}.sc-neon .sc-t b{color:#a7a2b6;font-size:13px}.sc-neon em{font-size:20px;-webkit-line-clamp:3}
+.sc-neon .on .sc-tube{border-color:hsl(var(--k) 100% 74%);box-shadow:0 0 26px hsl(var(--k) 100% 58%/.75),inset 0 0 18px hsl(var(--k) 100% 58%/.45)}.sc-neon .on em{color:hsl(var(--k) 100% 86%);text-shadow:0 0 14px hsl(var(--k) 100% 60%)}.sc-neon .on b{color:#e8e2f0}
+.sc-neon .off .sc-tube{border-style:dashed;border-color:#8f5560}
+.sc-neon li:nth-child(even) .sc-tube{border-radius:28px}
+
+/* 8 · Metro */
+.sc-metro>ul{flex-direction:column;gap:14px}.sc-metro li{padding:10px 16px 6px;background:#0c1512;border-radius:8px}.sc-metro .sc-t{flex-direction:row;justify-content:space-between;gap:12px;margin-bottom:6px}
+.sc-metro .rail{stroke:hsl(var(--k) 25% 36%);stroke-width:6;stroke-linecap:round}.sc-metro .stops{fill:#0c1512;stroke:hsl(var(--k) 25% 46%);stroke-width:3}.sc-metro .train{fill:hsl(var(--k) 22% 52%)}
+.sc-metro .on .rail{stroke:hsl(var(--k) 85% 60%)}.sc-metro .on .stops{stroke:hsl(var(--k) 90% 74%)}.sc-metro .on .last{fill:#ffe9a8;filter:drop-shadow(0 0 9px #ffd27a)}.sc-metro .on .train{fill:hsl(var(--k) 85% 68%);transform:translateX(224px)}
+.sc-metro .off .train{transform:translateX(96px);fill:#ff8a7a}
+
+@media(prefers-reduced-motion:no-preference){
+  .sc-boot li{animation:sc-line .3s calc(var(--i)*.16s) backwards steps(6)}
+  .done .sc-ready{animation:sc-fade .4s .8s backwards}
+  .sc-gate .on .car{animation:sc-drive 1.1s calc(var(--i)*.14s + .15s) backwards cubic-bezier(.5,0,.3,1)}.sc-gate .off .car{animation:sc-brake .7s calc(var(--i)*.14s) backwards cubic-bezier(.2,1.4,.5,1)}.sc-gate .on .arm{animation:sc-lift .35s calc(var(--i)*.14s) backwards}
+  .sc-stall .on svg{animation:sc-pop .45s calc(var(--i)*.14s) backwards cubic-bezier(.3,1.6,.6,1)}.sc-stall .off .goods{animation:sc-tumble .5s calc(var(--i)*.14s) backwards}
+  .sc-mast .on .waves path{animation:sc-wave 1.5s calc(var(--i)*.14s) 3 backwards}.sc-mast .on .waves path:nth-child(2){animation-delay:calc(var(--i)*.14s + .18s)}.sc-mast .on .waves path:nth-child(3){animation-delay:calc(var(--i)*.14s + .36s)}
+  .sc-robot .on .head{animation:sc-head .6s calc(var(--i)*.16s + .2s) backwards cubic-bezier(.3,1.5,.6,1)}.sc-robot .on .arms{animation:sc-arms .4s calc(var(--i)*.16s + .1s) backwards}.sc-robot .on .torso{animation:sc-torso .3s calc(var(--i)*.16s) backwards}.done .sc-robot .on svg{animation:sc-hop .5s calc(var(--i)*.12s + 1s) 2}
+  .sc-vol .on .sc-vol{animation:sc-shelve .5s calc(var(--i)*.14s) backwards cubic-bezier(.3,1.3,.6,1)}.sc-book .off .sc-vol{animation:sc-lean .5s calc(var(--i)*.14s) backwards cubic-bezier(.3,1.8,.6,1)}
+  .sc-neon .on .sc-tube{animation:sc-glow .55s calc(var(--i)*.14s) backwards}
+  .sc-metro .on .train{animation:sc-ride 1.2s calc(var(--i)*.14s) backwards cubic-bezier(.45,0,.2,1)}.sc-metro .off .train{animation:sc-stuck .8s calc(var(--i)*.14s) backwards cubic-bezier(.2,.8,.4,1)}
+}
+@keyframes sc-line{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes sc-fade{from{opacity:0}}
+@keyframes sc-drive{from{transform:translateX(44px)}}@keyframes sc-brake{from{transform:translateX(0)}}@keyframes sc-lift{from{transform:none}}
+@keyframes sc-pop{from{scale:.86;opacity:.5}}@keyframes sc-tumble{from{transform:none;opacity:1}}
+@keyframes sc-wave{0%{opacity:0}40%{opacity:1}100%{opacity:.75}}
+@keyframes sc-head{from{transform:translate(-22px,56px) rotate(-14deg)}}@keyframes sc-arms{from{transform:translateY(26px)}}@keyframes sc-torso{from{transform:translateY(18px)}}@keyframes sc-hop{50%{translate:0 -9px}}
+@keyframes sc-shelve{from{transform:translateY(-46px) rotate(-6deg);opacity:0}}@keyframes sc-lean{from{transform:none}}
+@keyframes sc-glow{0%{border-color:#544d63;box-shadow:none}55%{box-shadow:0 0 8px hsl(var(--k) 100% 58%/.4)}}
+@keyframes sc-ride{from{transform:none}}@keyframes sc-stuck{from{transform:none}}
+
+@media(max-width:900px) and (orientation:portrait),(max-width:600px){
+  .sc-mast li,.sc-stall li,.sc-robot li{width:clamp(88px,29%,150px)}.sc-book li{height:150px}.sc-book .sc-vol{height:124px}
+  .sc{height:auto;gap:12px;padding-bottom:16px}.sc>ul{margin:0;gap:12px;overflow:visible}.sc-boot{padding:14px 14px 44px}.sc-boot>ul{min-height:0}.sc-mast>ul{padding-top:20px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .sc{height:100%;gap:6px}.sc-t,.sc-t em{font-size:12px}.sc>ul{gap:8px}.sc-boot{padding:8px 10px 32px;max-height:100%}.sc-boot>ul{min-height:0}.sc-boot .sc-crt p:first-of-type{display:none}.sc-boot .ac-sign{bottom:3px;font-size:13px}
+  .sc-stall li,.sc-robot li{width:72px}.sc-mast li{width:64px}.sc-mast>ul{padding-top:18px}.sc-book li{height:104px}.sc-book li::before,.sc-book li::after{height:66px}.sc-book .sc-vol{height:86px}.sc-tube{min-width:80px;padding:6px 10px}.sc-neon em{font-size:14px}.sc-gate li,.sc-metro li{padding:4px 8px 2px}
+}

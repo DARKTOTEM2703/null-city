@@ -78,6 +78,23 @@ test('en cualquier pantalla se lee, se escribe y se ven las luces, sin nada enci
  }finally{await c.close()}
 });
 
+test('los distritos 1 a 8 tienen cada uno su escena, y muestra qué falló',async({page})=>{
+ await page.setViewportSize({width:1366,height:768});await enter(page,'Nico');await openTool(page,'open-city');const seen=new Set<string>();
+ for(let n=1;n<=8;n++){await page.getByTestId(`ac-d${n}`).click();await page.getByTestId('ac-l2').click();const s=page.getByTestId('ac-scene');seen.add((await s.getAttribute('data-scene'))!);
+  // Todo lo que hay en la escena cabe a lo ancho.
+  expect(await s.evaluate(e=>{const b=e.getBoundingClientRect();return [...e.querySelectorAll('li')].every(l=>{const r=l.getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1})}),`distrito ${n}`).toBe(true);await page.getByTestId('ac-back').click()}
+ expect(seen.size).toBe(8);
+ await page.getByTestId('ac-d2').click();await page.getByTestId('ac-l1').click();await page.getByTestId('ac-run').click();const lanes=page.locator('[data-testid=ac-lights] li');await expect(lanes.nth(0)).toHaveClass('off');await expect(lanes.nth(2)).toHaveClass('on');await page.waitForTimeout(1500);
+ const x=(i:number)=>lanes.nth(i).locator('.car').evaluate(e=>e.getBoundingClientRect().left);expect(await x(2)).toBeGreaterThan(await x(0)+80);
+});
+
+test('escribir rápido en un equipo lento no revuelve el código',async({page})=>{
+ await enter(page,'Rayo');await openTool(page,'open-city');await page.getByTestId('ac-d2').click();await page.getByTestId('ac-l1').click();const code=page.getByTestId('ac-code');await code.fill('');
+ await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate',{rate:6});
+ await code.pressSequentially('boolean abre(int bateria) {\nif (bateria < 20) {\nreturn false;\n}\nreturn true;\n}',{delay:0});
+ await expect(code).toHaveValue('boolean abre(int bateria) {\n  if (bateria < 20) {\n    return false;\n  }\n  return true;\n}');await page.getByTestId('ac-run').click();await expect(page.getByTestId('ac-say')).toHaveText('La puerta por fin sabe lo que quiere.');
+});
+
 test('equivocarse enseña: error con su línea, pistas, ventanas a medias y «Enséñame cómo»',async({page})=>{
  await page.setViewportSize({width:1366,height:768});await enter(page,'Ana');await openTool(page,'open-city');await page.screenshot({path:`${OUT}/ciudad-vacia.png`});
  await page.getByTestId('ac-d2').click();await page.getByTestId('ac-l2').click();const code=page.getByTestId('ac-code'),say=page.getByTestId('ac-say');

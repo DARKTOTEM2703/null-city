@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 
 const WORDS: Record<string, string> = {
   java: 'abstract|boolean|break|case|catch|char|class|continue|default|do|double|else|enum|extends|final|finally|for|if|implements|instanceof|int|interface|long|new|null|private|protected|public|record|return|static|super|switch|this|throw|throws|true|false|try|var|void|while|yield',
@@ -18,9 +18,10 @@ export const Code = ({ code, lang }: { code: string; lang: string }) => <>{paint
 const KEYS: Record<string, string[]> = { code: ['{', '}', '(', ')', '[', ']', ';', '"', '=', '.'], sql: ["'", '*', ',', '=', '<', '>', '(', ')', '%', '.'], html: ['<', '>', '/', '"', '='], css: ['{', '}', ':', ';', '.', '-', '(', ')', '@'] };
 /** Editor chico: colores, números de línea y la línea con error marcada. Tab pone dos espacios; Ctrl+Enter ejecuta. */
 export function Editor({ value, lang, bad, disabled, onChange, onRun, inputRef }: { value: string; lang: string; bad?: number; disabled?: boolean; onChange: (v: string) => void; onRun: () => void; inputRef: (el: HTMLTextAreaElement | null) => void }) {
-  const back = useRef<HTMLPreElement>(null), lines = value.split('\n'), colors = useMemo(() => <Code code={`${value}\n`} lang={lang} />, [value, lang]);
-  const put = (el: HTMLTextAreaElement, text: string, from = el.selectionStart) => { const to = el.selectionEnd, next = value.slice(0, from) + text + value.slice(to); onChange(next); requestAnimationFrame(() => el.setSelectionRange(from + text.length, from + text.length)); };
-  const area = useRef<HTMLTextAreaElement | null>(null);
+  const area = useRef<HTMLTextAreaElement | null>(null), caret = useRef<number | null>(null), back = useRef<HTMLPreElement>(null), lines = value.split('\n'), colors = useMemo(() => <Code code={`${value}\n`} lang={lang} />, [value, lang]);
+  const put = (el: HTMLTextAreaElement, text: string, from = el.selectionStart) => { const to = el.selectionEnd, next = value.slice(0, from) + text + value.slice(to); caret.current = from + text.length; onChange(next); };
+  // El cursor se coloca en el mismo dibujo que el texto: si esperara un cuadro, en un equipo lento la siguiente letra caería en otro lugar.
+  useLayoutEffect(() => { if (caret.current === null) return; area.current?.setSelectionRange(caret.current, caret.current); caret.current = null; }, [value]);
   return (<>
     <div className="ac-editor" style={{ '--rows': Math.max(4, Math.min(16, lines.length + 1)) } as React.CSSProperties}>
       <ol aria-hidden="true">{lines.map((_, i) => <li key={i} className={i + 1 === bad ? 'bad' : undefined}>{i + 1}</li>)}</ol>

@@ -9,6 +9,7 @@ import { playCue, playLight } from '../game/soundtrack';
 import { compareRows, type Row } from '../labs/sqlChallenges';
 import { Code, Editor } from './Editor';
 import { ReactGlass } from './ReactGlass';
+import { Scene, hasScene } from './Scenes';
 import { joined, judgeCode, judgeGap, shuffled, termFits, type Light, type Verdict } from './judge';
 import type { District, Level, SqlTask, Task, TermTask, WebTask } from './types';
 
@@ -103,14 +104,14 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
     <div className={`ac-level ${solved ? 'won' : ''} ${done ? 'done' : ''}`} style={{ '--hue': district.hue } as React.CSSProperties}>
       <section ref={scene} className="ac-scene" aria-label="El edificio">
         <div className="ac-stars" aria-hidden="true" /><div className="ac-far" aria-hidden="true" />
-        <div className={`ac-building ${glass ? 'glass' : ''}`}>
+        {hasScene(district.n) ? <Scene n={district.n} name={level.name} lights={lights} ran={Boolean(verdict)} run={run} lit={done || played || solved} /> : <div className={`ac-building ${glass ? 'glass' : ''}`}>
           <span className={`ac-sign ${done || played ? 'on' : ''}`}>{level.name}</span>
           {!glass && <span className="ac-floors" aria-hidden="true">{Array.from({ length: 5 }, (_, f) => <i key={f} style={{ '--f': f } as React.CSSProperties} />)}</span>}
           {task.k === 'web' && <div className="ac-frame" style={{ '--w': `${task.width ?? 560}px`, '--s': (task.width ?? 560) <= 400 ? 0.8 : innerWidth < 420 ? 0.5 : 0.62 } as React.CSSProperties}><iframe ref={frame} title="Tu página" sandbox="allow-same-origin" srcDoc={page(task)} /></div>}
           {live && task.k === 'code' && <div className="ac-frame ac-alive" style={{ '--w': '480px', '--s': 0.8 } as React.CSSProperties}><ReactGlass key={key} code={joined(task, text)} show={live.show} net={live.net} /></div>}
           <ul key={run} data-testid="ac-lights">{lights.map((l, i) => <li key={i} className={verdict ? (l.on ? 'on' : 'off') : undefined} data-on={l.on} style={{ '--i': i } as React.CSSProperties}><b>{l.label}</b>{verdict && l.got && <span title={l.got}>{l.got}</span>}</li>)}</ul>
 <i className="ac-door" aria-hidden="true" />
-        </div>
+        </div>}
         <div className="ac-street" aria-hidden="true" />
         {done && <div className="ac-sparks" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ '--n': i } as React.CSSProperties} />)}</div>}
       </section>
