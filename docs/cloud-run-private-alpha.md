@@ -367,3 +367,10 @@ CLOUDSDK_CORE_ACCOUNT=correo@example.com gcloud run services update-traffic null
 - Solo frontend: Vercel `dpl_6uxuheghWAxxdssGPEVXfV1mrwWn` READY, del commit `1741071`. Cloud Run y Neon sin cambios. Rollback del frontend: `dpl_BJ3qpDFEGDhjHV2uLMmgcQNkm2qA`.
 - Comprobado en la URL pública: los archivos de `/java/v1/` responden 200, con su propia CSP e inmutables; la portada no lleva `'unsafe-eval'`; un Chromium limpio abrió Java en 0.8 s y terminó su primer programa en 3.5 s. Pruebas `@cloud` 2/2, sin usar invitaciones.
 - En los primeros segundos tras publicar, `/java/v1/` respondió 404 y luego 200: esperar un momento antes de comprobar.
+
+## Repaso, datos propios y servidor ordenado (29-dic-2026)
+
+- Orden: migración, backend, frontend. Neon `nullcity-alpha`: se aplicó solo `012_notebook_delete.sql` con `migrate-cloud` (SHA-256 `15263e257334e0166e7a96ddca39b224cfd38b678433a91a72d07d1378696cee`); `nullcity_app` recibió `DELETE` en `notebook_entries`. Historial 001–012. `production` no se tocó.
+- Imagen `orden-fd7966048317`, digest `sha256:11a18927ff59ede29132faedfcb00688e58f6f393094d352cbdb2265cccc809e`, del commit `fd79660`. Revisión `null-city-00019-zob`, misma configuración; se verificó sin tráfico y pasó a 100%. Rollback: `null-city-00017-dub` (tiene pgx 5.7.2, con avisos de seguridad conocidos).
+- Vercel: `dpl_CKf2GLEUVA2fzG72CHPBx3hVScwu` READY. Rollback del frontend: `dpl_6uxuheghWAxxdssGPEVXfV1mrwWn`.
+- Comprobado en público: salud, 401 sin token, CORS y su caché de dos horas, WebSocket 101/403 y las pruebas `@cloud`, sin usar invitaciones. Antes de publicar: 73 de 73 E2E locales, unitarias, `go test -race`. No probado: borrar una nota con una cuenta real.

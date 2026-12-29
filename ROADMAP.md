@@ -11,9 +11,6 @@ Este resumen manda. El detalle de cada entrega está en [docs/HISTORIAL.md](docs
 - [x] Del otro lado del río: 12 niveles opcionales de React y 25 retos.
 - [x] Avance en la cuenta, mapa, inventario, música por lugar y distritos adaptados a teléfono y pantalla grande.
 - [x] Java real en el navegador (javac en WebAssembly, gratis y sin servidor) como segunda opinión en los 78 retos de Java. Todas las referencias dan lo mismo que en el juego. Probado en Chromium de escritorio; falta un teléfono físico, por memoria y descarga (unos 4.5 MB la primera vez).
-
-**Hecho, sin publicar**
-
 - [x] Repaso espaciado de lo ya encendido, sin rachas ni castigos. Vive en el navegador: aún no viaja con la cuenta.
 - [x] «Prueba con tus datos» en los retos con `Scanner`.
 - [x] Conector de PostgreSQL y dependencias de Go actualizados: sin avisos de seguridad conocidos al 29 de diciembre.
@@ -28,6 +25,7 @@ Este resumen manda. El detalle de cada entrega está en [docs/HISTORIAL.md](docs
 
 **Después, si se quiere**
 
+- [ ] Dividir `main.tsx` (unas 2,000 líneas) y `Apartment.tsx` (1,500), poco a poco y con las pruebas completas.
 - [ ] Crecer a más de dos cuentas: abrir el registro, límites por persona y un canal compartido entre instancias. Hoy el servidor corre en una sola, a propósito.
 - [ ] Distritos en pareja. Hoy cada quien enciende su propia ciudad.
 - [ ] Java en servidores: sigue bloqueado hasta probar su aislamiento. Los niveles ya no lo necesitan.
