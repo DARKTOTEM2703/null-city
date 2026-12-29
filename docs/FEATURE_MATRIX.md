@@ -22,4 +22,4 @@ Actualizado: 28 de diciembre de 2026. «Funciona» significa que hay una prueba 
 | 12 niveles opcionales de React | Solo diseño | Catálogo validado en estructura | Escribirlos |
 | Evaluación académica del catálogo | Pendiente | Todo sigue `designed`: jugar un nivel no certifica dominio | Evaluador Java aislado y validación con estudiantes |
 | Teléfonos | Parcial | Probado en navegador que imita teléfonos | Equipos físicos |
-| Pruebas automáticas al subir cambios | Preparado | `.github/workflows/ci.yml`: unitarias, contenido, build y servidor con base desechable | Se activa al subirlo a GitHub. Las pruebas de navegador siguen siendo locales |
+| Pruebas automáticas al subir cambios | Funciona | `.github/workflows/ci.yml`: unitarias, contenido, build y servidor con base desechable | Las pruebas de navegador siguen siendo locales |

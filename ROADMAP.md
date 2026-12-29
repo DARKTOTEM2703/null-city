@@ -504,7 +504,7 @@ Motivo: «sale flotando», «no tiene animación», «los objetos no tienen sent
 - [ ] Falta que las dos personas la jueguen: las pruebas demuestran que se puede terminar, no que divierta ni que enseñe. Sin arte propio para Eco.
 - [x] Laboratorio, Inglés, Tareas y «Solo estudiar» quedan juntos en «Extras» (escritorio y Pausa). En el menú de título, «Extras» reemplaza a «Productividad». No se borró ninguna.
 
-## Mapa, inventario y dos misiones distintas (28-dic-2026, local, sin publicar)
+## Mapa, inventario y dos misiones distintas (28-dic-2026, publicado: commit `8fc98d0`, Cloud Run `null-city-00017-dub`, Vercel `dpl_BWQWLWEF7ehG39VU63tUxbqVPmAs`)
 
 Motivo: «siento que todavía le falta». Las seis misiones se jugaban igual (casa, cinco puertas, cinco pasos), el mundo casi no participaba y al terminar no se abría nada.
 
@@ -516,9 +516,9 @@ Motivo: «siento que todavía le falta». Las seis misiones se jugaban igual (ca
 - [x] Final: Eco tiene dibujo y aparece en la calle, epílogo en el balcón, ventanas encendidas y letrero «Calle del Eco». Se abre «Avisos de Eco».
 - [x] Música por lugar, lluvia y efectos, hechos por código. Inglés pasa de tres a seis conversaciones. El laboratorio aclara que no ejecuta Java.
 - [x] Pruebas automáticas en `.github/workflows/ci.yml`, sin secretos ni despliegue.
-- [ ] Falta que las dos personas lo jueguen y digan si divierte. A solas no se ganan monedas. Las cuatro misiones de casa conservan la fórmula anterior. Nadie ha escuchado la música con atención. El flujo de CI no se ha ejecutado en GitHub.
+- [ ] Falta que las dos personas lo jueguen y digan si divierte. A solas no se ganan monedas. Las cuatro misiones de casa conservan la fórmula anterior. Nadie ha escuchado la música con atención.
 
-## La ciudad entera: 120 niveles jugables (28-dic-2026, local, sin publicar)
+## La ciudad entera: 120 niveles jugables (28-dic-2026, publicado: commit `8fc98d0`, misma entrega)
 
 - [x] 20 distritos, 120 niveles y 241 retos, contados por Nova, Bit, Tía Pixel y Eco. Se abre desde «Misión» y desde el escritorio, en cualquier momento después del capítulo 1.
 - [x] Cada caso que pasa enciende una ventana; cada nivel, un piso; cada distrito, su edificio. Con las 120 luces, amanece.

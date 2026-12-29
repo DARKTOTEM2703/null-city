@@ -339,3 +339,10 @@ CLOUDSDK_CORE_ACCOUNT=correo@example.com gcloud run services update-traffic null
 
 - Solo frontend: Vercel `dpl_5hZtLVkiq2KVF7bNQckmb1yLVqwz` READY, del commit `9c0f6c2`. Cloud Run sigue en `null-city-00015-wur` y Neon no cambió. Rollback del frontend: `dpl_B179pFTBHnthgsEBorvSnrrpfCNy`.
 - Comprobado en público: revisión del backend 10/10, dos pruebas `@cloud` y el contenido nuevo en el bundle, sin usar invitaciones. No probado en línea con cuentas reales.
+
+## La ciudad entera (28-dic-2026)
+
+- Orden: backend y luego frontend. En el servidor solo cambian los precios del hogar (10, 4 y 6). Neon: sin migraciones.
+- Imagen `ciudad-8fc98d0354b5`, digest `sha256:606ef29d5b02dc930586009eb3a2b176bc0228b99e56183159c695aae63f48a4`, del commit `8fc98d0`. Revisión `null-city-00017-dub`, misma configuración; se verificó sin tráfico y pasó a 100%. Rollback: `null-city-00015-wur`.
+- Vercel: `dpl_BWQWLWEF7ehG39VU63tUxbqVPmAs` READY. Rollback del frontend: `dpl_5hZtLVkiq2KVF7bNQckmb1yLVqwz`. Ese frontend no conoce los distritos: al guardar, quitaría sus luces de la cuenta.
+- Comprobado en público: `/health`, `/health/db`, 401 sin token, CORS, WebSocket 101/403, los 120 niveles en el bundle y dos pruebas `@cloud`, sin usar invitaciones. El flujo de GitHub Actions pasó. No probado en línea con cuentas reales.
