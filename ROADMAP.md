@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-## Dónde estamos (28 de diciembre de 2026)
+## Dónde estamos (29 de diciembre de 2026)
 
 Este resumen manda. Lo que sigue más abajo es el historial de cada entrega, y algunos de sus pendientes ya se resolvieron después. El estado por módulo está en [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md).
 
@@ -568,7 +568,7 @@ Motivo: «siento que todavía le falta». Las seis misiones se jugaban igual (ca
 - [x] El editor recoloca el cursor en el mismo dibujo que el texto; antes, un cambio inmediato después de `{`, Tab o Enter podía caer en otro lugar.
 - [ ] Los distritos 9 a 20 conservan el edificio de ventanas. Falta que las dos personas digan si engancha.
 
-## Los retos, comparados con los lenguajes de verdad (29-dic-2026, local, sin publicar)
+## Los retos, comparados con los lenguajes de verdad (29-dic-2026, publicado: commit `cfb36f3`, Vercel `dpl_BJ3qpDFEGDhjHV2uLMmgcQNkm2qA`)
 
 - [x] Las 78 respuestas de Java se compilaron con `javac` 21: mismos resultados en los 241 casos. Las de JavaScript, con Node 24. El primer dibujo de los 18 retos de React, con React 19.
 - [x] Se probaron formas distintas de resolver bien. Diez de Java y varias de JavaScript no se entendían (`&`, `>>`, `compute`, iteradores, `break` con etiqueta, varargs, expresiones regulares, campos privados…); ya funcionan.

@@ -356,3 +356,8 @@ CLOUDSDK_CORE_ACCOUNT=correo@example.com gcloud run services update-traffic null
 
 - Solo frontend: Vercel `dpl_3qszMHqrmieegPRydWU94MYLqDJL` READY, del commit `4b14e83`. Cloud Run y Neon sin cambios. Rollback del frontend: `dpl_5LNiAm6AjhdrPazVaYqLgAw7MPiX`.
 - Comprobado en público: backend, escenas en el bundle y dos pruebas `@cloud`, sin usar invitaciones.
+
+## Más formas correctas de resolver (29-dic-2026)
+
+- Solo frontend: Vercel `dpl_BJ3qpDFEGDhjHV2uLMmgcQNkm2qA` READY, del commit `cfb36f3`. Cloud Run y Neon sin cambios. Rollback del frontend: `dpl_3qszMHqrmieegPRydWU94MYLqDJL`.
+- Comprobado en público: backend, contenido nuevo en el bundle y dos pruebas `@cloud`, sin usar invitaciones. No probado con cuentas reales.
