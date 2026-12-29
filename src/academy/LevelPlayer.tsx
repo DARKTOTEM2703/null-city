@@ -10,10 +10,21 @@ import { compareRows, type Row } from '../labs/sqlChallenges';
 import { Code, Editor } from './Editor';
 import { ReactGlass } from './ReactGlass';
 import { Scene, hasScene } from './Scenes';
+import { TraceForm } from './TraceForm';
 import { TryInput } from './TryInput';
 import { checkReal } from './java/check';
 import { JavaStopped, javaIsEasy, runJava } from './java/client';
-import { joined, judgeCode, judgeGap, shuffled, termFits, type Light, type Verdict } from './judge';
+import {
+  joined,
+  judgeCode,
+  judgeGap,
+  judgeTrace,
+  shuffled,
+  termFits,
+  traceAnswers,
+  type Light,
+  type Verdict,
+} from './judge';
 import type { District, Level, SqlTask, Task, TermTask, WebTask } from './types';
 
 const NAMES = { bit: 'Bit', nova: 'Nova', tia: 'Tía Pixel', eco: 'Eco' } as const;
@@ -23,15 +34,17 @@ const idle = (t: Task): Light[] => {
       ? t.cases.map((c) => c.label)
       : t.k === 'web'
         ? t.checks.map((c) => c.label)
-        : t.k === 'gap'
-          ? t.gaps.map((_, i) => `Hueco ${i + 1}`)
-          : t.k === 'order'
-            ? t.lines.map((_, i) => `Paso ${i + 1}`)
-            : t.k === 'term'
-              ? t.steps.map((_, i) => `Paso ${i + 1}`)
-              : t.k === 'sql'
-                ? ['Tu pregunta']
-                : ['Tu respuesta'];
+        : t.k === 'trace'
+          ? t.cases.map((c) => c.label)
+          : t.k === 'gap'
+            ? t.gaps.map((_, i) => `Hueco ${i + 1}`)
+            : t.k === 'order'
+              ? t.lines.map((_, i) => `Paso ${i + 1}`)
+              : t.k === 'term'
+                ? t.steps.map((_, i) => `Paso ${i + 1}`)
+                : t.k === 'sql'
+                  ? ['Tu pregunta']
+                  : ['Tu respuesta'];
   return names.map((label) => ({ label, on: false, got: '', want: '' }));
 };
 /** La única imagen de los retos: va dentro de la página, que no puede pedir nada a la red. */
@@ -122,7 +135,7 @@ export function LevelPlayer({ district, level, played, review, onWin, onNext, on
   );
   useLayoutEffect(() => {
     setText(drafts.get(key) ?? fresh);
-    setGaps(task.k === 'gap' ? task.gaps.map(() => '') : []);
+    setGaps([]);
     setPicked([]);
     setTried([]);
     setStep(0);
@@ -311,6 +324,7 @@ export function LevelPlayer({ district, level, played, review, onWin, onNext, on
         settle(v);
         if (!v.ok && task.lang === 'java' && v.lights.some((l) => !l.on) && javaIsEasy()) void askJava(false, false);
       } else if (task.k === 'gap') settle(judgeGap(task, gaps));
+      else if (task.k === 'trace') settle(judgeTrace(task, gaps));
       else if (task.k === 'sql') {
         if (text.trim()) settle(await runSql(task));
       } else if (task.k === 'web') settle(await runWeb(task));
@@ -386,13 +400,17 @@ export function LevelPlayer({ district, level, played, review, onWin, onNext, on
   const answer =
     task.k === 'term'
       ? task.steps[step].sample
-      : task.k === 'gap'
-        ? task.gaps.map((g) => String(g[0])).join('   ·   ')
-        : task.k === 'order'
-          ? task.lines.join('\n')
-          : 'ref' in task
-            ? task.ref
-            : '';
+      : task.k === 'trace'
+        ? traceAnswers(task)
+            .map((a, i) => `${task.cases[i].label}  →  ${a}`)
+            .join('\n')
+        : task.k === 'gap'
+          ? task.gaps.map((g) => String(g[0])).join('   ·   ')
+          : task.k === 'order'
+            ? task.lines.join('\n')
+            : 'ref' in task
+              ? task.ref
+              : '';
   const forward = () => {
     if (at + 1 < level.tasks.length) setAt(at + 1);
     else onNext();
@@ -408,7 +426,7 @@ export function LevelPlayer({ district, level, played, review, onWin, onNext, on
         ? task.lang
         : task.k === 'sql'
           ? 'sql'
-          : task.k === 'gap' || task.k === 'bug'
+          : task.k === 'gap' || task.k === 'bug' || task.k === 'trace'
             ? task.lang
             : task.k === 'web'
               ? 'html'
@@ -600,6 +618,22 @@ export function LevelPlayer({ district, level, played, review, onWin, onNext, on
           {task.k === 'code' && task.lang === 'java' && /System\s*\.\s*in\b/.test(joined(task, task.ref)) && (
             <TryInput key={key} task={task} code={text} />
           )}
+          {task.k === 'trace' && (
+            <TraceForm
+              task={task}
+              values={gaps}
+              lights={verdict?.lights}
+              solved={solved}
+              onRun={() => void submit()}
+              onChange={(v) => {
+                setGaps(v);
+                if (verdict && !verdict.ok) setVerdict(null);
+              }}
+              inputRef={(el) => {
+                focus.current = el;
+              }}
+            />
+          )}
           {task.k === 'gap' && (
             <form
               className="ac-gaps"
@@ -634,7 +668,7 @@ export function LevelPlayer({ district, level, played, review, onWin, onNext, on
                         maxLength={60}
                         onChange={(e) => {
                           const v = e.target.value;
-                          setGaps((g) => g.map((x, j) => (j === i ? v : x)));
+                          setGaps((g) => task.gaps.map((_, j) => (j === i ? v : (g[j] ?? ''))));
                           if (verdict && !verdict.ok) setVerdict(null);
                         }}
                       />
@@ -816,14 +850,14 @@ export function LevelPlayer({ district, level, played, review, onWin, onNext, on
                     : 'Siguiente nivel'}
             </button>
           ) : (
-            (task.k === 'code' || task.k === 'sql' || task.k === 'web' || task.k === 'gap' || task.k === 'order') && (
+            ['code', 'sql', 'web', 'gap', 'trace', 'order'].includes(task.k) && (
               <button
                 className="main"
                 data-testid="ac-run"
                 disabled={
                   busy ||
                   (task.k === 'order' && picked.length < task.lines.length) ||
-                  (task.k === 'gap' && !gaps.some((g) => g.trim()))
+                  ((task.k === 'gap' || task.k === 'trace') && !gaps.some((g) => g.trim()))
                 }
                 onClick={() => void submit()}
               >

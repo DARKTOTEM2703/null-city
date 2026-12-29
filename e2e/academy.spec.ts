@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { DISTRICTS } from '../src/academy/levels';
 import { joined } from '../src/academy/judge';
-import type { Task } from '../src/academy/types';
+import { solve } from './academy-helpers';
 import { openTool } from './gameplay-helpers';
 
 const OUT = 'artifacts/academy';
@@ -17,27 +17,6 @@ async function enter(page: Page, name: string) {
   const d = page.getByRole('dialog', { name: 'Invitación privada' });
   if (await d.count()) await d.getByRole('button', { name: '×' }).click({ force: true });
 }
-/** Resuelve un reto por la interfaz, con la respuesta de referencia. */
-async function solve(page: Page, t: Task) {
-  const run = page.getByTestId('ac-run');
-  if (t.k === 'code' || t.k === 'sql' || t.k === 'web') {
-    await page.getByTestId('ac-code').fill(t.ref);
-    await run.click();
-  } else if (t.k === 'gap') {
-    for (const [i, g] of t.gaps.entries()) await page.getByTestId(`ac-gap-${i}`).fill(String(g[0]));
-    await run.click();
-  } else if (t.k === 'pick') await page.getByTestId(`ac-option-${t.ok}`).click();
-  else if (t.k === 'bug') await page.getByTestId(`ac-line-${t.bad}`).click();
-  else if (t.k === 'order') {
-    for (const i of t.lines.keys()) await page.getByTestId(`ac-piece-${i}`).click();
-    await run.click();
-  } else
-    for (const s of t.steps) {
-      await page.getByTestId('ac-term').fill(s.sample);
-      await page.getByTestId('ac-term').press('Enter');
-    }
-}
-
 // Los 120 niveles, jugados de verdad por la interfaz. En cuatro partes para poder correrlas por separado.
 for (const part of [0, 1, 2, 3])
   test(`distritos ${part * 5 + 1} a ${part * 5 + 5}: cada nivel se puede terminar y enciende su luz`, async ({
@@ -366,4 +345,45 @@ test('las luces viajan con la cuenta y se ven bien en el teléfono', async ({ pa
     expect(await page.getByTestId('academy').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
     await page.screenshot({ path: `${OUT}/${n}.png` });
   }
+});
+
+test('seguir el código: se contesta caso por caso, dice cuál falla y enseña tras tres intentos', async ({ page }) => {
+  test.setTimeout(90000);
+  await enter(page, 'Traza');
+  await openTool(page, 'open-city');
+  await page.getByTestId('ac-d8').click();
+  await page.getByTestId('ac-l4').click();
+  const [write, trace] = DISTRICTS[7].levels[3].tasks;
+  if (trace.k !== 'trace') throw new Error();
+  await solve(page, write);
+  await page.getByTestId('ac-next').click();
+  const run = page.getByTestId('ac-run'),
+    say = page.getByTestId('ac-say');
+  await expect(run).toBeDisabled();
+  await page.getByTestId('ac-trace-0').fill('8 9');
+  await page.getByTestId('ac-trace-1').fill('8 3 4');
+  await page.getByTestId('ac-trace-1').press('Enter');
+  await expect(say).toContainText('«ruta(red, 4)» no sale eso');
+  await expect(page.locator('[data-testid=ac-lights] li.on')).toHaveCount(1);
+  for (const [w, h] of [
+    [360, 640],
+    [844, 390],
+    [1366, 768],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(200);
+    expect(await page.getByTestId('academy').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    const input = page.getByTestId('ac-trace-2');
+    await input.scrollIntoViewIfNeeded();
+    expect((await input.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: `${OUT}/traza-${w}.png` });
+  }
+  for (const bad of ['1', '2']) {
+    await page.getByTestId('ac-trace-2').fill(bad);
+    await run.click();
+  }
+  await page.getByTestId('ac-show').click();
+  await expect(page.getByLabel('Una forma de hacerlo')).toContainText('ruta(red, 4)  →  8 3 5 4');
+  await solve(page, trace);
+  await expect(say).toHaveText(trace.win);
 });

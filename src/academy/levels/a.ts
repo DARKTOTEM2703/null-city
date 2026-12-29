@@ -1,5 +1,5 @@
 // Distritos 1 a 4: Java desde la primera línea hasta partir un problema en métodos.
-import { bug, district, java, level, order, pick, prints } from './make';
+import { bug, district, gap, java, level, order, pick, prints, trace } from './make';
 
 export const D1 = district(
   1,
@@ -58,7 +58,7 @@ export const D1 = district(
     level(
       'Cuentas de energía',
       'Repartimos la carga entre las casas, pero siempre falta un poco. Alguien está dividiendo mal.',
-      'Entre dos int, / se queda con la parte entera y % da lo que sobra. Si uno es double, el resultado lleva decimales.',
+      'Entre dos int, / se queda con la parte entera y % da lo que sobra. Si uno es double, el resultado lleva decimales; (double) convierte lo que tiene a su derecha.',
       '7 / 2     // 3\n7 % 2     // 1\n7 / 2.0   // 3.5',
       java(
         'Completa los dos métodos: cuántas cargas completas le tocan a cada casa y cuántas sobran.',
@@ -73,16 +73,15 @@ export const D1 = district(
         'Cada casa recibe lo mismo y lo que sobra va al hospital.',
         { hints: ['Los dos usan los mismos números, con distinto símbolo.', 'Uno usa / y el otro %.'] },
       ),
-      java(
-        'El promedio sale sin decimales. Corrígelo para que 7 entre 2 dé 3.5.',
-        'double promedio(int total, int casas) {\n  return total / casas;\n}',
-        'double promedio(int total, int casas) {\n  return (double) total / casas;\n}',
-        { '7 entre 2': 'promedio(7, 2)', '9 entre 4': 'promedio(9, 4)', '8 entre 2': 'promedio(8, 2)' },
-        'El decimal perdido era justo lo que faltaba en la calle.',
+      trace(
+        'Hay 11 cargas y 4 casas. Sin ejecutar nada: ¿qué da cada cuenta?',
+        'int cargas = 11;\nint casas = 4;',
+        ['cargas / casas', 'cargas % casas', 'cargas / 4.0', '(double) (cargas / casas)'],
+        'El paréntesis decidió: primero dividió enteros y perdió el decimal. El (double) llegó tarde.',
         {
           hints: [
-            'La división ya perdió el decimal antes de llegar al return.',
-            'Convierte uno de los dos: (double) total / casas',
+            'Entre dos int no hay decimales; con un 4.0 sí.',
+            'Un double siempre se escribe con punto, aunque sea 5.0.',
           ],
         },
       ),
@@ -232,19 +231,13 @@ export const D2 = district(
         'La bóveda vuelve a ser una bóveda.',
         { hints: ['«y» es &&. «no» es !.', 'llave && codigo && !alarma'] },
       ),
-      java(
-        'Hay descuento entre las 22 y las 6: a las 22, 23, 0… hasta las 5.',
-        'boolean esNoche(int hora) {\n  return hora >= 22 && hora < 6;\n}',
-        'boolean esNoche(int hora) {\n  return hora >= 22 || hora < 6;\n}',
-        {
-          'a las 23': 'esNoche(23)',
-          'a las 3': 'esNoche(3)',
-          'a las 6': 'esNoche(6)',
-          'a las 12': 'esNoche(12)',
-          'a las 22': 'esNoche(22)',
-        },
-        'Ninguna hora es mayor que 22 y menor que 6 a la vez. Ahora sí hay noche.',
-        { hints: ['¿Existe una hora que cumpla las dos cosas a la vez?', 'Basta con una de las dos.'] },
+      bug(
+        'El descuento nocturno va de las 22 a las 6, pero no se aplica nunca. Toca la línea culpable.',
+        'java',
+        'double cobrar(double precio, int hora) {\n  boolean noche = hora >= 22 && hora < 6;\n  if (noche) {\n    return precio * 0.8;\n  }\n  return precio;\n}',
+        2,
+        'Esa hace lo que debe. ¿Cuál pide algo que ninguna hora puede cumplir?',
+        'Ninguna hora es mayor que 22 y menor que 6 a la vez. Va con ||: basta una de las dos.',
       ),
     ),
     level(
@@ -287,13 +280,19 @@ export const D2 = district(
         'La avenida se enciende como una ola.',
         { hints: ['Empieza en 1 y llega hasta n, incluido.', 'for (int i = 1; i <= n; i++)'] },
       ),
-      java(
-        'Dibuja la barra de carga: nivel 4 da ####. Usa un ciclo.',
-        'String barra(int nivel) {\n  String b = "";\n  return b;\n}',
-        'String barra(int nivel) {\n  String b = "";\n  for (int i = 0; i < nivel; i++) {\n    b += "#";\n  }\n  return b;\n}',
-        { 'nivel 4': 'barra(4)', 'nivel 1': 'barra(1)', 'nivel 0': 'barra(0)' },
-        'Cada edificio muestra su carga en la fachada.',
-        { hints: ['En cada vuelta agrega un # al texto.', 'b += "#";'] },
+      order(
+        'Arma el método que dibuja la barra de carga: con nivel 4 da ####.',
+        [
+          'String barra(int nivel) {',
+          '  String b = "";',
+          '  for (int i = 0; i < nivel; i++) {',
+          '    b += "#";',
+          '  }',
+          '  return b;',
+          '}',
+        ],
+        'Primero la variable vacía, luego el ciclo que la llena, y al final se entrega.',
+        { hints: ['Lo que se va llenando nace antes del ciclo.', 'El return va cuando el ciclo ya terminó.'] },
       ),
     ),
     level(
@@ -309,13 +308,14 @@ export const D2 = district(
         'La batería se detiene justo a tiempo. Decision Core vuelve a pensar.',
         { hints: ['Repite mientras la carga sea menor que la meta.', 'En cada vuelta: carga * 2 y v++.'] },
       ),
-      java(
-        'Dibuja la fachada con un ciclo dentro de otro: 2 pisos de 3 ventanas es [][][] / [][][] (separa pisos con " / ").',
-        'String fachada(int pisos, int ventanas) {\n  String s = "";\n  return s;\n}',
-        'String fachada(int pisos, int ventanas) {\n  String s = "";\n  for (int p = 0; p < pisos; p++) {\n    if (p > 0) s += " / ";\n    for (int v = 0; v < ventanas; v++) {\n      s += "[]";\n    }\n  }\n  return s;\n}',
-        { '2 × 3': 'fachada(2, 3)', '1 × 4': 'fachada(1, 4)', '3 × 1': 'fachada(3, 1)' },
-        'Piso por piso, ventana por ventana, el edificio aparece.',
-        { hints: ['El ciclo de afuera son los pisos.', 'Antes de cada piso, menos el primero, agrega " / ".'] },
+      trace(
+        'Un ciclo dentro de otro dibuja escalones. ¿Qué devuelve cada llamada?',
+        'String escalera(int pisos) {\n  String s = "";\n  for (int p = 1; p <= pisos; p++) {\n    for (int v = 0; v < p; v++) {\n      s += "#";\n    }\n    s += ".";\n  }\n  return s;\n}',
+        ['escalera(1)', 'escalera(2)', 'escalera(3)'],
+        'El ciclo de adentro empieza de nuevo en cada piso, y cada vez da una vuelta más.',
+        {
+          hints: ['En el piso 2, el ciclo de adentro da dos vueltas.', 'Después de cada piso va un punto.'],
+        },
       ),
     ),
   ],
@@ -397,13 +397,13 @@ export const D3 = district(
         'Las etiquetas vuelven a su puesto.',
         { hints: ['split("-") te da dos pedazos.', 'Integer.parseInt convierte un texto en entero.'] },
       ),
-      java(
-        'Voltea el texto: luz se vuelve zul. Así se leen los letreros desde el otro lado.',
-        'String reves(String s) {\n  String r = "";\n  return r;\n}',
-        'String reves(String s) {\n  String r = "";\n  for (int i = s.length() - 1; i >= 0; i--) {\n    r += s.charAt(i);\n  }\n  return r;\n}',
-        { luz: 'reves("luz")', mercado: 'reves("mercado")', oso: 'reves("oso")', vacío: 'reves("")' },
-        'Los letreros se leen por los dos lados.',
-        { hints: ['Empieza por la última letra: length() - 1.', 'for (int i = s.length() - 1; i >= 0; i--)'] },
+      gap(
+        'Completa el ciclo que voltea un letrero: luz se vuelve zul.',
+        'java',
+        'String r = "";\nfor (int i = ___; i >= ___; i--) {\n  r += s.charAt(___);\n}',
+        [['s.length() - 1', /^s\.length\(\)\s*-\s*1$/], ['0'], ['i']],
+        'De la última letra a la primera. Los letreros ya se leen por los dos lados.',
+        { hints: ['La última letra está en length() - 1.', 'La primera está en el lugar 0, y también cuenta.'] },
       ),
     ),
     level(
@@ -438,16 +438,11 @@ export const D3 = district(
       'Los precios de menor a mayor, por favor. Que la gente vea primero lo barato.',
       'Un ordenamiento sencillo: compara vecinos y, si están al revés, cámbialos. Repite hasta que nadie se mueva. Para cambiar dos hace falta una tercera variable.',
       'int temp = a[0];\na[0] = a[1];\na[1] = temp;',
-      java(
-        'Cambia de lugar los elementos i y j del arreglo.',
-        'void cambiar(int[] a, int i, int j) {\n  a[i] = a[j];\n  a[j] = a[i];\n}',
-        'void cambiar(int[] a, int i, int j) {\n  int temp = a[i];\n  a[i] = a[j];\n  a[j] = temp;\n}',
-        { '0 y 1': 'Arrays.toString(m1)', '0 y 2': 'Arrays.toString(m2)' },
-        'Nadie se pierde en el cambio.',
-        {
-          after: 'int[] m1 = {5, 3};\ncambiar(m1, 0, 1);\nint[] m2 = {9, 4, 1};\ncambiar(m2, 0, 2);',
-          hints: ['Al copiar a[j] sobre a[i], el valor viejo se pierde.', 'Guárdalo antes en temp.'],
-        },
+      order(
+        'Cambiar dos precios de lugar sin perder ninguno. Ordena las líneas.',
+        ['void cambiar(int[] a, int i, int j) {', '  int temp = a[i];', '  a[i] = a[j];', '  a[j] = temp;', '}'],
+        'Sin temp, uno de los dos precios desaparece. Vas a usar este cambio enseguida.',
+        { hints: ['Antes de escribir encima de algo, guárdalo.', 'Lo que guardaste en temp se usa al final.'] },
       ),
       java(
         'Ordena de menor a mayor comparando vecinos. No uses Arrays.sort.',
@@ -488,17 +483,13 @@ export const D3 = district(
         'Las repisas vacías parpadean en rojo. El mercado vuelve a girar.',
         { hints: ['Agrega la coma solo si ya hay algo escrito.', 'if (!r.isEmpty()) r += ", ";'] },
       ),
-      java(
-        'Cuenta cuántos productos hay de cada letra inicial: devuelve cuántos empiezan con esa letra, sin importar mayúsculas.',
-        'int conLetra(String[] nombres, char letra) {\n  return 0;\n}',
-        'int conLetra(String[] nombres, char letra) {\n  int n = 0;\n  for (String s : nombres) {\n    if (s.toLowerCase().charAt(0) == letra) n++;\n  }\n  return n;\n}',
-        {
-          'con p': 'conLetra(new String[]{"Pan", "pera", "té"}, \'p\')',
-          'con t': 'conLetra(new String[]{"Pan", "pera", "té"}, \'t\')',
-          'con z': 'conLetra(new String[]{"Pan", "pera"}, \'z\')',
-        },
-        'Los pasillos quedan por orden de letra.',
-        { hints: ['Pasa el nombre a minúsculas antes de comparar.', 'Dos letras (char) sí se comparan con ==.'] },
+      bug(
+        'Debe contar los productos que empiezan con una letra, pero nunca pasa de 1. Toca la línea.',
+        'java',
+        'int n = 0;\nfor (String s : nombres) {\n  n = 0;\n  if (s.charAt(0) == letra) {\n    n++;\n  }\n}\nreturn n;',
+        3,
+        'Esa cumple su parte. ¿Cuál borra lo que ya se había contado?',
+        'Volvía a cero en cada vuelta. Un contador nace una sola vez, antes del ciclo.',
       ),
     ),
   ],
@@ -580,13 +571,17 @@ export const D4 = district(
         'Ninguna señal se queda sin respuesta.',
         { hints: ['¿Qué pasa si la señal es 99?', 'Falta un return al final, fuera de los if.'] },
       ),
-      java(
-        'Si llega un dato imposible (menos de 0 o más de 100), corta de entrada y devuelve -1. Si no, devuelve lo que falta para 100.',
-        'int falta(int nivel) {\n  return 100 - nivel;\n}',
-        'int falta(int nivel) {\n  if (nivel < 0 || nivel > 100) return -1;\n  return 100 - nivel;\n}',
-        { 'con 40': 'falta(40)', 'con 100': 'falta(100)', 'con -5': 'falta(-5)', 'con 140': 'falta(140)' },
-        'Los datos absurdos rebotan en la puerta.',
-        { hints: ['Revisa primero lo que está mal.', 'Son dos casos malos: usa ||.'] },
+      trace(
+        'Este método corta de entrada si el dato es imposible. ¿Qué devuelve en cada caso?',
+        'int falta(int nivel) {\n  if (nivel < 0 || nivel > 100) return -1;\n  if (nivel == 100) return 0;\n  return 100 - nivel;\n}',
+        ['falta(40)', 'falta(100)', 'falta(-5)', 'falta(140)'],
+        'Al primer return se acaba el método. Lo absurdo se rechaza en la puerta y lo demás queda limpio.',
+        {
+          hints: [
+            'Revisa los if de arriba abajo y detente en el primero que se cumpla.',
+            '-5 es menor que 0: no llega a la resta.',
+          ],
+        },
       ),
     ),
     level(
@@ -635,16 +630,12 @@ export const D4 = district(
           hints: ['¿Cuándo debe dejar de llamarse?', 'if (n <= 0) return 0;'],
         },
       ),
-      java(
-        'El eco repite el texto y le quita la primera letra cada vez: hola → hola ola la a',
-        'String eco(String s) {\n  return s;\n}',
-        'String eco(String s) {\n  if (s.length() <= 1) return s;\n  return s + " " + eco(s.substring(1));\n}',
-        { hola: 'eco("hola")', luz: 'eco("luz")', a: 'eco("a")' },
-        'La voz baja por la calle, cada vez más corta.',
-        {
-          ban: [[/\b(for|while)\b/, 'Sale, pero hazlo sin ciclo: que eco llame a eco.']],
-          hints: ['substring(1) quita la primera letra.', 'return s + " " + eco(s.substring(1));'],
-        },
+      trace(
+        'baja() se llama a sí misma. ¿Qué texto devuelve cada llamada?',
+        'String baja(int n) {\n  if (n == 0) return "ya";\n  return n + " " + baja(n - 1);\n}',
+        ['baja(0)', 'baja(1)', 'baja(3)'],
+        'Cada llamada espera a la siguiente, hasta que una contesta «ya» y todas terminan.',
+        { hints: ['Empieza por baja(0): esa no llama a nadie.', 'baja(1) es "1 " seguido de lo que dio baja(0).'] },
       ),
     ),
     level(

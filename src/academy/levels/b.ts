@@ -1,5 +1,5 @@
 // Distritos 5 a 8: objetos, contratos y colecciones, Java moderno y algoritmos.
-import { bug, district, gap, java, level, pick } from './make';
+import { bug, district, gap, java, level, order, pick, trace } from './make';
 
 export const D5 = district(
   5,
@@ -272,16 +272,16 @@ export const D6 = district(
         'Un dato raro ya no apaga toda la sala.',
         { hints: ['Lo que puede fallar va dentro de try.', 'catch (NumberFormatException e) { return 0; }'] },
       ),
-      java(
-        'Prestar más de 14 días no se permite: lanza IllegalArgumentException con el mensaje Máximo 14 días. Si se puede, devuelve los días.',
-        'int prestar(int dias) {\n  return dias;\n}',
-        'int prestar(int dias) {\n  if (dias > 14) {\n    throw new IllegalArgumentException("Máximo 14 días");\n  }\n  return dias;\n}',
-        { '7 días': 'intento(7)', '14 días': 'intento(14)', '30 días': 'intento(30)' },
-        'El mostrador dice que no, y dice por qué.',
+      trace(
+        'Sigue el camino: ¿qué letras junta cada llamada?',
+        'String camino(String s) {\n  String r = "A";\n  try {\n    int n = Integer.parseInt(s);\n    r += "B";\n    if (n > 14) throw new IllegalArgumentException("Máximo 14");\n    r += "C";\n  } catch (NumberFormatException e) {\n    r += "D";\n  } catch (IllegalArgumentException e) {\n    r += "E";\n  }\n  return r + "F";\n}',
+        ['camino("7")', 'camino("30")', 'camino("muchos")'],
+        'Al lanzar un error se salta lo que falta del try y sigue el catch que le toca. Lo de después corre igual.',
         {
-          after:
-            'String intento(int d) {\n  try {\n    return "ok " + prestar(d);\n  } catch (IllegalArgumentException e) {\n    return e.getMessage();\n  }\n}',
-          hints: ['Revisa primero y lanza antes del return.', 'throw new IllegalArgumentException("Máximo 14 días");'],
+          hints: [
+            'Si algo falla dentro de try, lo de abajo ya no corre.',
+            'Con "muchos" truena parseInt, antes de sumar la B.',
+          ],
         },
       ),
     ),
@@ -302,13 +302,15 @@ export const D6 = district(
         'Nueve credenciales se vuelven una.',
         { hints: ['Un conjunto tira los repetidos por ti.', 'new HashSet<>(socios).size()'] },
       ),
-      java(
-        'Devuelve una lista nueva solo con los títulos que pasan de 4 letras. No cambies la original.',
-        'List<String> largos(List<String> titulos) {\n  List<String> r = new ArrayList<>();\n  return r;\n}',
-        'List<String> largos(List<String> titulos) {\n  List<String> r = new ArrayList<>();\n  for (String t : titulos) {\n    if (t.length() > 4) r.add(t);\n  }\n  return r;\n}',
-        { mezcla: 'largos(List.of("Luz", "Neblina", "Mar", "Cables"))', ninguno: 'largos(List.of("Sol", "Mar"))' },
-        'Los libros gruesos se quedan en el estante firme.',
-        { hints: ['Un texto usa length(), con paréntesis.', 'if (t.length() > 4) r.add(t);'] },
+      gap(
+        'Completa: una lista nueva solo con los títulos de más de 4 letras.',
+        'java',
+        'List<String> r = new ___<>();\nfor (String t : titulos) {\n  if (t.___ > 4) {\n    r.___(t);\n  }\n}\nreturn r;',
+        [['ArrayList', 'LinkedList'], ['length()'], ['add', 'addLast']],
+        'La lista original queda intacta, y los libros gruesos en el estante firme.',
+        {
+          hints: ['List es el contrato; hace falta una clase que lo cumpla.', 'Un texto usa length(), con paréntesis.'],
+        },
       ),
     ),
     level(
@@ -408,13 +410,17 @@ export const D7 = district(
       'Quiero darle una instrucción a alguien sin escribir una clase entera. Una notita, pues.',
       'Una lambda es una función sin nombre: datos, flecha y resultado. Se puede guardar en una variable o mandar a otro método.',
       'Function<Integer, Integer> doble = n -> n * 2;\ndoble.apply(4)   // 8',
-      java(
-        'Crea dos lambdas: brilla (verdadero si los watts pasan de 50) y grita (pasa el texto a mayúsculas).',
-        'Predicate<Integer> brilla = null;\nFunction<String, String> grita = null;',
-        'Predicate<Integer> brilla = w -> w > 50;\nFunction<String, String> grita = s -> s.toUpperCase();',
-        { '60 brilla': 'brilla.test(60)', '50 no': 'brilla.test(50)', grita: 'grita.apply("abierto")' },
-        'Dos notitas y el tubo de neón obedece.',
-        { hints: ['Predicate responde sí o no.', 'w -> w > 50'] },
+      trace(
+        'Dos notitas guardadas en variables. ¿Qué da cada llamada?',
+        'Function<Integer, Integer> doble = n -> n * 2;\nFunction<Integer, Integer> masUno = n -> n + 1;\nPredicate<Integer> brilla = w -> w > 50;',
+        ['masUno.apply(5)', 'masUno.apply(doble.apply(5))', 'doble.apply(masUno.apply(5))', 'brilla.test(50)'],
+        'Una lambda no corre al escribirla, sino al llamarla. Y el orden importa.',
+        {
+          hints: [
+            'Resuelve primero lo que está más adentro.',
+            'Predicate responde true o false, y 50 no es mayor que 50.',
+          ],
+        },
       ),
       java(
         'Ordena los letreros del más corto al más largo.',
@@ -444,20 +450,11 @@ export const D7 = district(
           hints: ['Empieza con l.stream().', '.filter(s -> s.length() > 3).map(String::toLowerCase).toList()'],
         },
       ),
-      java(
-        'Suma los watts de los focos encendidos.',
-        'int consumo(List<Foco> focos) {\n  return focos.stream().mapToInt(f -> f.watts()).sum();\n}',
-        'int consumo(List<Foco> focos) {\n  return focos.stream().filter(f -> f.encendido()).mapToInt(f -> f.watts()).sum();\n}',
-        {
-          'dos de tres': 'consumo(List.of(new Foco(60, true), new Foco(40, false), new Foco(15, true)))',
-          'todos apagados': 'consumo(List.of(new Foco(60, false)))',
-          'sin focos': 'consumo(List.of())',
-        },
-        'La cuenta de luz baja justo lo que debía.',
-        {
-          before: 'record Foco(int watts, boolean encendido) { }',
-          hints: ['Falta un paso antes de sumar.', '.filter(f -> f.encendido())'],
-        },
+      order(
+        'Suma los watts de los focos encendidos. Ordena la corriente.',
+        ['int total = focos.stream()', '  .filter(f -> f.encendido())', '  .mapToInt(f -> f.watts())', '  .sum();'],
+        'Se filtra mientras todavía son focos. Después de mapToInt solo quedan números.',
+        { hints: ['Todo empieza con stream() y termina con el resultado.', 'Un número ya no sabe si está encendido.'] },
       ),
     ),
     level(
@@ -486,7 +483,7 @@ export const D7 = district(
     level(
       'El calendario',
       'La renta de los letreros vence hoy. O ayer. Contar días con los dedos ya no me está funcionando.',
-      'LocalDate guarda una fecha sin hora. No cambia: plusDays devuelve otra. isBefore compara.',
+      'LocalDate guarda una fecha sin hora. No cambia: plusDays devuelve otra. isBefore compara. String.format arma textos: %s es un texto y %.1f, un número con un decimal.',
       'LocalDate d = LocalDate.of(2026, 12, 30);\nd.plusDays(3)   // 2027-01-02',
       java(
         'La renta dura 30 días. ¿Ya venció hoy? Vence si hoy es después del último día.',
@@ -500,18 +497,13 @@ export const D7 = district(
         'El calendario de neón avanza un día, puntual.',
         { hints: ['Primero calcula el último día.', 'hoy.isAfter(inicio.plusDays(30))'] },
       ),
-      java(
-        'Escribe la etiqueta con formato: el nombre, dos puntos y el precio con dos decimales. HOTEL: $12.50',
-        'String etiqueta(String nombre, double precio) {\n  return nombre + ": $" + precio;\n}',
-        'String etiqueta(String nombre, double precio) {\n  return String.format("%s: $%.2f", nombre, precio);\n}',
-        { '12.5': 'etiqueta("HOTEL", 12.5)', '3': 'etiqueta("BAR", 3)', '0.999': 'etiqueta("CINE", 0.999)' },
-        'Los precios dejan de bailar.',
-        {
-          hints: [
-            'String.format usa %s para texto y %.2f para dos decimales.',
-            'String.format("%s: $%.2f", nombre, precio)',
-          ],
-        },
+      gap(
+        'La etiqueta debe decir HOTEL: $12.50. Completa el formato.',
+        'java',
+        'String.format("___: $___", nombre, precio)',
+        [['%s', '%S'], ['%.2f']],
+        'Los precios dejan de bailar: siempre dos decimales.',
+        { hints: ['%s deja lugar para un texto.', '%.1f pone un decimal. Aquí van dos.'] },
       ),
     ),
     level(
@@ -532,21 +524,12 @@ export const D7 = district(
           hints: ['filter, map, sorted, collect. En ese orden.', 'Collectors.joining(" · ")'],
         },
       ),
-      java(
-        'Cuenta cuántos locales hay de cada tipo.',
-        'Map<String, Long> porTipo(List<Local> l) {\n  return new HashMap<>();\n}',
-        'Map<String, Long> porTipo(List<Local> l) {\n  return l.stream().collect(Collectors.groupingBy(x -> x.tipo(), Collectors.counting()));\n}',
-        { bares: 'porTipo(calle).get("bar")', cines: 'porTipo(calle).get("cine")', tipos: 'porTipo(calle).size()' },
-        'Neon Runtime corre. Y yo, a dormir.',
-        {
-          before: 'record Local(String nombre, String tipo) { }',
-          after:
-            'List<Local> calle = List.of(new Local("Sol", "bar"), new Local("Luna", "cine"), new Local("Eco", "bar"));',
-          hints: [
-            'groupingBy acepta qué hacer con cada montón.',
-            'Collectors.groupingBy(Local::tipo, Collectors.counting())',
-          ],
-        },
+      trace(
+        'groupingBy hace montones por número de letras. ¿Qué contesta el mapa?',
+        'Map<Integer, List<String>> m = Stream.of("BAR", "CINE", "SOL", "HOTEL")\n  .collect(Collectors.groupingBy(s -> s.length()));',
+        ['m.get(3)', 'm.get(4)', 'm.size()', 'm.containsKey(9)'],
+        'Un montón por cada largo distinto. Neon Runtime corre. Y yo, a dormir.',
+        { hints: ['Una lista se escribe [A, B].', 'size() cuenta montones, no letreros.'] },
       ),
     ),
   ],
@@ -674,20 +657,15 @@ export const D8 = district(
           hints: ['Un nodo que no existe mide 0.', '1 + el más profundo de sus dos hijos: Math.max'],
         },
       ),
-      java(
-        'En este árbol lo menor va a la izquierda y lo mayor a la derecha. Busca un valor sin recorrerlo todo.',
-        'boolean esta(Nodo n, int v) {\n  return false;\n}',
-        'boolean esta(Nodo n, int v) {\n  if (n == null) return false;\n  if (n.valor == v) return true;\n  return v < n.valor ? esta(n.izq, v) : esta(n.der, v);\n}',
-        { 'el 4': 'esta(red, 4)', 'el 9': 'esta(red, 9)', 'el 7': 'esta(red, 7)' },
-        'Cada paso descarta la mitad de la ciudad.',
+      trace(
+        'Lo menor va a la izquierda y lo mayor a la derecha. ¿Por qué estaciones pasa cada búsqueda?',
+        '//        8\n//      /   \\\n//     3     9\n//    / \\\n//   1   5\n//      /\n//     4\nclass Nodo {\n  int valor;\n  Nodo izq, der;\n  Nodo(int v, Nodo i, Nodo d) { valor = v; izq = i; der = d; }\n}\nString ruta(Nodo n, int v) {\n  if (n == null) return "no está";\n  if (n.valor == v) return "" + v;\n  return n.valor + " " + ruta(v < n.valor ? n.izq : n.der, v);\n}\nNodo red = new Nodo(8, new Nodo(3, new Nodo(1, null, null), new Nodo(5, new Nodo(4, null, null), null)), new Nodo(9, null, null));',
+        ['ruta(red, 9)', 'ruta(red, 4)', 'ruta(red, 7)'],
+        'Cada paso descarta una rama entera. Por eso no hace falta visitar toda la ciudad.',
         {
-          before:
-            'class Nodo {\n  int valor;\n  Nodo izq, der;\n  Nodo(int v, Nodo i, Nodo d) { valor = v; izq = i; der = d; }\n}',
-          after:
-            'Nodo red = new Nodo(8, new Nodo(3, new Nodo(1, null, null), new Nodo(5, new Nodo(4, null, null), null)), new Nodo(9, null, null));',
           hints: [
-            'Tres casos: no hay nodo, es este, o hay que bajar.',
-            'v < n.valor ? esta(n.izq, v) : esta(n.der, v)',
+            'Escribe los números separados por un espacio: 8 3 1',
+            'El 7 baja por 8, 3 y 5; a la derecha del 5 ya no hay nada.',
           ],
         },
       ),

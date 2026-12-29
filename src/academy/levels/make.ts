@@ -12,6 +12,7 @@ import type {
   SqlTask,
   Task,
   TermTask,
+  TraceTask,
   WebTask,
 } from '../types';
 
@@ -90,6 +91,16 @@ export const gap = (
   win: string,
   more: Extra = {},
 ): GapTask => ({ k: 'gap', task, lang, code, gaps, win, ...more });
+/** «calls»: lo que se pregunta, tal como se lee en pantalla. */
+export const trace = (task: string, code: string, calls: string[], win: string, more: Extra = {}): TraceTask => ({
+  k: 'trace',
+  lang: 'java',
+  task,
+  code,
+  cases: calls.map((call) => ({ label: call, call })),
+  win,
+  ...more,
+});
 /** La primera opción es la correcta; en pantalla salen revueltas. */
 export const pick = (task: string, right: string, wrong: [string, string][], win: string, code?: string): PickTask => ({
   k: 'pick',

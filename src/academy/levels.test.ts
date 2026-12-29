@@ -2,7 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import campaign from '../content/campaign.json';
 import { validateAcross } from '../datavault/sandbox';
-import { gapFits, joined, judgeCode, shuffled, termFits } from './judge';
+import { gapFits, joined, judgeCode, judgeTrace, shuffled, termFits, traceAnswers } from './judge';
 import { DISTRICTS } from './levels';
 import { CITY, DISTRICTS as COUNT } from './progress';
 import type { Task } from './types';
@@ -61,6 +61,43 @@ describe('niveles de los distritos', () => {
       expect(joined(t, l.learn.code).replace(/\s/g, ''), where).not.toBe(joined(t, t.ref).replace(/\s/g, ''));
       expect(new Set(t.cases.map((c) => c.label)).size, where).toBe(t.cases.length);
     }
+  });
+  it('seguir el código: cada caso tiene una respuesta que se puede teclear, y equivocarse no la revela', () => {
+    for (const { where, l, t } of of('trace')) {
+      const right = traceAnswers(t);
+      expect(judgeTrace(t, right), where).toMatchObject({ ok: true, say: t.win });
+      expect(t.cases.length, where).toBeGreaterThanOrEqual(3);
+      right.forEach((a, i) => {
+        expect(a.length, `${where} ${t.cases[i].label}`).toBeGreaterThan(0);
+        expect(a.length, `${where} ${t.cases[i].label}`).toBeLessThanOrEqual(24);
+        expect(l.learn.code, where).not.toContain(t.cases[i].call);
+      });
+      const wrong = judgeTrace(t, ['zz', ...right.slice(1)]);
+      expect(wrong.ok, where).toBe(false);
+      expect(
+        wrong.lights.filter((x) => x.on),
+        where,
+      ).toHaveLength(right.length - 1);
+      expect(wrong.say, where).not.toContain(`«${right[0]}»`);
+      expect(
+        judgeTrace(t, []).lights.some((x) => x.on),
+        where,
+      ).toBe(false);
+    }
+    const t = of('trace').find((x) => traceAnswers(x.t).includes('[BAR, SOL]'))!.t;
+    expect(judgeTrace(t, ['[BAR,SOL]', '[ CINE ]', '3', 'false']).ok).toBe(true);
+    const d = of('trace').find((x) => traceAnswers(x.t).includes('2.0'))!.t;
+    expect(judgeTrace(d, ['2', '3', '2.75', '2']).say).toContain('¿Es entero o double?');
+  });
+  it('en los distritos 1 a 8 no se repite siempre lo mismo: cada nivel mezcla dos formas de practicar', () => {
+    const first = DISTRICTS.slice(0, 8).flatMap((d) => d.levels);
+    for (const l of first) expect(new Set(l.tasks.map((t) => t.k)).size, l.id).toBeGreaterThan(1);
+    // Escribir sigue siendo la mitad: todos los niveles tienen su parte de código propio.
+    for (const l of first)
+      expect(
+        l.tasks.filter((t) => t.k === 'code'),
+        l.id,
+      ).toHaveLength(1);
   });
   it('SQL: la referencia corre en todos los datos y devuelve algo en los visibles', async () => {
     for (const { where, l, t } of of('sql')) {

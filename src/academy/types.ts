@@ -43,6 +43,8 @@ export type WebTask = Base & {
 };
 /** Completar huecos ___ ; cada uno acepta varias formas. */
 export type GapTask = Base & { k: 'gap'; lang: string; code: string; gaps: (string | RegExp)[][] };
+/** Seguir el código con la vista y escribir qué da cada caso. Lo correcto sale de ejecutarlo. */
+export type TraceTask = Base & { k: 'trace'; lang: Lang; code: string; cases: { label: string; call: string }[] };
 export type OrderTask = Base & { k: 'order'; /** En el orden correcto. */ lines: string[] };
 export type PickTask = Base & {
   k: 'pick';
@@ -54,7 +56,7 @@ export type PickTask = Base & {
 export type BugTask = Base & { k: 'bug'; lang: string; lines: string[]; bad: number; miss: string };
 /** Consola de juguete: cada paso acepta varias formas del mismo comando. */
 export type TermTask = Base & { k: 'term'; steps: { goal: string; accept: RegExp; sample: string; out: string }[] };
-export type Task = CodeTask | SqlTask | WebTask | GapTask | OrderTask | PickTask | BugTask | TermTask;
+export type Task = CodeTask | SqlTask | WebTask | GapTask | TraceTask | OrderTask | PickTask | BugTask | TermTask;
 
 export type Level = {
   id: string;

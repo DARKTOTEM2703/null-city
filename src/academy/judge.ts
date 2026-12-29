@@ -1,7 +1,7 @@
 // Decide si una respuesta sirve y qué ventanas se encienden. Sin React; la base SQL y el dibujo de páginas se los pasa quien juega.
 import { MiniReact } from './interp/react';
 import { execute, type Machine } from './interp/run';
-import type { CodeTask, GapTask, TermTask } from './types';
+import type { CodeTask, GapTask, TermTask, TraceTask } from './types';
 
 export type Light = { label: string; on: boolean; got: string; want: string };
 export type Verdict = { ok: boolean; say: string; line?: number; lights: Light[] };
@@ -75,6 +75,30 @@ export function judgeGap(t: GapTask, values: string[]): Verdict {
       : off === lights.length
         ? 'Ninguno queda todavía. Mira el ejemplo de arriba.'
         : `Vas bien: ${off === 1 ? 'falta uno' : `faltan ${off}`}.`,
+    lights,
+  };
+}
+export const traceAnswers = (t: TraceTask): string[] => t.cases.map((c) => execute(t.lang, t.code, c.call).shown);
+/** Los espacios y las comillas de más no cuentan: se pregunta qué da, no cómo se teclea. */
+const plain = (s: string) =>
+  squash(s)
+    .replace(/^(["'])(.*)\1$/, '$2')
+    .replace(/\s*([,[\]])\s*/g, '$1');
+export function judgeTrace(t: TraceTask, values: string[]): Verdict {
+  const want = traceAnswers(t),
+    lights = t.cases.map((c, i): Light => {
+      const typed = values[i]?.trim() ?? '';
+      return { label: c.label, on: typed !== '' && plain(typed) === plain(want[i]), got: typed || 'vacío', want: '' };
+    }),
+    at = lights.findIndex((l) => !l.on);
+  if (at < 0) return { ok: true, say: t.win, lights };
+  const typed = plain(values[at] ?? ''),
+    point = typed !== '' && Number(typed) === Number(want[at]);
+  return {
+    ok: false,
+    say: point
+      ? `En «${lights[at].label}» el número es ese, pero no lo escribe así. ¿Es entero o double?`
+      : `En «${lights[at].label}» ${typed ? 'no sale eso' : 'falta tu respuesta'}. Sigue el código línea por línea, como si fueras la máquina.`,
     lights,
   };
 }

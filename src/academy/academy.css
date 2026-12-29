@@ -1444,3 +1444,38 @@
 .ac-try pre.bad {
   color: #ffcf9b;
 }
+.ac-trace label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.ac-trace label code {
+  color: #ffd27a;
+  font:
+    17px ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.ac-trace input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #6f7396;
+  border-radius: 6px;
+  background: #07080f;
+  color: #fff;
+  font:
+    17px ui-monospace,
+    monospace;
+}
+.ac-trace input::placeholder {
+  color: #9296b5;
+}
+.ac-trace .ok {
+  border-color: #5fe0a0;
+}
+.ac-trace .no {
+  border: 2px dashed #ffb35c;
+}

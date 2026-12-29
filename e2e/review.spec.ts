@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { DISTRICTS } from '../src/academy/levels';
-import type { Task } from '../src/academy/types';
+import { solve } from './academy-helpers';
 import { openTool } from './gameplay-helpers';
 async function enter(page: Page, name: string) {
   await page.goto('/?e2e-canvas');
@@ -14,20 +14,6 @@ async function enter(page: Page, name: string) {
   if (await d.count()) await d.getByRole('button', { name: '×' }).click({ force: true });
   await openTool(page, 'open-city');
   return code;
-}
-async function solve(page: Page, t: Task) {
-  if (t.k === 'code') {
-    await page.getByTestId('ac-code').fill(t.ref);
-    await page.getByTestId('ac-run').click();
-  } else if (t.k === 'pick') await page.getByTestId(`ac-option-${t.ok}`).click();
-  else if (t.k === 'bug') await page.getByTestId(`ac-line-${t.bad}`).click();
-  else if (t.k === 'gap') {
-    for (const [i, g] of t.gaps.entries()) await page.getByTestId(`ac-gap-${i}`).fill(String(g[0]));
-    await page.getByTestId('ac-run').click();
-  } else if (t.k === 'order') {
-    for (const i of t.lines.keys()) await page.getByTestId(`ac-piece-${i}`).click();
-    await page.getByTestId('ac-run').click();
-  } else throw new Error(t.k);
 }
 
 test('lo encendido vuelve a repasarse otro día, sin apagar luces ni repetir el mismo día', async ({ page }) => {
