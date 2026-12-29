@@ -19,13 +19,25 @@ type gameSave struct {
 	Place  string               `json:"place"`
 	Done   []string             `json:"done"`
 	Quests map[string]questSave `json:"quests"`
+	// Repaso por nivel («distrito-nivel»): vueltas, minuto en que toca y tropiezos. Las páginas anteriores no lo mandan.
+	Review map[string][3]int `json:"review,omitempty"`
 }
 
 var saveName = regexp.MustCompile(`^[a-z0-9-]{1,32}$`)
+var reviewName = regexp.MustCompile(`^[0-9]{1,2}-[1-6]$`)
+
+func validReview(review map[string][3]int) bool {
+	for id, m := range review {
+		if !reviewName.MatchString(id) || m[0] < 0 || m[0] > 5 || m[1] < 0 || m[1] > 100_000_000 || m[2] < 0 || m[2] > 99 {
+			return false
+		}
+	}
+	return len(review) <= 132
+}
 
 // Solo se valida la forma: qué pasos existen lo sabe el cliente, que descarta lo que no reconoce.
 func validGameSave(s gameSave) bool {
-	if !saveName.MatchString(s.Story) || !saveName.MatchString(s.Place) || s.Done == nil || s.Quests == nil || len(s.Done) > 64 || len(s.Quests) > 32 {
+	if !saveName.MatchString(s.Story) || !saveName.MatchString(s.Place) || s.Done == nil || s.Quests == nil || len(s.Done) > 64 || len(s.Quests) > 32 || !validReview(s.Review) {
 		return false
 	}
 	for _, id := range s.Done {
@@ -84,8 +96,9 @@ func (h *hub) playerSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var rev int
+	// «||» conserva el repaso si quien guarda es una página anterior, que no lo conoce.
 	// Si otro equipo guardó después de «base», no se pisa: se devuelve lo actual para que el cliente lo combine.
-	err = h.db.QueryRowContext(r.Context(), `INSERT INTO player_saves(player_id,save) VALUES($1,$2) ON CONFLICT(player_id) DO UPDATE SET save=EXCLUDED.save,rev=player_saves.rev+1,updated_at=now() WHERE player_saves.rev=$3 RETURNING rev`, player, string(raw), in.Base).Scan(&rev)
+	err = h.db.QueryRowContext(r.Context(), `INSERT INTO player_saves(player_id,save) VALUES($1,$2) ON CONFLICT(player_id) DO UPDATE SET save=player_saves.save||EXCLUDED.save,rev=player_saves.rev+1,updated_at=now() WHERE player_saves.rev=$3 RETURNING rev`, player, string(raw), in.Base).Scan(&rev)
 	if errors.Is(err, sql.ErrNoRows) {
 		current(http.StatusConflict)
 		return

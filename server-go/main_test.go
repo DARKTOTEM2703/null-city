@@ -404,13 +404,24 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	if rev, save := saves("PUT", s1, put(0, "wake"), 409); rev != 1 || save == nil || save.Story != "nova" || save.Quests["sesion"].Step != 2 {
 		t.Fatalf("conflict = %d %+v", rev, save)
 	}
-	if rev, _ := saves("PUT", s1, put(1, "done"), 200); rev != 2 {
+	withReview := put(1, "done")
+	withReview["save"].(map[string]any)["review"] = map[string]any{"1-1": []int{2, 29000000, 1}}
+	if rev, _ := saves("PUT", s1, withReview, 200); rev != 2 {
 		t.Fatalf("second rev = %d", rev)
 	}
+	// Una página abierta desde antes no conoce el repaso: al guardar no debe borrarlo.
+	if rev, _ := saves("PUT", s1, put(2, "done"), 200); rev != 3 {
+		t.Fatalf("third rev = %d", rev)
+	}
+	if _, save := saves("GET", s1, nil, 200); save == nil || save.Review["1-1"] != [3]int{2, 29000000, 1} || save.Quests["sesion"].Step != 2 {
+		t.Fatalf("an older page erased the review: %+v", save)
+	}
+	withReview["base"], withReview["save"].(map[string]any)["review"] = 3, map[string]any{"9-9": []int{0, 0, 0}}
+	saves("PUT", s1, withReview, 400)
 	if rev, save := saves("GET", s2, nil, 200); rev != 0 || save != nil {
 		t.Fatalf("second player saw another player's save: %d %+v", rev, save)
 	}
-	saves("PUT", s1, put(2, "Nova; DROP"), 400)
+	saves("PUT", s1, put(3, "Nova; DROP"), 400)
 	saves("PUT", s1, map[string]any{"base": 2, "save": map[string]any{"story": "done", "place": "home"}}, 400)
 	saves("PUT", s1, map[string]any{"base": 2, "player": p2, "save": map[string]any{}}, 400)
 	if r := req("GET", "/api/session", "", nil); r.StatusCode != 401 {

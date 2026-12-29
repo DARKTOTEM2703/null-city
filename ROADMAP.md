@@ -11,7 +11,7 @@ Este resumen manda. El detalle de cada entrega está en [docs/HISTORIAL.md](docs
 - [x] Del otro lado del río: 12 niveles opcionales de React y 25 retos.
 - [x] Avance en la cuenta, mapa, inventario, música por lugar y distritos adaptados a teléfono y pantalla grande.
 - [x] Java real en el navegador (javac en WebAssembly, gratis y sin servidor) como segunda opinión en los 78 retos de Java. Todas las referencias dan lo mismo que en el juego. Probado en Chromium de escritorio; falta un teléfono físico, por memoria y descarga (unos 4.5 MB la primera vez).
-- [x] Repaso espaciado de lo ya encendido, sin rachas ni castigos. Vive en el navegador: aún no viaja con la cuenta.
+- [x] Repaso espaciado de lo ya encendido, sin rachas ni castigos. Viaja con la cuenta entre equipos.
 - [x] «Prueba con tus datos» en los retos con `Scanner`.
 - [x] Conector de PostgreSQL y dependencias de Go actualizados: sin avisos de seguridad conocidos al 29 de diciembre.
 - [x] Servidor dividido por temas y sin código repetido; una conexión lenta ya no frena a otras, un extraño no agota el cupo de quien juega, se detectan conexiones muertas y el apagado es ordenado.

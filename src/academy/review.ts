@@ -1,4 +1,4 @@
-// Repaso: volver a recordar algo cuando empieza a olvidarse. Vive en este navegador; no es una nota y nunca apaga una luz.
+// Repaso: volver a recordar algo cuando empieza a olvidarse. Viaja con la cuenta; no es una nota y nunca apaga una luz.
 import { DISTRICTS, PER, type Played } from './progress';
 
 export type Mark = {
@@ -38,6 +38,39 @@ export function saveMarks(playerId: string, m: Marks) {
   } catch {
     /* sigue en memoria */
   }
+}
+
+/** Como viaja a la cuenta: [vueltas, minuto en que toca, tropiezos]. Corto, porque el guardado completo mide 8 KB. */
+export type Packed = Record<string, [box: number, due: number, miss: number]>;
+const MINUTE = 60_000;
+/** Siempre en el mismo orden, para saber si algo cambió con solo comparar el texto. */
+export function packMarks(all: Marks): Packed {
+  const out: Packed = {};
+  for (let d = 1; d <= DISTRICTS; d++)
+    for (let i = 1; i <= PER; i++) {
+      const id = refId({ d, i }),
+        m = all[id];
+      if (m) out[id] = [m.box, Math.ceil(m.due / MINUTE), Math.min(99, Math.trunc(m.miss))];
+    }
+  return out;
+}
+export const unpackMarks = (packed: Packed): Marks =>
+  Object.fromEntries(Object.entries(packed).map(([id, [box, due, miss]]) => [id, { box, due: due * MINUTE, miss }]));
+/** Lo que llega de la red: se descarta lo que no tenga la forma esperada. */
+export function cleanPacked(v: unknown): Packed {
+  if (!v || typeof v !== 'object') return {};
+  const ok = Object.entries(v).filter(
+    ([, m]) =>
+      Array.isArray(m) && m.length === 3 && m.every((n) => Number.isInteger(n) && n >= 0) && m[0] < WAIT.length,
+  );
+  return packMarks(unpackMarks(Object.fromEntries(ok) as Packed));
+}
+/** De cada nivel queda el repaso más reciente, no el que espera más. */
+export function mergePacked(a: Packed, b: Packed): Packed {
+  const last = ([box, due]: Packed[string]) => due - (WAIT[box] * DAY) / MINUTE,
+    out = { ...a };
+  for (const [id, m] of Object.entries(b)) if (!out[id] || last(m) > last(out[id])) out[id] = m;
+  return packMarks(unpackMarks(out));
 }
 
 /** Tras terminar un nivel: sin tropiezos se espera más; con uno o dos, lo mismo; con más, vuelve mañana. */

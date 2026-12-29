@@ -83,7 +83,9 @@ test('las 20 monedas de reparar la calle alcanzan para todo y la pareja lo ve', 
     await b.getByTestId('join-game').click();
     await b.getByTestId('recovery-dismiss').click({ force: true });
     await b.getByTestId('intro-continue').click({ force: true });
-    await expect(a.getByTestId('peer-status')).toContainText('PAREJA EN LÍNEA');
+    // Las dos conexiones deben estar listas: una puede enterarse antes que la otra.
+    for (const p of [a, b])
+      await expect(p.getByTestId('peer-status')).toContainText('PAREJA EN LÍNEA', { timeout: 15000 });
     for (const p of [a, b])
       await p.evaluate(() =>
         (window as unknown as { __nullCitySocket: WebSocket }).__nullCitySocket.send(

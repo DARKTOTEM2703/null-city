@@ -4,11 +4,18 @@ import { API_BASE } from '../api';
 import { loadNarrative, saveNarrative } from '../datavault/progress';
 import { loadQuest, saveQuest } from '../datavault/quest';
 import { DISTRICTS, loadPlayed, savePlayed, slotId, type Played } from '../academy/progress';
+import { cleanPacked, loadMarks, mergePacked, packMarks, saveMarks, unpackMarks, type Packed } from '../academy/review';
 import { STOPS } from '../security/stops';
 import { STORY_STEPS, loadPlace, loadStory, savePlace, saveStory, type StoryStep, type Where } from './chapter1';
 
 export type QuestState = { opened: number[]; step: number };
-export type GameSave = { story: StoryStep; place: Where; done: string[]; quests: Record<string, QuestState> };
+export type GameSave = {
+  story: StoryStep;
+  place: Where;
+  done: string[];
+  quests: Record<string, QuestState>;
+  review: Packed;
+};
 
 type Slot = {
   id: string;
@@ -55,6 +62,7 @@ export function readSave(playerId: string): GameSave {
       .filter((m) => narrative[m] === 'done')
       .sort(),
     quests,
+    review: packMarks(loadMarks(playerId)),
   };
 }
 /** Escribe en el navegador. Los cargadores de siempre descartan después lo que no reconocen. */
@@ -69,6 +77,7 @@ export function applySave(playerId: string, save: GameSave) {
     if (q) played[d] = q.opened;
   }
   savePlayed(playerId, played);
+  saveMarks(playerId, unpackMarks(save.review));
 }
 /** Lo que llega de la red, con forma conocida y siempre en el mismo orden. */
 export function cleanSave(v: unknown): GameSave | null {
@@ -85,6 +94,7 @@ export function cleanSave(v: unknown): GameSave | null {
     place: (['home', 'city', 'cafe', 'roof', 'balcony'] as Where[]).includes(s.place!) ? s.place! : 'home',
     done: Array.isArray(s.done) ? s.done.filter((d) => typeof d === 'string').sort() : [],
     quests,
+    review: cleanPacked(s.review),
   };
 }
 /** Gana lo más avanzado; el lugar es el de este equipo. */
@@ -110,10 +120,11 @@ export function mergeSaves(here: GameSave, there: GameSave): GameSave {
     place: here.place,
     done,
     quests,
+    review: mergePacked(here.review, there.review),
   };
 }
 
-const EMPTY = JSON.stringify({ story: 'wake', place: 'home', done: [], quests: {} } satisfies GameSave);
+const EMPTY = JSON.stringify({ story: 'wake', place: 'home', done: [], quests: {}, review: {} } satisfies GameSave);
 /** Última versión que se sabe guardada en la cuenta. */
 type Meta = { rev: number; json: string };
 const metaKey = (p: string) => `nullcity:save:${p}`;
