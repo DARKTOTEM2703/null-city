@@ -10,6 +10,8 @@ import { compareRows, type Row } from '../labs/sqlChallenges';
 import { Code, Editor } from './Editor';
 import { ReactGlass } from './ReactGlass';
 import { Scene, hasScene } from './Scenes';
+import { checkReal } from './java/check';
+import { JavaStopped, javaIsEasy, runJava } from './java/client';
 import { joined, judgeCode, judgeGap, shuffled, termFits, type Light, type Verdict } from './judge';
 import type { District, Level, SqlTask, Task, TermTask, WebTask } from './types';
 
@@ -33,6 +35,8 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
   const [busy, setBusy] = useState(false), [hints, setHints] = useState(0), [misses, setMisses] = useState(0), [shown, setShown] = useState(false), [run, setRun] = useState(0), [done, setDone] = useState(false);
   const [tables, setTables] = useState<Record<string, Row[]>>({});
   const focus = useRef<HTMLElement | null>(null), next = useRef<HTMLButtonElement>(null), box = useRef<SqlSandbox | null>(null), frame = useRef<HTMLIFrameElement>(null), top = useRef<HTMLDivElement>(null), scene = useRef<HTMLElement>(null);
+  // Java de verdad: segunda opinión cuando el juego dice que no, o cuando se pide. Su respuesta solo vale para el texto que revisó.
+  const [java, setJava] = useState<{ key: string; code: string; state: 'busy' | 'ok' | 'no'; say: string } | null>(null), now = useRef({ key, text }); now.current = { key, text };
   const solved = Boolean(verdict?.ok);
   const mix = useMemo(() => shuffled(task.k === 'order' ? task.lines.length : task.k === 'pick' ? task.options.length : 1), [task]);
   const fresh = useMemo(() => (task.k === 'code' ? task.start : task.k === 'web' ? (task.edit === 'html' ? task.html : task.css ?? '') : task.k === 'sql' ? task.start ?? '' : ''), [task]);
@@ -74,10 +78,19 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
     const doc = f.contentDocument!, win = f.contentWindow!, lights = t.checks.map((c): Light => { let on = false; try { on = c.ok(doc, win); } catch { /* si falta algo, esa ventana queda apagada */ } return { label: c.label, on, got: on ? 'listo' : 'falta', want: '' }; }), off = lights.filter((l) => !l.on);
     return { ok: !off.length, say: off.length ? `Todavía falta: ${off.map((l) => l.label).join(', ')}.` : t.win, lights };
   };
+  const askJava = async (byHand: boolean, won: boolean) => {
+    if (task.k !== 'code' || task.lang !== 'java') return; const code = text, same = () => now.current.key === key && now.current.text === code;
+    setJava({ key, code, state: 'busy', say: 'Java real lo está revisando… La primera vez se descarga y tarda un poco.' });
+    try {
+      const v = await checkReal(task, code, runJava); if (!same()) return;
+      setJava({ key, code, state: v.ok ? 'ok' : 'no', say: v.ok ? 'Java real lo compiló y da lo que hace falta.' : v.javac ? `javac dice: ${v.javac}` : `Java real: ${v.say}` });
+      if (v.ok && !won) { if (!byHand) setMisses((m) => Math.max(0, m - 1)); settle(v); }
+    } catch (e) { if (same()) setJava(e instanceof JavaStopped && e.why === 'loop' ? { key, code, state: 'no', say: 'Java real lo detuvo: el programa no termina. Revisa el ciclo.' } : byHand ? { key, code, state: 'no', say: 'Java real no pudo abrirse en este equipo. El juego sigue igual sin él.' } : null); }
+  };
   const submit = async () => {
     if (busy || solved) return; setBusy(true);
     try {
-      if (task.k === 'code') { await new Promise((r) => setTimeout(r)); settle(judgeCode(task, text)); }
+      if (task.k === 'code') { await new Promise((r) => setTimeout(r)); const v = judgeCode(task, text); settle(v); if (!v.ok && task.lang === 'java' && v.lights.some((l) => !l.on) && javaIsEasy()) void askJava(false, false); }
       else if (task.k === 'gap') settle(judgeGap(task, gaps));
       else if (task.k === 'sql') { if (text.trim()) settle(await runSql(task)); }
       else if (task.k === 'web') settle(await runWeb(task));
@@ -98,6 +111,7 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
   const write = (v: string) => { setText(v); drafts.set(key, v); if (verdict && !verdict.ok) setVerdict(null); };
   const lights = verdict?.lights ?? idle(task), lang = task.k === 'code' ? task.lang : task.k === 'sql' ? 'sql' : task.k === 'gap' || task.k === 'bug' ? task.lang : task.k === 'web' ? 'html' : district.n >= 13 && district.n !== 18 && district.n !== 19 && district.n !== 20 ? 'js' : 'java';
   const learnLang = district.n === 9 || (district.n === 12 && task.k === 'sql') ? 'sql' : district.n === 13 ? 'html' : [10, 14, 15, 16, 17, 21, 22].includes(district.n) ? 'js' : 'java';
+  const opinion = java?.key === key && java.code === text ? java : null;
   const who = district.who, live = task.k === 'code' ? task.react : undefined, glass = task.k === 'web' || Boolean(live);
 
   return (
@@ -128,6 +142,8 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
           {(task.k === 'code' && task.before) && <pre className="ac-given" aria-label="Ya está escrito"><Code code={task.before} lang={task.lang} /></pre>}
           {task.k === 'web' && task.edit === 'css' && <pre className="ac-given" aria-label="La página"><Code code={task.html} lang="html" /></pre>}
           {(task.k === 'code' || task.k === 'sql' || task.k === 'web') && <Editor value={text} lang={task.k === 'web' ? task.edit : lang} bad={verdict && !verdict.ok ? verdict.line : undefined} disabled={solved} onChange={write} onRun={() => void submit()} inputRef={(el) => { focus.current = el; }} />}
+          {task.k === 'code' && task.lang === 'java' && text.trim() && <button className="ac-javac" data-testid="ac-javac" disabled={opinion?.state === 'busy'} onClick={() => void askJava(true, solved)}>Compilar con Java real</button>}
+          {opinion && <p className={`ac-java ${opinion.state}`} role="status" data-testid="ac-java">{opinion.say}</p>}
           {task.k === 'gap' && <form className="ac-gaps" onSubmit={(e) => { e.preventDefault(); void submit(); }}><pre>{task.code.split('___').map((part, i) => <span key={i}><Code code={part} lang={task.lang} />{i < task.gaps.length && <input ref={i ? undefined : (el) => { focus.current = el; }} data-testid={`ac-gap-${i}`} aria-label={`Hueco ${i + 1}`} className={verdict ? (verdict.lights[i].on ? 'ok' : 'no') : undefined} readOnly={solved} style={{ width: `${Math.max(6, (gaps[i] ?? '').length + 2)}ch` }} value={gaps[i] ?? ''} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" maxLength={60} onChange={(e) => { const v = e.target.value; setGaps((g) => g.map((x, j) => (j === i ? v : x))); if (verdict && !verdict.ok) setVerdict(null); }} />}</span>)}</pre><button type="submit" hidden /></form>}
           {task.k === 'pick' && <>{task.code && <pre className="ac-given"><Code code={task.code} lang={lang} /></pre>}<div className="ac-options" role="group" aria-label="Opciones">{mix.map((i, n) => <button key={i} ref={n ? undefined : (el) => { focus.current = el; }} data-testid={`ac-option-${i}`} className={solved && i === task.ok ? 'ok' : tried.includes(i) ? 'no' : undefined} disabled={solved || tried.includes(i)} onClick={() => choose(i)}>{task.options[i][0]}</button>)}</div></>}
           {task.k === 'bug' && <div className="ac-bug" role="group" aria-label="Líneas de código">{task.lines.map((l, i) => (l.trim() ? <button key={i} ref={i ? undefined : (el) => { focus.current = el; }} data-testid={`ac-line-${i}`} className={solved && i === task.bad ? 'ok' : tried.includes(i) ? 'no' : undefined} disabled={solved || tried.includes(i)} onClick={() => touch(i)}><i>{i + 1}</i><Code code={l} lang={task.lang} /></button> : <br key={i} />))}</div>}

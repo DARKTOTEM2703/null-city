@@ -11,6 +11,8 @@ const short = (s: string) => (s.length > 60 ? `${s.slice(0, 57)}…` : s) || 'na
 const YES: Record<string, string> = { true: 'sí', false: 'no' };
 /** Los comentarios no cuentan como haber usado algo. */
 const bare = (code: string) => code.replace(/\/\*[^]*?\*\/|\/\/.*$/gm, '');
+/** Lo que el reto pide usar o no usar, aunque el resultado ya sea correcto. */
+export function rules(t: CodeTask, code: string): string | undefined { const text = bare(code); return (t.must?.find(([re]) => !re.test(text)) ?? t.ban?.find(([re]) => re.test(text)))?.[1]; }
 
 export function judgeCode(t: CodeTask, code: string): Verdict {
   const kit = t.react && ((m: Machine) => void new MiniReact(m, t.react!.net));
@@ -22,8 +24,8 @@ export function judgeCode(t: CodeTask, code: string): Verdict {
   if (t.react) for (const l of lights) { l.got = YES[l.got] ?? l.got; l.want = YES[l.want] ?? l.want; }
   const off = lights.filter((l) => !l.on);
   if (off.length) return { ok: false, say: `${off.length === lights.length ? 'Corre, pero todavía no da lo que hace falta.' : `Encendiste ${lights.length - off.length} de ${lights.length}.`} En «${off[0].label}» salió ${off[0].got} y se esperaba ${off[0].want}.`, lights };
-  const text = bare(code), miss = t.must?.find(([re]) => !re.test(text)) ?? t.ban?.find(([re]) => re.test(text));
-  return miss ? { ok: false, say: miss[1], lights } : { ok: true, say: t.win, lights };
+  const miss = rules(t, code);
+  return miss ? { ok: false, say: miss, lights } : { ok: true, say: t.win, lights };
 }
 
 const squash = (s: string) => s.trim().replace(/\s+/g, ' ').replace(/;$/, '').replace(/[“”]/g, '"').replace(/[‘’]/g, "'");

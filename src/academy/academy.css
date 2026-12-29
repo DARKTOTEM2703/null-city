@@ -127,3 +127,5 @@
 /* Pantalla grande: todo crece, no solo el espacio vacío. */
 @media(min-width:1600px) and (min-height:850px){.ac-level{zoom:1.22}.ac-info,.ac-river,.ac-head{zoom:1.2}.ac-tower{height:calc(var(--h)*3.6vh);padding:14px 10px 12px;gap:7px}}
 @media(forced-colors:active){.ac-building li.on,.ac-tower i.on,.ac-info .lit i,.ac-river i.on{forced-color-adjust:none}}
+.ac-java{margin:10px 0 0;padding:10px 12px;border-left:4px solid #6f7396;background:#17182a;color:#dfe2f5;font-size:16px;overflow-wrap:anywhere}.ac-java.ok{border-color:#5fe0a0}.ac-java.no{border-color:#ffb35c}
+.ac-task .ac-javac{align-self:flex-start;min-height:44px;margin:8px 0 0;padding:0 14px;border:1px solid #4b4e6d;border-radius:8px;background:transparent;color:#dfe2f5;font:inherit;font-size:15px;cursor:pointer}.ac-task .ac-javac:hover{border-color:#8f94c4}.ac-task .ac-javac:disabled{opacity:.6;cursor:default}

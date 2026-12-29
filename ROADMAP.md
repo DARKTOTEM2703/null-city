@@ -11,6 +11,10 @@ Este resumen manda. Lo que sigue más abajo es el historial de cada entrega, y a
 - [x] Del otro lado del río: 12 niveles opcionales de React y 25 retos.
 - [x] Avance en la cuenta, mapa, inventario, música por lugar y distritos adaptados a teléfono y pantalla grande.
 
+**Hecho, sin publicar**
+
+- [x] Java real en el navegador (javac en WebAssembly, gratis y sin servidor) como segunda opinión en los 78 retos de Java. Todas las referencias dan lo mismo que en el juego. Probado en Chromium de escritorio; falta un teléfono físico, por memoria y descarga (unos 4.5 MB la primera vez).
+
 **Para darlo por terminado**
 
 - [ ] Que las dos personas lo jueguen, con cuentas reales y al menos un teléfono físico. Nadie ha jugado los niveles.
@@ -21,7 +25,7 @@ Este resumen manda. Lo que sigue más abajo es el historial de cada entrega, y a
 **Después, si se quiere**
 
 - [ ] Distritos en pareja. Hoy cada quien enciende su propia ciudad.
-- [ ] Java compilado de verdad: sigue bloqueado hasta probar su aislamiento. Los niveles usan un intérprete propio.
+- [ ] Java en servidores: sigue bloqueado hasta probar su aislamiento. Los niveles ya no lo necesitan.
 - [ ] Música grabada, y más conversaciones de inglés.
 
 ---
