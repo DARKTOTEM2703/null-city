@@ -3,7 +3,17 @@
 //  - práctica: intentos con resultado de la comprobación del navegador, siempre "not-evaluated".
 
 export type MissionStep = 'brief' | 'explore' | 'schema' | 'select' | 'where' | 'coop1' | 'coop2' | 'solo' | 'done';
-export const STEP_ORDER: MissionStep[] = ['brief', 'explore', 'schema', 'select', 'where', 'coop1', 'coop2', 'solo', 'done'];
+export const STEP_ORDER: MissionStep[] = [
+  'brief',
+  'explore',
+  'schema',
+  'select',
+  'where',
+  'coop1',
+  'coop2',
+  'solo',
+  'done',
+];
 
 export type PracticeAttempt = {
   missionId: string;
@@ -21,7 +31,7 @@ const nKey = (p: string) => `nullcity:datavault:narrative:${p}`;
 const pKey = (p: string) => `nullcity:datavault:practice:${p}`;
 const MAX_ATTEMPTS = 100;
 
-const read = <T,>(key: string, fallback: T): T => {
+const read = <T>(key: string, fallback: T): T => {
   try {
     return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback;
   } catch {
@@ -38,7 +48,10 @@ export function saveNarrative(playerId: string, missionId: string, step: Mission
 
 export const loadPractice = (playerId: string): PracticeAttempt[] => read(pKey(playerId), []);
 export function recordAttempt(playerId: string, attempt: Omit<PracticeAttempt, 'at' | 'evaluation'>) {
-  const next = [...loadPractice(playerId), { ...attempt, at: new Date().toISOString(), evaluation: 'not-evaluated' as const }];
+  const next = [
+    ...loadPractice(playerId),
+    { ...attempt, at: new Date().toISOString(), evaluation: 'not-evaluated' as const },
+  ];
   localStorage.setItem(pKey(playerId), JSON.stringify(next.slice(-MAX_ATTEMPTS)));
 }
 export const missionDone = (playerId: string, missionId: string) => loadNarrative(playerId)[missionId] === 'done';

@@ -10,7 +10,8 @@ type Queryable = {
 
 const READ_START = /^\s*(select|with|values|table)\b/i;
 // Capas defensivas; la garantía real es BEGIN READ ONLY de PostgreSQL.
-const FORBIDDEN = /\b(insert|update|delete|drop|alter|create|truncate|grant|revoke|copy|call|do|vacuum|set_config|pg_read_file|pg_ls_dir|lo_import|lo_export|dblink|pg_sleep|pg_terminate_backend)\b/i;
+const FORBIDDEN =
+  /\b(insert|update|delete|drop|alter|create|truncate|grant|revoke|copy|call|do|vacuum|set_config|pg_read_file|pg_ls_dir|lo_import|lo_export|dblink|pg_sleep|pg_terminate_backend)\b/i;
 
 export type RunResult = { ok: true; rows: Row[]; truncated: boolean } | { ok: false; error: string };
 

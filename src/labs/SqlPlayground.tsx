@@ -121,13 +121,19 @@ export function SqlPlayground({ playerId }: { playerId: string }) {
         <span className="lesson-label">// SQL LOCAL · {playerId}</span>
         <h3>Data Vault: retos con datos ficticios</h3>
         <p>
-          Base aislada en este navegador; no toca el servidor ni datos reales. Práctica sin nota: no cuenta como dominio ni da
-          monedas. Resueltos: {solved.length}/{sqlChallenges.length}.
+          Base aislada en este navegador; no toca el servidor ni datos reales. Práctica sin nota: no cuenta como dominio
+          ni da monedas. Resueltos: {solved.length}/{sqlChallenges.length}.
         </p>
       </div>
       <div className="sql-tabs" role="tablist">
         {sqlChallenges.map((c) => (
-          <button key={c.id} role="tab" aria-selected={mode === c.id} className={solved.includes(c.id) ? 'done' : ''} onClick={() => pick(c.id)}>
+          <button
+            key={c.id}
+            role="tab"
+            aria-selected={mode === c.id}
+            className={solved.includes(c.id) ? 'done' : ''}
+            onClick={() => pick(c.id)}
+          >
             {solved.includes(c.id) ? '✓ ' : ''}
             {c.title}
           </button>
@@ -144,7 +150,10 @@ export function SqlPlayground({ playerId }: { playerId: string }) {
           <p>
             <b>Tu tarea:</b> {challenge.task}
           </p>
-          <p>Tablas: products(id, name, category, stock, price_cents) · orders(id, product_id, quantity, customer, status)</p>
+          <p>
+            Tablas: products(id, name, category, stock, price_cents) · orders(id, product_id, quantity, customer,
+            status)
+          </p>
           {hintsShown > 0 && (
             <ul>
               {challenge.hints.slice(0, hintsShown).map((h) => (
@@ -164,7 +173,9 @@ export function SqlPlayground({ playerId }: { playerId: string }) {
             ✔ COMPROBAR
           </button>
         )}
-        {challenge && hintsShown < challenge.hints.length && <button onClick={() => setHintsShown(hintsShown + 1)}>💡 PISTA</button>}
+        {challenge && hintsShown < challenge.hints.length && (
+          <button onClick={() => setHintsShown(hintsShown + 1)}>💡 PISTA</button>
+        )}
         <button onClick={reset} disabled={busy}>
           ↻ REINICIAR BASE
         </button>
@@ -174,7 +185,9 @@ export function SqlPlayground({ playerId }: { playerId: string }) {
           {verdict.message}
         </p>
       )}
-      <pre className="sql-output">{busy ? 'Procesando en PostgreSQL local…' : result || 'El resultado aparecerá aquí.'}</pre>
+      <pre className="sql-output">
+        {busy ? 'Procesando en PostgreSQL local…' : result || 'El resultado aparecerá aquí.'}
+      </pre>
     </section>
   );
 }

@@ -117,7 +117,7 @@ func (h *hub) routes() http.Handler {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		if !h.requestAllowed(limiter, r, time.Now()) {
+		if r.URL.Path != "/health" && !h.requestAllowed(limiter, r, time.Now()) {
 			http.Error(w, "rate limit exceeded", http.StatusTooManyRequests)
 			return
 		}

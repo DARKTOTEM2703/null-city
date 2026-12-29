@@ -223,8 +223,12 @@ func (h *hub) recovery(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback()
 	var id, displayName string
 	err = tx.QueryRowContext(r.Context(), `SELECT c.user_id,u.display_name FROM user_recovery_codes c JOIN app_users u ON u.id=c.user_id WHERE c.token_hash=$1 AND c.revoked_at IS NULL AND c.expires_at>now() FOR UPDATE OF c`, hashToken(in.RecoveryCode)).Scan(&id, &displayName)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		http.Error(w, "recovery code invalid or already used", http.StatusUnauthorized)
+		return
+	}
+	if err != nil {
+		http.Error(w, "recovery unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if _, err = tx.ExecContext(r.Context(), `UPDATE user_sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL`, id); err != nil {
@@ -243,7 +247,7 @@ func (h *hub) recovery(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "recovery unavailable", 503)
 		return
 	}
-	h.revokePlayerSockets(id)
+	h.endSessions(id)
 	jsonOut(w, http.StatusOK, map[string]string{"id": id, "name": displayName, "sessionToken": newSession, "recoveryCode": newRecovery})
 }
 
@@ -258,7 +262,7 @@ func (h *hub) session(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "session error", 500)
 			return
 		}
-		h.revokePlayerSockets(id)
+		h.endSessions(id)
 		w.WriteHeader(204)
 		return
 	}
@@ -272,4 +276,10 @@ func (h *hub) session(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jsonOut(w, 200, map[string]string{"id": id, "name": name})
+}
+
+// endSessions olvida y desconecta a alguien cuya sesión se acaba de revocar en la base.
+func (h *hub) endSessions(player string) {
+	h.sessions.forget(player)
+	h.revokePlayerSockets(player)
 }

@@ -16,13 +16,21 @@ export function loadLearned(playerId: string): Learned {
   try {
     const v = JSON.parse(localStorage.getItem(key(playerId)) ?? 'null') as unknown;
     if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
-    return Object.fromEntries(Object.entries(v as Learned).filter(([, n]) => typeof n?.sql === 'string').map(([id, n]) => [id, { sql: n.sql, synced: n.synced === true }]));
+    return Object.fromEntries(
+      Object.entries(v as Learned)
+        .filter(([, n]) => typeof n?.sql === 'string')
+        .map(([id, n]) => [id, { sql: n.sql, synced: n.synced === true }]),
+    );
   } catch {
     return {};
   }
 }
 const store = (playerId: string, learned: Learned) => {
-  try { localStorage.setItem(key(playerId), JSON.stringify(learned)); } catch { /* sin almacenamiento sigue en memoria */ }
+  try {
+    localStorage.setItem(key(playerId), JSON.stringify(learned));
+  } catch {
+    /* sin almacenamiento sigue en memoria */
+  }
 };
 /** Guarda la primera respuesta que funcionó; repetir el reto no pisa ni duplica el apunte. */
 export function learn(playerId: string, askId: string, sql: string): Learned {
@@ -37,18 +45,40 @@ export const noteTag = (askId: string) => `cafe-${askId}`;
 /** Apunte con el formato de /api/notebook. Siempre privado. */
 export function noteFor(ask: Ask, sql: string) {
   const lines = ask.lesson
-    ? ['-- Qué hace cada parte', ...ask.lesson.demo.parts.map((p) => `${p.code}  -- ${p.means}`), '', '-- Ejemplo de Tía Pixel', demoSql(ask.lesson), '']
+    ? [
+        '-- Qué hace cada parte',
+        ...ask.lesson.demo.parts.map((p) => `${p.code}  -- ${p.means}`),
+        '',
+        '-- Ejemplo de Tía Pixel',
+        demoSql(ask.lesson),
+        '',
+      ]
     : [];
   return {
-    category: ask.lesson ? 'glossary' : 'code', title: `SQL · ${ask.topic}`, tags: ['sql', 'automático', noteTag(ask.id)],
-    concept: ask.unlocks.filter((w) => w !== ',').join(', ') || ask.topic, district: null, level: null, language: 'sql',
-    body: [...lines, `-- ${ask.task}`, sql].join('\n'), reviewOn: '', visibility: 'private' as const, room: '',
+    category: ask.lesson ? 'glossary' : 'code',
+    title: `SQL · ${ask.topic}`,
+    tags: ['sql', 'automático', noteTag(ask.id)],
+    concept: ask.unlocks.filter((w) => w !== ',').join(', ') || ask.topic,
+    district: null,
+    level: null,
+    language: 'sql',
+    body: [...lines, `-- ${ask.task}`, sql].join('\n'),
+    reviewOn: '',
+    visibility: 'private' as const,
+    room: '',
   };
 }
 
 type Listed = { ownerId: string; tags: string[] };
 /** Sube los apuntes pendientes. Devuelve false si alguno se quedó solo en este navegador; se reintenta con el siguiente. */
-export async function syncNotes<T extends { id: string }>(playerId: string, url: string, token: string, asks: T[], make: (ask: T, answer: string) => { tags: string[] }, send: typeof fetch = fetch): Promise<boolean> {
+export async function syncNotes<T extends { id: string }>(
+  playerId: string,
+  url: string,
+  token: string,
+  asks: T[],
+  make: (ask: T, answer: string) => { tags: string[] },
+  send: typeof fetch = fetch,
+): Promise<boolean> {
   const pending = asks.filter((a) => loadLearned(playerId)[a.id]?.synced === false);
   if (!pending.length) return true;
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
@@ -59,7 +89,8 @@ export async function syncNotes<T extends { id: string }>(playerId: string, url:
     for (const ask of pending) {
       const { sql } = loadLearned(playerId)[ask.id];
       const note = make(ask, sql);
-      if (!mine.includes(note.tags.at(-1)!)) { // la última etiqueta identifica el apunte
+      if (!mine.includes(note.tags.at(-1)!)) {
+        // la última etiqueta identifica el apunte
         const res = await send(url, { method: 'POST', headers, body: JSON.stringify(note) });
         if (!res.ok) return false;
       }

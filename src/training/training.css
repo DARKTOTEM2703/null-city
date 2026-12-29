@@ -1,1 +1,145 @@
-.manual-training{margin-top:20px;padding:20px;border:1px solid #343144;background:#11121e}.manual-training>header{height:auto;background:none;border:0;padding:0;align-items:start}.manual-training h2{font-size:23px;margin:8px 0}.manual-training p{font-size:11px;line-height:1.5;color:#aaa8b7}.training-controls{display:flex;gap:6px}.training-controls button,.training-actions button{background:#292737;border:1px solid #454155;color:#e9e6f1;padding:9px;font:9px monospace}.training-controls button:first-child,.training-actions button:first-child{background:#63ddd2;color:#10121b}.training-columns{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-top:16px}.drill-card,.skill-tree{background:#191925;border:1px solid #353345;padding:16px}.drill-card>small,.skill-tree>small{font:9px monospace;color:#72e3d9}.drill-card h3{font-size:16px}.drill-card textarea{width:100%;height:190px;background:#0b0d16;border:1px solid #3c394d;color:#e8e5ed;padding:12px;resize:vertical;font:12px/1.55 monospace;tab-size:2}.drill-card input{background:#0c0d17;color:#eee;border:1px solid #444;padding:8px;width:100%;margin:0 0 8px}.drill-card pre{font:11px monospace;background:#0c0d17;padding:9px;color:#e8abc2}.training-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.training-hint{border-left:2px solid #e5a56f;padding-left:8px}.training-feedback{color:#78e7c4!important}.training-output{white-space:pre-wrap;overflow:auto;max-height:140px;color:#a4e6da;font:10px monospace}.training-docs{border:1px solid #555;padding:8px}.skill-tree h3{font-size:16px}.skill-tree>b{color:#67ded4;font:10px monospace}.skill-tree ul{padding:0;list-style:none;max-height:250px;overflow:auto}.skill-tree li{padding:8px 0;border-bottom:1px solid #343242}.skill-tree li strong,.skill-tree li span{display:block;font:10px monospace}.skill-tree li span{color:#999;margin-top:4px}@media(max-width:800px){.training-columns{grid-template-columns:1fr}.manual-training>header{display:block}.training-controls{margin-top:10px}}
+.manual-training {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #343144;
+  background: #11121e;
+}
+.manual-training > header {
+  height: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  align-items: start;
+}
+.manual-training h2 {
+  font-size: 23px;
+  margin: 8px 0;
+}
+.manual-training p {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #aaa8b7;
+}
+.training-controls {
+  display: flex;
+  gap: 6px;
+}
+.training-controls button,
+.training-actions button {
+  background: #292737;
+  border: 1px solid #454155;
+  color: #e9e6f1;
+  padding: 9px;
+  font: 9px monospace;
+}
+.training-controls button:first-child,
+.training-actions button:first-child {
+  background: #63ddd2;
+  color: #10121b;
+}
+.training-columns {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 14px;
+  margin-top: 16px;
+}
+.drill-card,
+.skill-tree {
+  background: #191925;
+  border: 1px solid #353345;
+  padding: 16px;
+}
+.drill-card > small,
+.skill-tree > small {
+  font: 9px monospace;
+  color: #72e3d9;
+}
+.drill-card h3 {
+  font-size: 16px;
+}
+.drill-card textarea {
+  width: 100%;
+  height: 190px;
+  background: #0b0d16;
+  border: 1px solid #3c394d;
+  color: #e8e5ed;
+  padding: 12px;
+  resize: vertical;
+  font: 12px/1.55 monospace;
+  tab-size: 2;
+}
+.drill-card input {
+  background: #0c0d17;
+  color: #eee;
+  border: 1px solid #444;
+  padding: 8px;
+  width: 100%;
+  margin: 0 0 8px;
+}
+.drill-card pre {
+  font: 11px monospace;
+  background: #0c0d17;
+  padding: 9px;
+  color: #e8abc2;
+}
+.training-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.training-hint {
+  border-left: 2px solid #e5a56f;
+  padding-left: 8px;
+}
+.training-feedback {
+  color: #78e7c4 !important;
+}
+.training-output {
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 140px;
+  color: #a4e6da;
+  font: 10px monospace;
+}
+.training-docs {
+  border: 1px solid #555;
+  padding: 8px;
+}
+.skill-tree h3 {
+  font-size: 16px;
+}
+.skill-tree > b {
+  color: #67ded4;
+  font: 10px monospace;
+}
+.skill-tree ul {
+  padding: 0;
+  list-style: none;
+  max-height: 250px;
+  overflow: auto;
+}
+.skill-tree li {
+  padding: 8px 0;
+  border-bottom: 1px solid #343242;
+}
+.skill-tree li strong,
+.skill-tree li span {
+  display: block;
+  font: 10px monospace;
+}
+.skill-tree li span {
+  color: #999;
+  margin-top: 4px;
+}
+@media (max-width: 800px) {
+  .training-columns {
+    grid-template-columns: 1fr;
+  }
+  .manual-training > header {
+    display: block;
+  }
+  .training-controls {
+    margin-top: 10px;
+  }
+}

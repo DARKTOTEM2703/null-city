@@ -71,7 +71,10 @@ export function DuoQuest({ roleSlot, peerConnected, peer, onSend, onView, onSucc
     const last = before.current;
     before.current = { game, doors: puzzle?.clues.map((c) => c.door) ?? [] };
     if (last.game.seed === seed && last.game.round === round) return;
-    setDoor(0); setHeld([]); setWords(false); setLine('');
+    setDoor(0);
+    setHeld([]);
+    setWords(false);
+    setLine('');
     if (last.game.seed !== seed || round <= last.game.round) return setFlash([]);
     cheer.current();
     setFlash(last.doors);
@@ -80,17 +83,37 @@ export function DuoQuest({ roleSlot, peerConnected, peer, onSend, onView, onSucc
     return () => clearTimeout(timer);
   }, [game, seed, round, puzzle]);
 
-  const closed = useMemo(() => [...new Set([...flash, ...held, ...(peerHeld ? [peerHeld] : [])])], [flash, held, peerHeld]);
+  const closed = useMemo(
+    () => [...new Set([...flash, ...held, ...(peerHeld ? [peerHeld] : [])])],
+    [flash, held, peerHeld],
+  );
   const closing = mine.length && door && !held.includes(door) ? door : 0;
-  useEffect(() => onView({ looked: ALL, closed, lit: null, red: [], name: deviceOf, verb: (id) => (id === closing ? 'Cerrar esta puerta' : 'Mirar esta puerta') }), [closed, closing, onView]);
+  useEffect(
+    () =>
+      onView({
+        looked: ALL,
+        closed,
+        lit: null,
+        red: [],
+        name: deviceOf,
+        verb: (id) => (id === closing ? 'Cerrar esta puerta' : 'Mirar esta puerta'),
+      }),
+    [closed, closing, onView],
+  );
 
   zone.current = (name) => {
     if (!playing || !name.startsWith('session-')) return;
     const id = Number(name.slice(8));
     if (!mine.length) return setLine('Las etiquetas solo las ve tu pareja. Léele la pista.');
     if (held.includes(id)) return setLine('Ya la tienes sujeta.');
-    if (id !== door) { setDoor(id); return setLine('Si es esta, pulsa E otra vez para cerrarla.'); }
-    if (!mine.includes(id)) { misses.current += 1; return setLine(OOPS[misses.current % OOPS.length]); }
+    if (id !== door) {
+      setDoor(id);
+      return setLine('Si es esta, pulsa E otra vez para cerrarla.');
+    }
+    if (!mine.includes(id)) {
+      misses.current += 1;
+      return setLine(OOPS[misses.current % OOPS.length]);
+    }
     if (round < FINAL) return setGame((g) => ({ ...g, round: g.round + 1 }));
     setHeld((h) => [...h, id]);
     setLine(solo ? 'Sujeta. Falta la otra.' : 'Sujeta. Aguanta mientras tu pareja encuentra la suya.');
@@ -98,35 +121,110 @@ export function DuoQuest({ roleSlot, peerConnected, peer, onSend, onView, onSucc
 
   const row = puzzle?.doors.find((d) => d.id === door);
   const seen = together && peer.round === round && peer.door ? SESSIONS.find((s) => s.id === peer.door)?.device : '';
-  const say = !seed ? 'Esperando a tu pareja. Ya le llegó la invitación.'
-    : round === DONE ? (solo ? 'Todas cerradas. Bit dice que ayudó. Bit no ayudó.' : 'Las cerraron a la vez. Nadie entra en esta casa sin permiso.')
-      : solo ? (round === FINAL ? 'La última: dos puertas a la vez.' : 'Bit te lee la pista. Busca la puerta que la cumple.')
-        : round === FINAL ? 'La última: cada quien tiene la pista de la otra persona.'
-          : mine.length ? 'Pregúntale a tu pareja qué puerta es. Tú ves las etiquetas.' : 'Tú tienes la pista. Léesela a tu pareja, que ve las etiquetas.';
+  const say = !seed
+    ? 'Esperando a tu pareja. Ya le llegó la invitación.'
+    : round === DONE
+      ? solo
+        ? 'Todas cerradas. Bit dice que ayudó. Bit no ayudó.'
+        : 'Las cerraron a la vez. Nadie entra en esta casa sin permiso.'
+      : solo
+        ? round === FINAL
+          ? 'La última: dos puertas a la vez.'
+          : 'Bit te lee la pista. Busca la puerta que la cumple.'
+        : round === FINAL
+          ? 'La última: cada quien tiene la pista de la otra persona.'
+          : mine.length
+            ? 'Pregúntale a tu pareja qué puerta es. Tú ves las etiquetas.'
+            : 'Tú tienes la pista. Léesela a tu pareja, que ve las etiquetas.';
 
   return (
     <>
-      <section className="duo-panel" aria-label="Ronda de puertas" data-testid="duo-panel" data-round={seed ? round : 'espera'} data-seed={seed}>
+      <section
+        className="duo-panel"
+        aria-label="Ronda de puertas"
+        data-testid="duo-panel"
+        data-round={seed ? round : 'espera'}
+        data-seed={seed}
+      >
         <span className="quest-bit" style={{ backgroundImage: `url(${petSheet})` }} aria-hidden="true" />
         <div>
-          {playing && <small>Ronda {round + 1} de {DONE}</small>}
-          <p role="status" data-testid="duo-say">{say}</p>
-          {clues.map((c) => <div key={c.sql} className="duo-clue" data-testid="duo-clue"><code>{c.sql}</code>{words && <span>{c.words}</span>}</div>)}
-          {playing && !solo && !together && <p className="duo-away">Tu pareja se alejó. Puedes esperar o seguir con Bit.</p>}
-          {playing && !solo && together && !mine.length && seen && <p className="duo-away">Tu pareja está viendo: {seen}</p>}
-          {playing && round === FINAL && peerHeld > 0 && !ready && <p className="duo-away">Tu pareja ya sujetó la suya. Te espera.</p>}
+          {playing && (
+            <small>
+              Ronda {round + 1} de {DONE}
+            </small>
+          )}
+          <p role="status" data-testid="duo-say">
+            {say}
+          </p>
+          {clues.map((c) => (
+            <div key={c.sql} className="duo-clue" data-testid="duo-clue">
+              <code>{c.sql}</code>
+              {words && <span>{c.words}</span>}
+            </div>
+          ))}
+          {playing && !solo && !together && (
+            <p className="duo-away">Tu pareja se alejó. Puedes esperar o seguir con Bit.</p>
+          )}
+          {playing && !solo && together && !mine.length && seen && (
+            <p className="duo-away">Tu pareja está viendo: {seen}</p>
+          )}
+          {playing && round === FINAL && peerHeld > 0 && !ready && (
+            <p className="duo-away">Tu pareja ya sujetó la suya. Te espera.</p>
+          )}
         </div>
         <footer>
-          {clues.length > 0 && <button type="button" data-testid="duo-words" aria-pressed={words} onClick={() => setWords(!words)}>{words ? 'Solo la pista' : 'Dímelo en palabras'}</button>}
-          {round === DONE && <button type="button" className="duo-go" data-testid="duo-again" onClick={() => setGame({ seed: seed + 1, round: 0 })}>Otra ronda</button>}
-          {round === DONE && <button type="button" data-testid="duo-dance" onClick={() => onSend('dance')}>Bailar para celebrar</button>}
-          {!solo && (!seed || (playing && !together)) && <button type="button" data-testid="duo-solo" onClick={() => { setSolo(true); if (!seed) setGame({ seed: fresh(), round: 0 }); }}>Jugar con Bit</button>}
-          <button type="button" data-testid="duo-leave" onClick={onDone}>Salir</button>
+          {clues.length > 0 && (
+            <button type="button" data-testid="duo-words" aria-pressed={words} onClick={() => setWords(!words)}>
+              {words ? 'Solo la pista' : 'Dímelo en palabras'}
+            </button>
+          )}
+          {round === DONE && (
+            <button
+              type="button"
+              className="duo-go"
+              data-testid="duo-again"
+              onClick={() => setGame({ seed: seed + 1, round: 0 })}
+            >
+              Otra ronda
+            </button>
+          )}
+          {round === DONE && (
+            <button type="button" data-testid="duo-dance" onClick={() => onSend('dance')}>
+              Bailar para celebrar
+            </button>
+          )}
+          {!solo && (!seed || (playing && !together)) && (
+            <button
+              type="button"
+              data-testid="duo-solo"
+              onClick={() => {
+                setSolo(true);
+                if (!seed) setGame({ seed: fresh(), round: 0 });
+              }}
+            >
+              Jugar con Bit
+            </button>
+          )}
+          <button type="button" data-testid="duo-leave" onClick={onDone}>
+            Salir
+          </button>
         </footer>
       </section>
       {playing && (line || row) && (
         <aside className="quest-card" data-testid="duo-card" aria-live="polite">
-          {row && mine.length > 0 && <><strong>{row.device}</strong><dl>{COLUMNS.filter((c) => c.code !== 'device').map((c) => <div key={c.code}><dt>{c.code}</dt><dd>{row[c.code]}</dd></div>)}</dl></>}
+          {row && mine.length > 0 && (
+            <>
+              <strong>{row.device}</strong>
+              <dl>
+                {COLUMNS.filter((c) => c.code !== 'device').map((c) => (
+                  <div key={c.code}>
+                    <dt>{c.code}</dt>
+                    <dd>{row[c.code]}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
           <p>{line}</p>
         </aside>
       )}

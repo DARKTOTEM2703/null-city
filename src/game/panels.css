@@ -1,27 +1,237 @@
 /* Mapa e inventario: mismo aspecto que «Tu escritorio» y «Tu ruta». El fondo casi opaco evita el bloque negro sobre WebGL. */
-.game-panel{width:min(620px,100%);max-height:90dvh;overflow:auto;padding:20px 24px;background:#12131dfe;border:1px solid #4a4663;border-radius:10px;color:#f4f0f7;font:15px/1.45 system-ui,sans-serif}
-.game-panel header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:0;border:0;background:none}
-.game-panel h2{margin:0;font:700 24px system-ui,sans-serif}
-.game-panel h3{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 0 4px;font:700 18px system-ui,sans-serif}.game-panel h3 span{color:#ffd27a;font-size:15px}
-.game-panel p{margin:8px 0;color:#c3bfcf}.game-panel p b{color:#ffd27a}
-.game-panel button{min-height:40px;padding:0 14px;background:none;border:1px solid #5b5775;border-radius:6px;color:inherit;font:600 15px system-ui,sans-serif;cursor:pointer}
-.game-panel button.main{background:#ffd27a;border-color:#ffd27a;color:#1a1408}.game-panel button:disabled{opacity:.5;cursor:default}
-.game-panel button:focus-visible{outline:2px solid #68ded4;outline-offset:2px}
-.game-panel ul{margin:0;padding:0;list-style:none}
-.game-panel li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:62px;padding:8px 0;border-top:1px solid #2d2f42}
-.game-panel li span{color:#a7a2b6}.game-panel li b{display:block;color:#f4f0f7;font-size:16px}.game-panel li button{flex:none}.game-panel li em{color:#c3bfcf;font-style:normal;text-align:right}
-.map-panel{width:min(860px,100%)}
-.map-panel nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.map-panel nav button[aria-pressed=true]{border-color:#ffd27a;color:#ffd27a}
-.map-art{position:relative;overflow:hidden;border-radius:8px}.map-art img{display:block;width:100%;height:100%;object-fit:fill;filter:brightness(.72)}
-.map-point,.map-me{position:absolute;transform:translate(-50%,-50%);padding:2px 8px;border-radius:5px;background:#0b0d19e6;color:#f4f0f7;font:600 13px/1.4 system-ui,sans-serif;white-space:nowrap}
-.map-point.goal{background:#ffd27a;color:#1a1408}
+.game-panel {
+  width: min(620px, 100%);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 20px 24px;
+  background: #12131dfe;
+  border: 1px solid #4a4663;
+  border-radius: 10px;
+  color: #f4f0f7;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+}
+.game-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.game-panel h2 {
+  margin: 0;
+  font:
+    700 24px system-ui,
+    sans-serif;
+}
+.game-panel h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 4px;
+  font:
+    700 18px system-ui,
+    sans-serif;
+}
+.game-panel h3 span {
+  color: #ffd27a;
+  font-size: 15px;
+}
+.game-panel p {
+  margin: 8px 0;
+  color: #c3bfcf;
+}
+.game-panel p b {
+  color: #ffd27a;
+}
+.game-panel button {
+  min-height: 40px;
+  padding: 0 14px;
+  background: none;
+  border: 1px solid #5b5775;
+  border-radius: 6px;
+  color: inherit;
+  font:
+    600 15px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.game-panel button.main {
+  background: #ffd27a;
+  border-color: #ffd27a;
+  color: #1a1408;
+}
+.game-panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.game-panel button:focus-visible {
+  outline: 2px solid #68ded4;
+  outline-offset: 2px;
+}
+.game-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.game-panel li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 62px;
+  padding: 8px 0;
+  border-top: 1px solid #2d2f42;
+}
+.game-panel li span {
+  color: #a7a2b6;
+}
+.game-panel li b {
+  display: block;
+  color: #f4f0f7;
+  font-size: 16px;
+}
+.game-panel li button {
+  flex: none;
+}
+.game-panel li em {
+  color: #c3bfcf;
+  font-style: normal;
+  text-align: right;
+}
+.map-panel {
+  width: min(860px, 100%);
+}
+.map-panel nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.map-panel nav button[aria-pressed='true'] {
+  border-color: #ffd27a;
+  color: #ffd27a;
+}
+.map-art {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.map-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  filter: brightness(0.72);
+}
+.map-point,
+.map-me {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #0b0d19e6;
+  color: #f4f0f7;
+  font:
+    600 13px/1.4 system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+.map-point.goal {
+  background: #ffd27a;
+  color: #1a1408;
+}
 /* El punto marca los pies; el texto va debajo para no tapar el lugar. */
-.map-me{z-index:1;width:16px;height:16px;padding:0;border:3px solid #0b0d19;border-radius:50%;background:#68ded4;color:#68ded4;line-height:42px;text-indent:-4px;text-shadow:0 0 4px #000,0 0 4px #000}
-@media(max-width:560px){.game-panel{padding:14px}.map-point{padding:1px 5px;font-size:11px}}
+.map-me {
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 3px solid #0b0d19;
+  border-radius: 50%;
+  background: #68ded4;
+  color: #68ded4;
+  line-height: 42px;
+  text-indent: -4px;
+  text-shadow:
+    0 0 4px #000,
+    0 0 4px #000;
+}
+@media (max-width: 560px) {
+  .game-panel {
+    padding: 14px;
+  }
+  .map-point {
+    padding: 1px 5px;
+    font-size: 11px;
+  }
+}
 /* Avisos de Eco: el retrato usa el mismo dibujo de la calle, al triple. */
-.alerts-eco{display:flex;align-items:center;gap:20px;min-height:216px}.alerts-eco>span{flex:none;width:168px;height:216px;background-size:672px 216px;background-repeat:no-repeat;image-rendering:pixelated}
-.alerts-eco>span.worried{background-position-x:-504px}.alerts-eco>div{flex:1}
-.alerts-panel blockquote{margin:8px 0;padding:10px 14px;background:#efe2c8;color:#2a1c1c;border-radius:4px;font-size:17px}.alerts-panel blockquote b{color:#7a4a2a}.alerts-panel blockquote small{display:block;color:#7a4a2a}
-.game-panel .alerts-right b{color:#8df0b0}.game-panel .alerts-miss b{color:#ffb4a8}
-.alerts-panel footer{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0;padding:0;border:0}
-@media(max-width:560px){.alerts-eco{align-items:flex-start;min-height:0}.alerts-eco>span{width:56px;height:72px;background-size:224px 72px}.alerts-eco>span.worried{background-position-x:-168px}}
+.alerts-eco {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 216px;
+}
+.alerts-eco > span {
+  flex: none;
+  width: 168px;
+  height: 216px;
+  background-size: 672px 216px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.alerts-eco > span.worried {
+  background-position-x: -504px;
+}
+.alerts-eco > div {
+  flex: 1;
+}
+.alerts-panel blockquote {
+  margin: 8px 0;
+  padding: 10px 14px;
+  background: #efe2c8;
+  color: #2a1c1c;
+  border-radius: 4px;
+  font-size: 17px;
+}
+.alerts-panel blockquote b {
+  color: #7a4a2a;
+}
+.alerts-panel blockquote small {
+  display: block;
+  color: #7a4a2a;
+}
+.game-panel .alerts-right b {
+  color: #8df0b0;
+}
+.game-panel .alerts-miss b {
+  color: #ffb4a8;
+}
+.alerts-panel footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+@media (max-width: 560px) {
+  .alerts-eco {
+    align-items: flex-start;
+    min-height: 0;
+  }
+  .alerts-eco > span {
+    width: 56px;
+    height: 72px;
+    background-size: 224px 72px;
+  }
+  .alerts-eco > span.worried {
+    background-position-x: -168px;
+  }
+}

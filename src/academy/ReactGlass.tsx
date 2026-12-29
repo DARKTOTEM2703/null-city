@@ -13,28 +13,113 @@ const drawn = (html: string) => html.replace(/(<img\b[^>]*?\ssrc=")(?!data:)[^"]
 
 /** Dibuja el componente mientras se escribe y deja tocarlo. El marco no corre scripts: los clics los atiende el intérprete. */
 export function ReactGlass({ code, show, net }: { code: string; show: string; net?: Net }) {
-  const frame = useRef<HTMLIFrameElement>(null), [ready, setReady] = useState(false);
+  const frame = useRef<HTMLIFrameElement>(null),
+    [ready, setReady] = useState(false);
   useEffect(() => {
     if (!ready) return;
-    const doc = frame.current?.contentDocument; if (!doc) return;
-    let app: MiniReact | null = null, last = '';
-    const say = (e: unknown) => { app = null; const p = doc.createElement('p'); p.className = 'falla'; p.textContent = e instanceof CodeError || e instanceof Thrown ? e.message : 'Todavía no se puede dibujar.'; doc.body.replaceChildren(p); last = ''; };
-    const paint = () => {
-      if (!app) return; const html = drawn(toHtml(app.tree, true)); if (html === last) return; last = html;
-      const el = doc.activeElement as HTMLInputElement | null, at = el?.getAttribute?.('data-p'), pos = el?.selectionStart ?? null;
-      doc.body.innerHTML = html;
-      const back = at ? [...doc.querySelectorAll<HTMLInputElement>('[data-p]')].find((x) => x.getAttribute('data-p') === at) : null;
-      back?.focus({ preventScroll: true }); if (back && pos !== null) try { back.setSelectionRange(pos, pos); } catch { /* las casillas no tienen cursor */ }
+    const doc = frame.current?.contentDocument;
+    if (!doc) return;
+    let app: MiniReact | null = null,
+      last = '';
+    const say = (e: unknown) => {
+      app = null;
+      const p = doc.createElement('p');
+      p.className = 'falla';
+      p.textContent = e instanceof CodeError || e instanceof Thrown ? e.message : 'Todavía no se puede dibujar.';
+      doc.body.replaceChildren(p);
+      last = '';
     };
-    const guard = (f: () => void) => { try { f(); paint(); } catch (e) { say(e); } };
-    const target = (e: Event) => { const path = (e.target as Element | null)?.closest?.('[data-p]')?.getAttribute('data-p'); return app?.all().find((d) => d.path === path); };
-    const click = (e: Event) => { const d = target(e), a = (e.target as Element).closest('a'); if (a) e.preventDefault(); if (d && !['input', 'textarea', 'select', 'label'].includes(d.tag)) { e.preventDefault(); guard(() => app!.click(d)); } };
-    const input = (e: Event) => { const d = target(e), el = e.target as HTMLInputElement; if (!d) return; last = ''; guard(() => { app!.fire(d, 'onChange', el.type === 'checkbox' ? { checked: el.checked } : { value: el.value }); }); };
-    const enter = (e: KeyboardEvent) => { const el = e.target as HTMLInputElement; if (e.key !== 'Enter' || el.tagName !== 'INPUT') return; e.preventDefault(); const d = target(e), form = d && app?.parents(d)?.find((x) => x.tag === 'form'); if (form) guard(() => app!.submit(form)); };
-    const start = window.setTimeout(() => { try { const m = new Machine('js'); app = new MiniReact(m, net); m.load(code); app.mount(m.eval(show)); paint(); } catch (e) { say(e); } }, 280);
-    const clock = window.setInterval(() => { if (app && !document.hidden) guard(() => app!.advance(100)); }, 100);
-    doc.addEventListener('click', click); doc.addEventListener('input', input); doc.addEventListener('keydown', enter);
-    return () => { clearTimeout(start); clearInterval(clock); doc.removeEventListener('click', click); doc.removeEventListener('input', input); doc.removeEventListener('keydown', enter); };
+    const paint = () => {
+      if (!app) return;
+      const html = drawn(toHtml(app.tree, true));
+      if (html === last) return;
+      last = html;
+      const el = doc.activeElement as HTMLInputElement | null,
+        at = el?.getAttribute?.('data-p'),
+        pos = el?.selectionStart ?? null;
+      doc.body.innerHTML = html;
+      const back = at
+        ? [...doc.querySelectorAll<HTMLInputElement>('[data-p]')].find((x) => x.getAttribute('data-p') === at)
+        : null;
+      back?.focus({ preventScroll: true });
+      if (back && pos !== null)
+        try {
+          back.setSelectionRange(pos, pos);
+        } catch {
+          /* las casillas no tienen cursor */
+        }
+    };
+    const guard = (f: () => void) => {
+      try {
+        f();
+        paint();
+      } catch (e) {
+        say(e);
+      }
+    };
+    const target = (e: Event) => {
+      const path = (e.target as Element | null)?.closest?.('[data-p]')?.getAttribute('data-p');
+      return app?.all().find((d) => d.path === path);
+    };
+    const click = (e: Event) => {
+      const d = target(e),
+        a = (e.target as Element).closest('a');
+      if (a) e.preventDefault();
+      if (d && !['input', 'textarea', 'select', 'label'].includes(d.tag)) {
+        e.preventDefault();
+        guard(() => app!.click(d));
+      }
+    };
+    const input = (e: Event) => {
+      const d = target(e),
+        el = e.target as HTMLInputElement;
+      if (!d) return;
+      last = '';
+      guard(() => {
+        app!.fire(d, 'onChange', el.type === 'checkbox' ? { checked: el.checked } : { value: el.value });
+      });
+    };
+    const enter = (e: KeyboardEvent) => {
+      const el = e.target as HTMLInputElement;
+      if (e.key !== 'Enter' || el.tagName !== 'INPUT') return;
+      e.preventDefault();
+      const d = target(e),
+        form = d && app?.parents(d)?.find((x) => x.tag === 'form');
+      if (form) guard(() => app!.submit(form));
+    };
+    const start = window.setTimeout(() => {
+      try {
+        const m = new Machine('js');
+        app = new MiniReact(m, net);
+        m.load(code);
+        app.mount(m.eval(show));
+        paint();
+      } catch (e) {
+        say(e);
+      }
+    }, 280);
+    const clock = window.setInterval(() => {
+      if (app && !document.hidden) guard(() => app!.advance(100));
+    }, 100);
+    doc.addEventListener('click', click);
+    doc.addEventListener('input', input);
+    doc.addEventListener('keydown', enter);
+    return () => {
+      clearTimeout(start);
+      clearInterval(clock);
+      doc.removeEventListener('click', click);
+      doc.removeEventListener('input', input);
+      doc.removeEventListener('keydown', enter);
+    };
   }, [ready, code, show, net]);
-  return <iframe ref={frame} title="Tu componente" data-testid="ac-glass" sandbox="allow-same-origin" srcDoc={BASE} onLoad={() => setReady(true)} />;
+  return (
+    <iframe
+      ref={frame}
+      title="Tu componente"
+      data-testid="ac-glass"
+      sandbox="allow-same-origin"
+      srcDoc={BASE}
+      onLoad={() => setReady(true)}
+    />
+  );
 }

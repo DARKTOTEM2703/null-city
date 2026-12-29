@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -78,22 +81,84 @@ func TestOutboxKeepsOrder(t *testing.T) {
 	}
 }
 
+func request(path, token string) *http.Request {
+	r := httptest.NewRequest(http.MethodGet, path, nil)
+	if token != "" {
+		r.Header.Set("Authorization", "Bearer "+token)
+	}
+	return r
+}
+
 func TestStrangersCannotExhaustAPlayersQuota(t *testing.T) {
 	h, l, now := &hub{}, &requestLimiter{}, time.Now()
-	token := strings.Repeat("a", 64)
-	h.sessions.put(hashToken(token), "player")
-	stranger := httptest.NewRequest(http.MethodGet, "/api/session", nil)
-	unknown := httptest.NewRequest(http.MethodGet, "/api/session", nil)
-	unknown.Header.Set("Authorization", "Bearer "+strings.Repeat("b", 64))
-	mine := httptest.NewRequest(http.MethodGet, "/api/session", nil)
-	mine.Header.Set("Authorization", "Bearer "+token)
+	mine, stolen := strings.Repeat("a", 64), strings.Repeat("c", 64)
+	h.sessions.put(hashToken(mine), "player")
 	for i := 0; i < 2000; i++ {
-		h.requestAllowed(l, stranger, now)
+		h.requestAllowed(l, request("/api/session", ""), now)
 	}
-	if h.requestAllowed(l, stranger, now) || h.requestAllowed(l, unknown, now) {
-		t.Fatal("anonymous traffic must stay bounded, before touching the database")
+	if h.requestAllowed(l, request("/api/session", ""), now) {
+		t.Fatal("anonymous traffic must stay bounded")
 	}
-	if !h.requestAllowed(l, mine, now) {
+	if !h.requestAllowed(l, request("/api/session", mine), now) || !h.requestAllowed(l, request("/ws", ""), now) {
 		t.Fatal("a stranger locked a signed-in player out")
+	}
+	// Recién arrancado el servidor nadie está en memoria: el tráfico anónimo no debe cerrarle el paso a una sesión.
+	if !l.allowAt(unknownSessionKey, now) {
+		t.Fatal("anonymous traffic consumed the quota for sessions not seen yet")
+	}
+	for i := 0; i < 200; i++ {
+		l.allowAt(unknownSessionKey, now)
+	}
+	// h.db es nil: si esto tocara la base, fallaría.
+	if h.requestAllowed(l, request("/api/session", strings.Repeat("b", 64)), now) {
+		t.Fatal("made-up tokens must be bounded before touching the database")
+	}
+	h.sessions.put(hashToken(stolen), "player")
+	h.sessions.forget("player")
+	if _, known := h.sessions.get(hashToken(stolen)); known {
+		t.Fatal("a revoked token kept spending its owner's quota")
+	}
+}
+
+func TestDatabaseFailureDoesNotExpelFromTheSocket(t *testing.T) {
+	db, err := sql.Open("pgx", "postgres://nobody:x@127.0.0.1:1/none?connect_timeout=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	server, client := pair(t)
+	_ = client.WriteJSON(message{Type: "authenticate", Token: strings.Repeat("a", 64)})
+	_, err = (&hub{db: db}).identify(context.Background(), server)
+	var no socketRefusal
+	if err == nil || errors.As(err, &no) {
+		t.Fatalf("a database outage must not look like a refusal: %v", err)
+	}
+}
+
+func TestJoinedArrivesBeforeAnyPeerNotice(t *testing.T) {
+	h := &hub{rooms: map[string]map[*websocket.Conn]string{}}
+	a, readerA := pair(t)
+	b, readerB := pair(t)
+	for _, s := range []*seat{{conn: a, room: "ROOM", player: "a", character: "goth"}, {conn: b, room: "ROOM", player: "b", character: "cyberpunk"}} {
+		o, ok := h.enter(s)
+		if !ok {
+			t.Fatal("two people must fit")
+		}
+		defer h.closeOutbox(s.conn, o)
+	}
+	h.broadcast("ROOM", message{Type: "peer-joined", PlayerID: "b"})
+	for name, want := range map[string][]string{"a": {"joined", "peer-joined"}, "b": {"joined", "peer-joined"}} {
+		reader := map[string]*websocket.Conn{"a": readerA, "b": readerB}[name]
+		for _, kind := range want {
+			var m message
+			_ = reader.SetReadDeadline(time.Now().Add(2 * time.Second))
+			if err := reader.ReadJSON(&m); err != nil || m.Type != kind {
+				t.Fatalf("%s expected %s, got %q (%v)", name, kind, m.Type, err)
+			}
+		}
+	}
+	c, _ := pair(t)
+	if _, ok := h.enter(&seat{conn: c, room: "ROOM", player: "c"}); ok {
+		t.Fatal("a third person must not enter")
 	}
 }

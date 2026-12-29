@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { AVATAR_SCALE, bodyScale, poseFit, animationFrames, animationKey, facingFromVector, walkFrameAtDistance, walkFrameIndex } from './characterAnimation';
+import {
+  AVATAR_SCALE,
+  bodyScale,
+  poseFit,
+  animationFrames,
+  animationKey,
+  facingFromVector,
+  walkFrameAtDistance,
+  walkFrameIndex,
+} from './characterAnimation';
 
 describe('directional character animation', () => {
   it('maps eight frames to each of the four directions', () => {
@@ -29,7 +38,10 @@ describe('directional character animation', () => {
 
 describe('tamaño constante', () => {
   it('nadie se encoge al caminar ni crece en una pose', () => {
-    const drawn = { goth: { idle: 257, walk: 261, pose: 360, body: 258 }, cyberpunk: { idle: 271, walk: 244, pose: 360, body: 250 } } as const;
+    const drawn = {
+      goth: { idle: 257, walk: 261, pose: 360, body: 258 },
+      cyberpunk: { idle: 271, walk: 244, pose: 360, body: 250 },
+    } as const;
     for (const who of ['goth', 'cyberpunk'] as const) {
       const want = drawn[who].body * AVATAR_SCALE;
       expect(drawn[who].idle * bodyScale(who, 'down', false)).toBeCloseTo(want);

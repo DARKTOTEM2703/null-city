@@ -63,8 +63,7 @@ export const sqlChallenges: SqlChallenge[] = [
     story: 'Los pedidos solo guardan product_id; hay que mostrar el producto.',
     task: 'Devuelve id del pedido, name del producto y quantity, ordenado por id del pedido.',
     hints: ['Une orders con products: JOIN products p ON p.id = o.product_id.', 'Usa alias: orders o.'],
-    reference:
-      'SELECT o.id, p.name, o.quantity FROM orders o JOIN products p ON p.id = o.product_id ORDER BY o.id',
+    reference: 'SELECT o.id, p.name, o.quantity FROM orders o JOIN products p ON p.id = o.product_id ORDER BY o.id',
   },
   {
     id: 'q6-left',
@@ -89,13 +88,16 @@ const asMatrix = (rows: Row[]): string[][] => rows.map((r) => Object.values(r).m
 export function compareRows(actual: Row[], expected: Row[]): Verdict {
   const a = asMatrix(actual);
   const e = asMatrix(expected);
-  const aCols = actual[0] ? Object.keys(actual[0]).length : e[0]?.length ?? 0;
+  const aCols = actual[0] ? Object.keys(actual[0]).length : (e[0]?.length ?? 0);
   const eCols = e[0]?.length ?? aCols;
   if (a.length && aCols !== eCols) {
     return { ok: false, message: `Esperaba ${eCols} columna(s) y tu consulta devuelve ${aCols}.` };
   }
   if (a.length !== e.length) {
-    return { ok: false, message: `Esperaba ${e.length} fila(s) y obtuviste ${a.length}. Revisa el filtro (WHERE/HAVING/LIMIT).` };
+    return {
+      ok: false,
+      message: `Esperaba ${e.length} fila(s) y obtuviste ${a.length}. Revisa el filtro (WHERE/HAVING/LIMIT).`,
+    };
   }
   for (let i = 0; i < e.length; i++) {
     if (a[i].join('\u0001') !== e[i].join('\u0001')) {

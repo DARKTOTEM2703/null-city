@@ -1049,7 +1049,7 @@ func TestRateLimitResponseIsReadableByAllowedOrigin(t *testing.T) {
 	var last *httptest.ResponseRecorder
 	for i := 0; i < 121; i++ {
 		last = httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodGet, "/health", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/session", nil)
 		req.Header.Set("Origin", origin)
 		routes.ServeHTTP(last, req)
 	}
@@ -1067,7 +1067,7 @@ func TestPreflightDoesNotSpendRateLimit(t *testing.T) {
 	routes := (&hub{}).routes()
 	send := func(method, from string) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
-		req := httptest.NewRequest(method, "/health", nil)
+		req := httptest.NewRequest(method, "/api/session", nil)
 		req.Header.Set("Origin", from)
 		routes.ServeHTTP(w, req)
 		return w
@@ -1084,8 +1084,8 @@ func TestPreflightDoesNotSpendRateLimit(t *testing.T) {
 	}
 	// El cupo sigue entero y se sigue aplicando a lo demás.
 	for i := 0; i < 120; i++ {
-		if w := send(http.MethodGet, origin); w.Code != http.StatusOK {
-			t.Fatalf("GET %d = %d, want 200", i+1, w.Code)
+		if w := send(http.MethodGet, origin); w.Code != http.StatusUnauthorized {
+			t.Fatalf("GET %d = %d, want 401", i+1, w.Code)
 		}
 	}
 	if w := send(http.MethodGet, origin); w.Code != http.StatusTooManyRequests {

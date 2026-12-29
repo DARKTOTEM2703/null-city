@@ -7,9 +7,26 @@ export type Dataset = { id: string; products: Product[]; orders: Order[] };
 export type ZeroStock = 'some' | 'none' | 'all';
 
 const NAMES = [
-  'Teclado neon', 'Cable de datos', 'Terminal portátil', 'Mouse óptico', 'Hub USB', 'Monitor curvo', 'Auriculares glitch',
-  'Lámpara cian', 'Router Nova', 'Cámara web', 'Disco externo', 'Micrófono pixel', 'Base refrigerante', 'Batería solar',
-  'Lector de tarjetas', 'Adaptador HDMI', 'Altavoz lluvia', 'Mochila táctica', 'Cargador rápido', 'Pantalla de bolsillo',
+  'Teclado neon',
+  'Cable de datos',
+  'Terminal portátil',
+  'Mouse óptico',
+  'Hub USB',
+  'Monitor curvo',
+  'Auriculares glitch',
+  'Lámpara cian',
+  'Router Nova',
+  'Cámara web',
+  'Disco externo',
+  'Micrófono pixel',
+  'Base refrigerante',
+  'Batería solar',
+  'Lector de tarjetas',
+  'Adaptador HDMI',
+  'Altavoz lluvia',
+  'Mochila táctica',
+  'Cargador rápido',
+  'Pantalla de bolsillo',
 ];
 const CATEGORIES = ['perifericos', 'accesorios', 'equipos', 'audio'];
 const CUSTOMERS = ['ana', 'luis', 'sofia', 'marco', 'ines'];
@@ -54,7 +71,7 @@ export const canonicalDataset: Dataset = {
 
 export function makeDataset(seed: number, zero: ZeroStock = 'some'): Dataset {
   const rnd = mulberry32(seed);
-  const pick = <T,>(list: T[]) => list[Math.floor(rnd() * list.length)];
+  const pick = <T>(list: T[]) => list[Math.floor(rnd() * list.length)];
   const names = [...NAMES].sort(() => rnd() - 0.5).slice(0, 5 + Math.floor(rnd() * 6));
   const products = names.map((name, i): Product => {
     let stock = Math.floor(rnd() * 31);
@@ -88,8 +105,12 @@ export function validationDatasets(seed: number): Dataset[] {
 const lit = (v: string | number) => (typeof v === 'number' ? String(v) : `'${v.replace(/'/g, "''")}'`);
 
 export function datasetSql(ds: Dataset): string {
-  const products = ds.products.map((p) => `(${[p.id, lit(p.name), lit(p.category), p.stock, p.price_cents].join(',')})`).join(',');
-  const orders = ds.orders.map((o) => `(${[o.id, o.product_id, o.quantity, lit(o.customer), lit(o.status)].join(',')})`).join(',');
+  const products = ds.products
+    .map((p) => `(${[p.id, lit(p.name), lit(p.category), p.stock, p.price_cents].join(',')})`)
+    .join(',');
+  const orders = ds.orders
+    .map((o) => `(${[o.id, o.product_id, o.quantity, lit(o.customer), lit(o.status)].join(',')})`)
+    .join(',');
   return `CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, category TEXT NOT NULL, stock INTEGER NOT NULL, price_cents INTEGER NOT NULL);
 CREATE TABLE orders (id INTEGER PRIMARY KEY, product_id INTEGER NOT NULL REFERENCES products(id), quantity INTEGER NOT NULL, customer TEXT NOT NULL, status TEXT NOT NULL);
 INSERT INTO products VALUES ${products};

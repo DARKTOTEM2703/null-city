@@ -20,6 +20,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
       - run: pnpm content:check
       - run: pnpm build
       - run: pnpm exec vitest run --exclude='e2e/**' --maxWorkers=2

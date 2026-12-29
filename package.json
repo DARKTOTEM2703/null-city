@@ -14,7 +14,9 @@
     "test:e2e:local": "playwright test --grep-invert @cloud",
     "test:e2e:mobile": "playwright test e2e/mobile-compatibility.spec.ts --workers=1",
     "test:e2e:cloud": "sh -c 'test -n \"$PLAYWRIGHT_BASE_URL\" || { echo \"Set PLAYWRIGHT_BASE_URL to the deployed service URL\"; exit 2; }; playwright test --grep @cloud'",
-    "test:e2e:two-origin": "playwright test --config=playwright.two-origin.config.ts e2e/two-origin.spec.ts e2e/mobile-auth-productivity.spec.ts e2e/mobile-compatibility.spec.ts"
+    "test:e2e:two-origin": "playwright test --config=playwright.two-origin.config.ts e2e/two-origin.spec.ts e2e/mobile-auth-productivity.spec.ts e2e/mobile-compatibility.spec.ts",
+    "format": "prettier --write src e2e",
+    "format:check": "prettier --check src e2e"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
@@ -29,6 +31,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

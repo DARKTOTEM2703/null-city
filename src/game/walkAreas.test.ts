@@ -1,19 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import apartmentMap from './apartment-map.json';
 import streetMap from './boot-street-map.json';
-import { SEATS, questArea, SPAWNS, STREET_AREA, STREET_SPAWNS, WALK_AREAS, blockedAt, resolveMove, type Place } from './walkAreas';
+import {
+  SEATS,
+  questArea,
+  SPAWNS,
+  STREET_AREA,
+  STREET_SPAWNS,
+  WALK_AREAS,
+  blockedAt,
+  resolveMove,
+  type Place,
+} from './walkAreas';
 
 type Zone = { name: string; x: number; y: number; width: number; height: number };
-const zones = ((apartmentMap.layers as { name: string; objects?: Zone[] }[]).find((l) => l.name === 'interactions')?.objects ?? []);
+const zones =
+  (apartmentMap.layers as { name: string; objects?: Zone[] }[]).find((l) => l.name === 'interactions')?.objects ?? [];
 
 describe('áreas caminables', () => {
   it('todos los puntos de aparición son transitables', () => {
     for (const place of Object.keys(SPAWNS) as Place[])
-      for (const [x, y] of Object.values(SPAWNS[place])) expect(blockedAt(WALK_AREAS[place], x, y), `${place} ${x},${y}`).toBe(false);
+      for (const [x, y] of Object.values(SPAWNS[place]))
+        expect(blockedAt(WALK_AREAS[place], x, y), `${place} ${x},${y}`).toBe(false);
   });
   it('cada zona de interacción del hogar tiene suelo donde pararse', () => {
-    expect(zones.map((z) => z.name).sort()).toEqual(['bedroom', 'computer-ada', 'computer-grace', 'door', 'pet', 'resting-couch']);
-    for (const z of zones) expect(blockedAt(WALK_AREAS.home, z.x + z.width / 2, z.y + z.height / 2), z.name).toBe(false);
+    expect(zones.map((z) => z.name).sort()).toEqual([
+      'bedroom',
+      'computer-ada',
+      'computer-grace',
+      'door',
+      'pet',
+      'resting-couch',
+    ]);
+    for (const z of zones)
+      expect(blockedAt(WALK_AREAS.home, z.x + z.width / 2, z.y + z.height / 2), z.name).toBe(false);
   });
   it('se puede llegar a las computadoras y al piso bajo la ventana', () => {
     const home = WALK_AREAS.home;
@@ -44,7 +64,8 @@ describe('áreas caminables', () => {
 });
 
 describe('calle de Boot Sequence', () => {
-  const zones = ((streetMap.layers as { name: string; objects?: Zone[] }[]).find((l) => l.name === 'interactions')?.objects ?? []);
+  const zones =
+    (streetMap.layers as { name: string; objects?: Zone[] }[]).find((l) => l.name === 'interactions')?.objects ?? [];
   it('los puntos de aparición están en el asfalto', () => {
     for (const [x, y] of [STREET_SPAWNS.owner, STREET_SPAWNS.guest]) expect(blockedAt(STREET_AREA, x, y)).toBe(false);
   });
@@ -72,6 +93,7 @@ describe('calle de Boot Sequence', () => {
 it('los asientos y entradas de cada lugar están en piso libre', () => {
   for (const place of ['home', 'cafe', 'roof', 'balcony'] as const) {
     const area = place === 'cafe' ? questArea(WALK_AREAS.cafe) : WALK_AREAS[place];
-    for (const [x, y] of [...SEATS[place], SPAWNS[place].owner, SPAWNS[place].guest]) expect(blockedAt(area, x, y), `${place} ${x},${y}`).toBe(false);
+    for (const [x, y] of [...SEATS[place], SPAWNS[place].owner, SPAWNS[place].guest])
+      expect(blockedAt(area, x, y), `${place} ${x},${y}`).toBe(false);
   }
 });

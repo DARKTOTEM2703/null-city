@@ -18,8 +18,8 @@ describe('sandbox de solo lectura', () => {
     for (const sql of [
       'DELETE FROM products',
       'WITH d AS (DELETE FROM products RETURNING *) SELECT * FROM d',
-      'WITH i AS (INSERT INTO products VALUES (99,\'x\',\'y\',1,1) RETURNING *) SELECT * FROM i',
-      'SELECT set_config(\'transaction_read_only\',\'off\',true)',
+      "WITH i AS (INSERT INTO products VALUES (99,'x','y',1,1) RETURNING *) SELECT * FROM i",
+      "SELECT set_config('transaction_read_only','off',true)",
       'SELECT pg_sleep(5)',
     ]) {
       const r = await runReadOnly(db, sql);
@@ -30,7 +30,9 @@ describe('sandbox de solo lectura', () => {
   });
   it('READ ONLY de PostgreSQL frena el DML aunque pase el filtro de texto', async () => {
     await db.exec('BEGIN READ ONLY');
-    await expect(db.query('WITH d AS (DELETE FROM products RETURNING *) SELECT * FROM d')).rejects.toThrow(/read-only/i);
+    await expect(db.query('WITH d AS (DELETE FROM products RETURNING *) SELECT * FROM d')).rejects.toThrow(
+      /read-only/i,
+    );
     await db.exec('ROLLBACK');
   });
   it('recorta resultados enormes', async () => {

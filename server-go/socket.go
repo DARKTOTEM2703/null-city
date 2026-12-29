@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"os"
 	"strings"
@@ -125,12 +126,18 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 	}
 	defer c.Close()
 	c.SetReadLimit(4096)
-	s, refusal := h.identify(r.Context(), c)
-	if refusal != "" {
-		_ = h.writeJSON(c, message{Type: refusal})
+	s, err := h.identify(r.Context(), c)
+	var no socketRefusal
+	if errors.As(err, &no) {
+		_ = h.writeJSON(c, message{Type: string(no)})
 		return
 	}
-	out, others, ok := h.enter(s)
+	if err != nil {
+		// Falla nuestra, no de la persona: se cierra sin rechazo y el cliente vuelve a intentar.
+		log.Printf("socket identification failed: %v", err)
+		return
+	}
+	out, ok := h.enter(s)
 	if !ok {
 		_ = h.writeJSON(c, message{Type: "room-full"})
 		return
@@ -141,10 +148,6 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 	alive := func(string) error { return c.SetReadDeadline(time.Now().Add(wsPongWait)) }
 	_ = alive("")
 	c.SetPongHandler(alive)
-	_ = h.writeJSON(c, message{Type: "joined", Room: s.room, PlayerID: s.player})
-	for _, peer := range others {
-		_ = h.writeJSON(c, peer)
-	}
 	h.broadcast(s.room, message{Type: "peer-joined", PlayerID: s.player, Character: s.character})
 	h.broadcast(s.room, message{Type: "action", PlayerID: s.player, Action: "avatar", Character: s.character})
 	for {
@@ -161,30 +164,48 @@ func (h *hub) ws(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// identify espera dos mensajes: quién es (sesión) y a qué sala entra (invitación). Devuelve el motivo si no puede pasar.
-func (h *hub) identify(ctx context.Context, c *websocket.Conn) (*seat, string) {
+// socketRefusal es un «no» definitivo: el cliente deja de reintentar.
+type socketRefusal string
+
+func (e socketRefusal) Error() string { return string(e) }
+
+const (
+	unauthorized socketRefusal = "unauthorized"
+	roomDenied   socketRefusal = "room-denied"
+)
+
+// identify espera dos mensajes: quién es (sesión) y a qué sala entra (invitación).
+func (h *hub) identify(ctx context.Context, c *websocket.Conn) (*seat, error) {
 	_ = c.SetReadDeadline(time.Now().Add(8 * time.Second))
 	var auth, join message
 	if c.ReadJSON(&auth) != nil || auth.Type != "authenticate" || len(auth.Token) < 64 {
-		return nil, "unauthorized"
+		return nil, unauthorized
 	}
 	var player string
-	if h.db.QueryRowContext(ctx, `SELECT user_id FROM user_sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>now()`, hashToken(auth.Token)).Scan(&player) != nil {
-		return nil, "unauthorized"
+	err := h.db.QueryRowContext(ctx, `SELECT user_id FROM user_sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>now()`, hashToken(auth.Token)).Scan(&player)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, unauthorized
+	}
+	if err != nil {
+		return nil, err
 	}
 	if c.ReadJSON(&join) != nil || join.Type != "join" || !validRoom.MatchString(strings.ToUpper(join.Room)) || len(join.Token) < 32 || (join.Character != "goth" && join.Character != "cyberpunk") {
-		return nil, "unauthorized"
+		return nil, unauthorized
 	}
 	room := strings.ToUpper(join.Room)
 	var allowed bool
-	if h.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM room_members m JOIN game_rooms g ON g.id=m.room_id WHERE m.room_id=$1 AND m.user_id=$2 AND g.invite_hash=$3 AND g.status='open')`, room, player, hashToken(join.Token)).Scan(&allowed) != nil || !allowed {
-		return nil, "room-denied"
+	// La sesión se comprueba otra vez: pudo revocarse mientras llegaba el segundo mensaje.
+	if err = h.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM room_members m JOIN game_rooms g ON g.id=m.room_id JOIN user_sessions s ON s.user_id=m.user_id WHERE m.room_id=$1 AND m.user_id=$2 AND g.invite_hash=$3 AND g.status='open' AND s.token_hash=$4 AND s.revoked_at IS NULL AND s.expires_at>now())`, room, player, hashToken(join.Token), hashToken(auth.Token)).Scan(&allowed); err != nil {
+		return nil, err
 	}
-	return &seat{conn: c, room: room, player: player, character: join.Character}, ""
+	if !allowed {
+		return nil, roomDenied
+	}
+	return &seat{conn: c, room: room, player: player, character: join.Character}, nil
 }
 
 // enter ocupa el lugar. Si la misma persona ya estaba con otro equipo, ese se cierra: nunca suma una tercera plaza.
-func (h *hub) enter(s *seat) (*outbox, []message, bool) {
+func (h *hub) enter(s *seat) (*outbox, bool) {
 	h.mu.Lock()
 	peers := h.rooms[s.room]
 	if peers == nil {
@@ -202,7 +223,7 @@ func (h *hub) enter(s *seat) (*outbox, []message, bool) {
 	}
 	if len(peers) >= 2 && replaced == nil {
 		h.mu.Unlock()
-		return nil, nil, false
+		return nil, false
 	}
 	if h.avatars == nil {
 		h.avatars = map[string]string{}
@@ -213,12 +234,16 @@ func (h *hub) enter(s *seat) (*outbox, []message, bool) {
 	}
 	out := h.openOutbox(s.conn)
 	peers[s.conn] = s.player
+	// Con el candado puesto, «entraste» siempre llega antes que cualquier aviso de la pareja.
+	for _, m := range append([]message{{Type: "joined", Room: s.room, PlayerID: s.player}}, others...) {
+		_ = h.writeJSON(s.conn, m)
+	}
 	h.mu.Unlock()
 	if replaced != nil {
 		_ = replaced.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(4001, "session moved to another device"), time.Now().Add(time.Second))
 		_ = replaced.Close()
 	}
-	return out, others, true
+	return out, true
 }
 
 // leave libera el lugar, salvo que ya lo tenga otro equipo de la misma persona.
@@ -230,7 +255,6 @@ func (h *hub) leave(s *seat) {
 	}
 	delete(h.rooms[s.room], s.conn)
 	delete(h.pendingHugs, s.room)
-	delete(h.avatars, s.player)
 	h.broadcastLocked(s.room, message{Type: "peer-left", PlayerID: s.player})
 	if len(h.rooms[s.room]) == 0 {
 		delete(h.rooms, s.room)

@@ -2,7 +2,16 @@
 // La idea central: una sesión es una puerta que ya abriste. Todas las del jugador se ven en el piso de su casa.
 import { mulberry32 } from '../datavault/datasets';
 import type { Row } from '../labs/sqlChallenges';
-import { checkRows, litRows, noteOf, progressStore, quoted as text, type DoorStop, type SqlStep, type Step } from './stop';
+import {
+  checkRows,
+  litRows,
+  noteOf,
+  progressStore,
+  quoted as text,
+  type DoorStop,
+  type SqlStep,
+  type Step,
+} from './stop';
 import type { Line } from '../story/chapter1';
 
 export type Session = { id: number; device: string; place: string; last_used: string; days_open: number };
@@ -18,66 +27,175 @@ export const SESSIONS: Session[] = [
 /** Base de cada puerta en el piso de la sala (900×500), entre los escritorios y la entrada. */
 export const DOORS = SESSIONS.map((s, i) => ({ id: s.id, x: 304 + i * 73, y: i % 2 ? 284 : 274 }));
 
-export const sessionsSql = (rows: Session[]) => `CREATE TABLE sessions (id INTEGER PRIMARY KEY, device TEXT NOT NULL UNIQUE, place TEXT NOT NULL, last_used TEXT NOT NULL, days_open INTEGER NOT NULL);
+export const sessionsSql = (
+  rows: Session[],
+) => `CREATE TABLE sessions (id INTEGER PRIMARY KEY, device TEXT NOT NULL UNIQUE, place TEXT NOT NULL, last_used TEXT NOT NULL, days_open INTEGER NOT NULL);
 INSERT INTO sessions VALUES ${rows.map((s) => `(${s.id},${text(s.device)},${text(s.place)},${text(s.last_used)},${s.days_open})`).join(',')};`;
 
 /** Otras cuentas ficticias: una respuesta con los nombres copiados falla aquí. Los días no se repiten, para que el orden sea único. */
 export function makeSessions(seed: number): Session[] {
   const rnd = mulberry32(seed);
-  const pick = <T,>(list: T[]) => list[Math.floor(rnd() * list.length)];
-  const devices = ['Reloj', 'Radio de Nova', 'Impresora', 'Tableta', 'Pantalla del taller', 'Teléfono viejo', 'Quiosco', 'Terminal'];
+  const pick = <T>(list: T[]) => list[Math.floor(rnd() * list.length)];
+  const devices = [
+    'Reloj',
+    'Radio de Nova',
+    'Impresora',
+    'Tableta',
+    'Pantalla del taller',
+    'Teléfono viejo',
+    'Quiosco',
+    'Terminal',
+  ];
   // 5, 6, 7 y 8 están siempre: distinguen «más de» de «desde».
-  const days = [5, 6, 7, 8, 1 + Math.floor(rnd() * 3), 12 + Math.floor(rnd() * 20), 40 + Math.floor(rnd() * 20)].sort(() => rnd() - 0.5);
-  return days.map((days_open, i) => ({ id: i + 1, device: devices[i], place: pick(['casa', 'calle', 'cafe']), last_used: i < 2 ? '02:16' : pick(['02:16', '08:00', '14:30', '21:45']), days_open }));
+  const days = [5, 6, 7, 8, 1 + Math.floor(rnd() * 3), 12 + Math.floor(rnd() * 20), 40 + Math.floor(rnd() * 20)].sort(
+    () => rnd() - 0.5,
+  );
+  return days.map((days_open, i) => ({
+    id: i + 1,
+    device: devices[i],
+    place: pick(['casa', 'calle', 'cafe']),
+    last_used: i < 2 ? '02:16' : pick(['02:16', '08:00', '14:30', '21:45']),
+    days_open,
+  }));
 }
 
 export const litDoors = (rows: Row[]) => litRows(SESSIONS, rows);
 export const checkDoors = (got: Row[], want: Row[], strict: boolean) => checkRows(SESSIONS, got, want, strict);
 
-const expired = { kind: 'sql', own: true, id: 's-caducan', topic: 'Las sesiones caducan', say: 'Este va por tu cuenta. Quedan puertas que abriste hace días y ya no usas. ¿Cuáles?', win: 'Y se cerraron solas. Eso es una sesión que caduca: ya nadie tiene que acordarse.', note: ['Una sesión olvidada es una puerta que nadie vigila.', 'Por eso los sistemas las cierran después de cierto tiempo.'] } as const;
+const expired = {
+  kind: 'sql',
+  own: true,
+  id: 's-caducan',
+  topic: 'Las sesiones caducan',
+  say: 'Este va por tu cuenta. Quedan puertas que abriste hace días y ya no usas. ¿Cuáles?',
+  win: 'Y se cerraron solas. Eso es una sesión que caduca: ya nadie tiene que acordarse.',
+  note: [
+    'Una sesión olvidada es una puerta que nadie vigila.',
+    'Por eso los sistemas las cierran después de cierto tiempo.',
+  ],
+} as const;
 const OWN: Record<'owner' | 'guest', SqlStep> = {
-  owner: { ...expired, note: [...expired.note], task: 'Muestra device y days_open donde days_open sea más de 7, de menos a más días.', hints: ['Más de 7 se escribe days_open > 7.', 'Al final: ORDER BY days_open'], reference: 'SELECT device, days_open FROM sessions WHERE days_open > 7 ORDER BY days_open' },
-  guest: { ...expired, note: [...expired.note], task: 'Muestra device y place donde days_open sea más de 5, en orden alfabético por device.', hints: ['Más de 5 se escribe days_open > 5.', 'Al final: ORDER BY device'], reference: 'SELECT device, place FROM sessions WHERE days_open > 5 ORDER BY device' },
+  owner: {
+    ...expired,
+    note: [...expired.note],
+    task: 'Muestra device y days_open donde days_open sea más de 7, de menos a más días.',
+    hints: ['Más de 7 se escribe days_open > 7.', 'Al final: ORDER BY days_open'],
+    reference: 'SELECT device, days_open FROM sessions WHERE days_open > 7 ORDER BY days_open',
+  },
+  guest: {
+    ...expired,
+    note: [...expired.note],
+    task: 'Muestra device y place donde days_open sea más de 5, en orden alfabético por device.',
+    hints: ['Más de 5 se escribe days_open > 5.', 'Al final: ORDER BY device'],
+    reference: 'SELECT device, place FROM sessions WHERE days_open > 5 ORDER BY device',
+  },
 };
 const SHARED: Step[] = [
   {
-    id: 's-buscar', kind: 'sql', own: false, topic: 'Qué es una sesión',
+    id: 's-buscar',
+    kind: 'sql',
+    own: false,
+    topic: 'Qué es una sesión',
     lesson: {
-      demo: { say: 'Cada puerta es una sesión. Así pregunto cuáles están en tu casa.', parts: [{ code: 'SELECT device', means: 'Muestra el aparato' }, { code: 'FROM sessions', means: 'de todas las sesiones' }, { code: "WHERE place = 'casa'", means: 'solo donde el lugar sea casa. El texto va entre comillas simples' }], saw: 'Tres puertas, todas de tu casa. Nada raro.' },
-      fill: { say: 'Ahora la que dejaste abierta en el café. Escribe cafe, sin acento, con sus comillas.', before: 'SELECT device FROM sessions WHERE place = ', answer: "'cafe'", after: '', strict: false, win: 'Esa es la tableta donde pides tu té. Tampoco fue.' },
+      demo: {
+        say: 'Cada puerta es una sesión. Así pregunto cuáles están en tu casa.',
+        parts: [
+          { code: 'SELECT device', means: 'Muestra el aparato' },
+          { code: 'FROM sessions', means: 'de todas las sesiones' },
+          { code: "WHERE place = 'casa'", means: 'solo donde el lugar sea casa. El texto va entre comillas simples' },
+        ],
+        saw: 'Tres puertas, todas de tu casa. Nada raro.',
+      },
+      fill: {
+        say: 'Ahora la que dejaste abierta en el café. Escribe cafe, sin acento, con sus comillas.',
+        before: 'SELECT device FROM sessions WHERE place = ',
+        answer: "'cafe'",
+        after: '',
+        strict: false,
+        win: 'Esa es la tableta donde pides tu té. Tampoco fue.',
+      },
     },
-    say: 'Ahora tú. Alguien entró a las 02:16. ¿Por cuál puerta?', task: "Muestra device y place donde last_used sea '02:16'.",
+    say: 'Ahora tú. Alguien entró a las 02:16. ¿Por cuál puerta?',
+    task: "Muestra device y place donde last_used sea '02:16'.",
     win: 'La terminal de la calle. La abriste tú hace 21 días y nunca la cerraste. No le hizo falta tu contraseña.',
-    hints: ["Es como el ejemplo, pero con last_used = '02:16'.", 'Pide dos etiquetas: device, place'], reference: "SELECT device, place FROM sessions WHERE last_used = '02:16'",
-    note: ['Entras una vez con tu contraseña y el sistema deja la puerta abierta: eso es una sesión.', 'Quien usa esa sesión entra como si fueras tú, sin saber tu contraseña.'],
+    hints: ["Es como el ejemplo, pero con last_used = '02:16'.", 'Pide dos etiquetas: device, place'],
+    reference: "SELECT device, place FROM sessions WHERE last_used = '02:16'",
+    note: [
+      'Entras una vez con tu contraseña y el sistema deja la puerta abierta: eso es una sesión.',
+      'Quien usa esa sesión entra como si fueras tú, sin saber tu contraseña.',
+    ],
   },
   {
-    id: 's-clave', kind: 'choice', topic: 'Una buena contraseña',
+    id: 's-clave',
+    kind: 'choice',
+    topic: 'Una buena contraseña',
     say: 'Cambiemos la contraseña de tu cuenta. Estas tres son inventadas. ¿Cuál pondrías?',
     options: [
       { text: 'bit2024', reply: 'Corta y con mi nombre. Me halaga, pero es de las primeras que alguien probaría.' },
-      { text: 'La misma que usas en el café', reply: 'Si un día se filtra en el café, también abre tu casa. Una distinta para cada lugar.' },
+      {
+        text: 'La misma que usas en el café',
+        reply: 'Si un día se filtra en el café, también abre tu casa. Una distinta para cada lugar.',
+      },
       { text: 'lluvia-cobre-tetera-mapa', reply: '', ok: true },
     ],
     win: 'Larga y solo para esta cuenta. Pero mira el piso: la puerta de la calle sigue en rojo. Quien ya entró, sigue adentro.',
-    note: ['Larga, difícil de adivinar y distinta en cada cuenta.', 'Cambiarla no siempre saca a quien ya entró. Hay que cerrar también las sesiones.', 'Nunca escribas una contraseña real en un juego o en un chat.'],
+    note: [
+      'Larga, difícil de adivinar y distinta en cada cuenta.',
+      'Cambiarla no siempre saca a quien ya entró. Hay que cerrar también las sesiones.',
+      'Nunca escribas una contraseña real en un juego o en un chat.',
+    ],
   },
   {
-    id: 's-cerrar', kind: 'door', topic: 'Cerrar una sesión', tries: [{ objective: 'Cierra la puerta de la calle', hint: 'Es la que está en rojo. Acércate y pulsa E.', target: INTRUDER, ids: [INTRUDER], wrong: 'Esa la abriste tú y no la usó nadie más. Busca la roja.', line: '' }], away: 'Desde aquí no. Ve a la puerta roja y ciérrala.', go: 'Ir a cerrarla', verb: 'Cerrar esta puerta', say: '',
+    id: 's-cerrar',
+    kind: 'door',
+    topic: 'Cerrar una sesión',
+    tries: [
+      {
+        objective: 'Cierra la puerta de la calle',
+        hint: 'Es la que está en rojo. Acércate y pulsa E.',
+        target: INTRUDER,
+        ids: [INTRUDER],
+        wrong: 'Esa la abriste tú y no la usó nadie más. Busca la roja.',
+        line: '',
+      },
+    ],
+    away: 'Desde aquí no. Ve a la puerta roja y ciérrala.',
+    go: 'Ir a cerrarla',
+    verb: 'Cerrar esta puerta',
+    say: '',
     win: 'Se apagó. Quien estaba adentro acaba de quedarse afuera.',
-    note: ['Cerrar la sesión apaga esa puerta aunque estés lejos del aparato.', 'Busca en tus cuentas «dispositivos» o «sesiones activas».', 'En una computadora ajena, cierra la sesión antes de irte.'],
+    note: [
+      'Cerrar la sesión apaga esa puerta aunque estés lejos del aparato.',
+      'Busca en tus cuentas «dispositivos» o «sesiones activas».',
+      'En una computadora ajena, cierra la sesión antes de irte.',
+    ],
   },
   {
-    id: 's-codigo', kind: 'choice', topic: 'El segundo paso',
+    id: 's-codigo',
+    kind: 'choice',
+    topic: 'El segundo paso',
     say: 'Puse un segundo paso: además de la contraseña, se necesita un código que llega a tu teléfono. Y mira lo que acaba de llegar.',
-    message: 'Soporte de la ciudad: alguien quiere entrar a tu cuenta. Mándanos tu código de 6 números para bloquearlo.',
+    message:
+      'Soporte de la ciudad: alguien quiere entrar a tu cuenta. Mándanos tu código de 6 números para bloquearlo.',
     options: [
-      { text: 'Mandarles el código', reply: 'Mira la puerta: volvió a entrar, y con tu ayuda. Ya la cerré. El código solo sirve si no sale de tus manos.', effect: 'fooled' },
+      {
+        text: 'Mandarles el código',
+        reply:
+          'Mira la puerta: volvió a entrar, y con tu ayuda. Ya la cerré. El código solo sirve si no sale de tus manos.',
+        effect: 'fooled',
+      },
       { text: 'No mandar nada y avisarle a Nova', reply: '', ok: true },
-      { text: 'Preguntarles quiénes son', reply: 'Te van a contestar algo muy convincente. Aun así, nadie de soporte necesita tu código.' },
+      {
+        text: 'Preguntarles quiénes son',
+        reply: 'Te van a contestar algo muy convincente. Aun así, nadie de soporte necesita tu código.',
+      },
     ],
     win: 'Se quedó afuera. Podía insistir toda la noche, pero le faltaba tu código.',
-    note: ['El segundo paso detiene a quien ya tiene tu contraseña.', 'El código no se comparte con nadie, aunque diga que es de soporte.', 'Si te presionan para que te apures, desconfía.'],
+    note: [
+      'El segundo paso detiene a quien ya tiene tu contraseña.',
+      'El código no se comparte con nadie, aunque diga que es de soporte.',
+      'Si te presionan para que te apures, desconfía.',
+    ],
   },
 ];
 const DOOR_AT = SHARED.findIndex((s) => s.kind === 'door');
@@ -99,22 +217,56 @@ export const INTRO: Line[] = [
 export const OUTRO: Line[] = [
   { who: 'bit', text: 'Quedaron dos puertas: tu computadora y tu teléfono. Las que sí usas.' },
   { who: 'tu', text: 'Ya sabemos por dónde entró. Falta saber quién.' },
-  { who: 'bit', text: 'Y hay algo peor. Con tu cuenta se pudo borrar la ciudad entera. ¿Desde cuándo puedes hacer eso?' },
+  {
+    who: 'bit',
+    text: 'Y hay algo peor. Con tu cuenta se pudo borrar la ciudad entera. ¿Desde cuándo puedes hacer eso?',
+  },
 ];
 
 export const sessionNote = noteOf('sesion');
 export const MISSION = 'sesion-1';
-export const { load: loadSession, save: saveSession } = progressStore('session', SESSIONS.map((s) => s.id), SHARED.length);
+export const { load: loadSession, save: saveSession } = progressStore(
+  'session',
+  SESSIONS.map((s) => s.id),
+  SHARED.length,
+);
 
 export const SESSION_STOP: DoorStop = {
-  id: 'sesion', mission: MISSION, table: 'sessions', rows: SESSIONS, name: (id) => SESSIONS.find((s) => s.id === id)!.device, title: 'device', columns: COLUMNS, legend: 'Etiquetas de las puertas (sessions)',
-  steps: stepsFor, note: sessionNote, load: loadSession, save: saveSession, intro: INTRO, outro: OUTRO,
-  setup: (index) => sessionsSql(SESSIONS.filter((s) => index <= DOOR_AT || s.id !== INTRUDER)), make: (seed) => sessionsSql(makeSessions(seed)),
-  look: { need: 3, objective: 'Mira 3 puertas', hint: 'Acércate a una y pulsa E. Cada una es una sesión abierta a tu nombre.', early: 'Primero mira 3 puertas del piso.', first: 'Pregunta en tu computadora quién entró', verb: 'Mirar esta puerta', line: (_, shut) => (shut ? 'Está cerrada.' : 'Sigue abierta.') },
+  id: 'sesion',
+  mission: MISSION,
+  table: 'sessions',
+  rows: SESSIONS,
+  name: (id) => SESSIONS.find((s) => s.id === id)!.device,
+  title: 'device',
+  columns: COLUMNS,
+  legend: 'Etiquetas de las puertas (sessions)',
+  steps: stepsFor,
+  note: sessionNote,
+  load: loadSession,
+  save: saveSession,
+  intro: INTRO,
+  outro: OUTRO,
+  setup: (index) => sessionsSql(SESSIONS.filter((s) => index <= DOOR_AT || s.id !== INTRUDER)),
+  make: (seed) => sessionsSql(makeSessions(seed)),
+  look: {
+    need: 3,
+    objective: 'Mira 3 puertas',
+    hint: 'Acércate a una y pulsa E. Cada una es una sesión abierta a tu nombre.',
+    early: 'Primero mira 3 puertas del piso.',
+    first: 'Pregunta en tu computadora quién entró',
+    verb: 'Mirar esta puerta',
+    line: (_, shut) => (shut ? 'Está cerrada.' : 'Sigue abierta.'),
+  },
   copied: 'Con estas puertas sale, pero en otra cuenta ya no serviría. Escribe la condición exacta, no los nombres.',
   scene: ({ step, index, solved, writing, effect }) => {
-    const out = index > DOOR_AT, fooled = effect === 'fooled';
-    const closed = step.kind === 'sql' && step.own && solved ? SESSIONS.filter((s) => s.days_open > 7).map((s) => s.id) : out && !fooled ? [INTRUDER] : [];
+    const out = index > DOOR_AT,
+      fooled = effect === 'fooled';
+    const closed =
+      step.kind === 'sql' && step.own && solved
+        ? SESSIONS.filter((s) => s.days_open > 7).map((s) => s.id)
+        : out && !fooled
+          ? [INTRUDER]
+          : [];
     // Una vez encontrada, la puerta del intruso queda en rojo hasta cerrarla.
     return { closed, red: fooled || (!out && (index > 0 || (solved && writing))) ? [INTRUDER] : [] };
   },

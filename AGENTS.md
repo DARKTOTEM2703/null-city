@@ -231,3 +231,10 @@ Mapa, inventario y sonido: el mapa (`src/game/MapPanel.tsx`) usa el dibujo real 
 - **Java real** (`java/` y `public/java/v1/`): javac en WebAssembly (teavm-javac), dentro del navegador de quien juega; nunca en servidores. Es segunda opinión: revisa lo que el intérprete rechaza y puede aceptarlo, y también se pide con «Compilar con Java real». Se descarga solo cuando hace falta (unos 4.5 MB) y no solo si hay ahorro de datos o poca memoria; sin él, el juego sigue igual. `unsafe-eval` se permite únicamente en `/java/` (cabeceras de `vercel.json`), nunca en el resto del sitio. La carpeta se guarda en caché como inmutable: un cambio va en `v2`. A la librería le faltan clases como `Scanner`; las nuestras viven en `wrap.ts`. `refs1/refs2.test.ts` exigen que todo reto de Java dé lo mismo con javac.
 - **Repaso** (`review.ts`): retoma niveles ya encendidos tras 1, 3, 7, 16, 35 y 60 días, primero los que más costaron, hasta cinco por sesión. Se guarda solo en el navegador. Nunca apaga luces, no lleva racha ni avisa con urgencia.
 - **Prueba con tus datos** (`TryInput.tsx`): en los retos con `Scanner`, la persona teclea sus datos y ve qué contesta su programa. No cuenta como respuesta.
+
+## Cómo se mantiene el código
+
+- **Formato**: `pnpm format` antes de cada commit; CI lo revisa con `pnpm format:check`. Las variables o imports sin uso no compilan.
+- **Llamadas al servidor**: solo con `call` o `callJson` de `src/api.ts`; nunca `fetch` a mano con la sesión.
+- **Go**: errores de la base con `databaseError` o `respondError`. Una falla de la base nunca se presenta como sesión inválida ni como rechazo definitivo. Al revocar una sesión, usar `endSessions`.
+- **Permisos en Neon**: el rol `nullcity_app` es limitado. Una operación nueva sobre una tabla (por ejemplo, borrar) necesita su `GRANT` en una migración nueva; las pruebas locales con el dueño de la base no lo detectan.
