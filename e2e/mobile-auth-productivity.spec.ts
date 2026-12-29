@@ -126,7 +126,7 @@ test('modo productividad desmonta Phaser y cierra el WebSocket de aventura', asy
     if (new URL(ws.url()).pathname === '/ws') wsOpened = true;
   });
   menu.on('request', (r) => {
-    if (r.url().includes('/src/game/City.tsx') || r.url().includes('/src/game/Apartment.tsx'))
+    if (r.url().includes('/src/game/City.tsx') || r.url().includes('/src/home/Apartment.tsx'))
       gameModules.push(r.url());
   });
   await menu.goto('/?e2e-canvas');

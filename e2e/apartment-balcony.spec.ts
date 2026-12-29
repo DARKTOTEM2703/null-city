@@ -114,6 +114,15 @@ test('el balcón cozy nuevo se visita en pareja y sincroniza una pausa opcional'
     await b.getByTestId('social-space-back').click();
     await expect(a.getByTestId('apartment-title')).toHaveText('Un lugar para volver');
     await expect(b.getByTestId('apartment-title')).toHaveText('Un lugar para volver');
+    // Quien se desconecta no se queda dibujado donde estuvo por última vez.
+    await expect(a.getByTestId('apartment-scene')).toHaveAttribute('data-home-peer-visible', 'true');
+    await cb.close();
+    await expect(a.getByTestId('peer-status')).toContainText('PAREJA AUSENTE', { timeout: 15000 });
+    for (const place of ['cafe', 'home']) {
+      await a.getByTestId(`place-${place}`).click();
+      await a.waitForTimeout(700);
+      await expect(a.getByTestId('apartment-scene')).toHaveAttribute('data-home-peer-visible', 'false');
+    }
   } finally {
     await ca.close();
     await cb.close();

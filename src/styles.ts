@@ -1,0 +1,22 @@
+// Todos los estilos de la primera carga, en orden: a igual peso gana el último. Un panel nuevo se agrega aquí.
+import './style.css';
+import './labs/lab.css';
+import './components/CodeSymbolBar.css';
+import './training/training.css';
+import './training/boot-sequence.css';
+import './datavault/quest.css';
+import './security/session.css';
+import './game/panels.css';
+import './game/desk-menu.css';
+import './game/workspace.css';
+import './game/notebook.css';
+import './voice/voice-academy.css';
+import './productivity/productivity.css';
+import './game/adventure-flow.css';
+import './story/route.css';
+import './story/story.css';
+import './game/settings-panel.css';
+import './game/game.css';
+import './game/title-screen.css';
+import './game/rpg.css';
+import './game/immersive.css';

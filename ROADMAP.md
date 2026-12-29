@@ -25,7 +25,6 @@ Este resumen manda. El detalle de cada entrega está en [docs/HISTORIAL.md](docs
 
 **Después, si se quiere**
 
-- [ ] Dividir `main.tsx` (unas 2,000 líneas) y `Apartment.tsx` (1,500), poco a poco y con las pruebas completas.
 - [ ] Crecer a más de dos cuentas: abrir el registro, límites por persona y un canal compartido entre instancias. Hoy el servidor corre en una sola, a propósito.
 - [ ] Distritos en pareja. Hoy cada quien enciende su propia ciudad.
 - [ ] Java en servidores: sigue bloqueado hasta probar su aislamiento. Los niveles ya no lo necesitan.

@@ -18,11 +18,10 @@ export const nextUp = (played: Record<number, number[]>, river = false) => {
 /** «La ciudad entera»: 20 distritos, seis niveles cada uno. Cada nivel jugado enciende un piso, y con la ciudad encendida amanece. */
 export function Academy({
   playerId,
-  onChanged,
   onClose,
 }: {
   playerId: string;
-  onChanged: () => void;
+
   onClose: () => void;
 }) {
   const [played, setPlayed] = useState(() => loadPlayed(playerId)),
@@ -74,10 +73,9 @@ export function Academy({
       const now = addPlayed(loadPlayed(playerId), open.d, open.i);
       savePlayed(playerId, now);
       setPlayed(now);
-      onChanged();
       if (now[open.d]?.length === 6 && played[open.d]?.length !== 6) setParty(open.d);
     },
-    [open, playerId, onChanged, played, keep],
+    [open, playerId, played, keep],
   );
   const back = () => {
     setOpen(null);

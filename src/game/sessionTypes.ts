@@ -10,10 +10,12 @@ export type Party = {
 export type LinkStatus = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
 // This module stays outside the Phaser chunk for the lightweight productivity mode.
-export function sendWorldAction(action: string, data?: string) {
+/** Avisa a la pareja. Devuelve false si ahora no hay conexión. */
+export function sendWorldAction(action: string, data?: string): boolean {
   const socket = (window as Window & { __nullCitySocket?: WebSocket }).__nullCitySocket;
-  if (socket?.readyState === WebSocket.OPEN)
-    socket.send(JSON.stringify({ type: 'action', action, ...(data ? { data } : {}) }));
+  if (socket?.readyState !== WebSocket.OPEN) return false;
+  socket.send(JSON.stringify({ type: 'action', action, ...(data ? { data } : {}) }));
+  return true;
 }
 
 /** Lugar y posición propios. Viajan juntos para que la pareja solo se vea si comparten escena. */
