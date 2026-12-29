@@ -125,7 +125,8 @@ const VOID = new Set(['input', 'img', 'br', 'hr']), esc = (s: string) => s.repla
 export function toHtml(list: (Dom | string)[], paths = false): string {
   return list.map((d) => {
     if (typeof d === 'string') return esc(d); if (!/^[a-z][a-z0-9]*$/.test(d.tag) || ['script', 'iframe', 'object', 'embed', 'link', 'meta', 'base', 'style'].includes(d.tag)) return '';
-    const attrs = [...d.props].flatMap(([k, v]) => {
+    const attrs = [...d.props].flatMap(([k, given]) => {
+      const v = typeof given === 'boolean' && /^(aria|data)-/.test(k) ? String(given) : given; // en aria-*, «false» también dice algo
       if (k === 'children' || k === 'key' || k === 'ref' || /^on/i.test(k) || v === null || v === undefined || v === false) return [];
       const name = k === 'className' ? 'class' : k === 'htmlFor' ? 'for' : k; if (!/^[a-zA-Z][\w-]*$/.test(name)) return [];
       if (k === 'style' && v instanceof Obj) return [`style="${esc([...v.f].map(([p, x]) => `${p.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}:${typeof x === 'number' && !/opacity|weight|flex|index|height$/i.test(p) ? `${x}px` : String(x)}`).join(';'))}"`];

@@ -351,3 +351,8 @@ CLOUDSDK_CORE_ACCOUNT=correo@example.com gcloud run services update-traffic null
 
 - Solo frontend: Vercel `dpl_5LNiAm6AjhdrPazVaYqLgAw7MPiX` READY, del commit `8b13816`. Cloud Run sigue en `null-city-00017-dub` y Neon no cambió. Rollback del frontend: `dpl_BWQWLWEF7ehG39VU63tUxbqVPmAs`; ese no conoce los muelles de React y al guardar quitaría sus luces de la cuenta.
 - Comprobado en público: backend, contenido nuevo en el bundle y dos pruebas `@cloud`, sin usar invitaciones. No probado con cuentas reales ni en teléfonos físicos.
+
+## Ocho escenas (29-dic-2026)
+
+- Solo frontend: Vercel `dpl_3qszMHqrmieegPRydWU94MYLqDJL` READY, del commit `4b14e83`. Cloud Run y Neon sin cambios. Rollback del frontend: `dpl_5LNiAm6AjhdrPazVaYqLgAw7MPiX`.
+- Comprobado en público: backend, escenas en el bundle y dos pruebas `@cloud`, sin usar invitaciones.

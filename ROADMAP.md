@@ -562,8 +562,15 @@ Motivo: «siento que todavía le falta». Las seis misiones se jugaban igual (ca
 - [x] Playwright juega los 12 por la interfaz y revisa seis tamaños de pantalla.
 - [ ] Falta en teléfonos físicos y que alguien los juegue.
 
-## Ocho escenas para los distritos 1 a 8 (28-dic-2026, local, sin publicar)
+## Ocho escenas para los distritos 1 a 8 (29-dic-2026, publicado: commit `4b14e83`, Vercel `dpl_3qszMHqrmieegPRydWU94MYLqDJL`)
 
 - [x] Terminal que arranca, cruce con autos, mercado, antenas, taller de robots, biblioteca, letreros de neón y metro. Cada caso es un objeto: si acierta, funciona; si no, el auto se detiene, el robot queda en piezas o el tren se para a medio túnel.
 - [x] El editor recoloca el cursor en el mismo dibujo que el texto; antes, un cambio inmediato después de `{`, Tab o Enter podía caer en otro lugar.
 - [ ] Los distritos 9 a 20 conservan el edificio de ventanas. Falta que las dos personas digan si engancha.
+
+## Los retos, comparados con los lenguajes de verdad (29-dic-2026, local, sin publicar)
+
+- [x] Las 78 respuestas de Java se compilaron con `javac` 21: mismos resultados en los 241 casos. Las de JavaScript, con Node 24. El primer dibujo de los 18 retos de React, con React 19.
+- [x] Se probaron formas distintas de resolver bien. Diez de Java y varias de JavaScript no se entendían (`&`, `>>`, `compute`, iteradores, `break` con etiqueta, varargs, expresiones regulares, campos privados…); ya funcionan.
+- [x] 145 casos quedan como prueba permanente, con lo que contestaron `javac` y Node (`interp/real-results.json`).
+- [ ] Sigue siendo un intérprete parcial. Los retos de completar código de Spring, Angular, Docker y CI no se ejecutaron contra esas herramientas.

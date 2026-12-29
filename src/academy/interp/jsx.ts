@@ -1,6 +1,6 @@
 // JSX a llamadas h(...), antes de leer el código. Recorre letra por letra, respeta textos y comentarios, y conserva los saltos de línea
 // para que los errores sigan señalando la línea que se escribió.
-import { CodeError } from './parse';
+import { CodeError, tick } from './parse';
 
 const lineAt = (s: string, i: number) => s.slice(0, i).split('\n').length;
 export function jsx(src: string): string {
@@ -13,7 +13,8 @@ export function jsx(src: string): string {
     if (src.startsWith('//', i)) { while (i < src.length && src[i] !== '\n') i++; return src.slice(from, i); }
     if (src.startsWith('/*', i)) { const e = src.indexOf('*/', i + 2); i = e < 0 ? src.length : e + 2; return src.slice(from, i); }
     if (c !== '"' && c !== "'" && c !== '`') return null;
-    i++; while (i < src.length && src[i] !== c && (c === '`' || src[i] !== '\n')) i += src[i] === '\\' ? 2 : 1;
+    if (c === '`') { i = tick(src, i + 1) + 1; return src.slice(from, i); }
+    i++; while (i < src.length && src[i] !== c && src[i] !== '\n') i += src[i] === '\\' ? 2 : 1;
     i++; return src.slice(from, i);
   };
   /** Código normal hasta la llave que cierra (sin incluirla) o el final. */

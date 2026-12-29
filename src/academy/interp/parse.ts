@@ -4,18 +4,31 @@ import { jsx } from './jsx';
 
 export type Lang = 'java' | 'js';
 /** { a, b: otro, c = 1, ...resto } o [a, b]. */
-export type Pattern = { arr: boolean; items: { key: string; name: string; def?: Node; rest?: boolean }[] };
+export type Pattern = { arr: boolean; items: { key: string; name: string; def?: Node; rest?: boolean; /** Otro patrón adentro. */ pat?: Pattern }[] };
 export class CodeError extends Error { constructor(message: string, public line = 0) { super(message); } }
-type Tok = { t: 'id' | 'num' | 'str' | 'chr' | 'tpl' | 'op' | 'end'; v: string; n?: number; dbl?: boolean; line: number; end: number };
+type Tok = { t: 'id' | 'num' | 'str' | 'chr' | 'tpl' | 're' | 'op' | 'end'; v: string; n?: number; flags?: string; dbl?: boolean; line: number; end: number };
 export type TypeRef = { name: string; dims: number; args: TypeRef[] };
-export type Param = { name: string; type?: TypeRef; init?: Node; pat?: Pattern };
+export type Param = { name: string; type?: TypeRef; init?: Node; pat?: Pattern; /** «int... n» o «...n»: junta los que sobren. */ more?: boolean };
 export type Method = { name: string; params: Param[]; body: Node | null; type?: TypeRef; mods: Set<string>; line: number };
 export type ClassNode = { k: 'class'; name: string; kind: 'class' | 'interface' | 'record' | 'enum'; ext?: string; impl: string[]; mods: Set<string>; fields: { name: string; type?: TypeRef; init?: Node; mods: Set<string>; line: number }[]; methods: Method[]; comps?: Param[]; values?: string[]; line: number };
 // Un nodo suelto es más corto que una unión de cuarenta tipos; run.ts es su único lector.
 export type Node = { k: string; line: number; [key: string]: any };
 
-const OPS = ['>>>=', '...', '===', '!==', '**=', '<<=', '??=', '->', '=>', '==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--', '+=', '-=', '*=', '/=', '%=', '::', '**', '{', '}', '(', ')', '[', ']', ';', ',', '.', '=', '<', '>', '!', '?', ':', '+', '-', '*', '/', '%', '@', '&', '|', '^', '~'];
+const OPS = ['>>>=', '...', '===', '!==', '**=', '<<=', '>>=', '??=', '&=', '|=', '^=', '<<', '->', '=>', '==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--', '+=', '-=', '*=', '/=', '%=', '::', '**', '{', '}', '(', ')', '[', ']', ';', ',', '.', '=', '<', '>', '!', '?', ':', '+', '-', '*', '/', '%', '@', '&', '|', '^', '~'];
 const ESC: Record<string, string> = { n: '\n', t: '\t', r: '\r', '0': '\0' };
+
+/** Posición de la } que cierra, empezando justo después de su {. Se salta textos y plantillas, que pueden traer otras llaves. */
+export function closing(s: string, i: number): number {
+  for (let d = 1; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"' || c === "'") { for (i++; i < s.length && s[i] !== c; i++) if (s[i] === '\\') i++; }
+    else if (c === '`') i = tick(s, i + 1);
+    else if (c === '{') d++; else if (c === '}' && !--d) return i;
+  }
+  return s.length;
+}
+/** Posición de la ` que cierra una plantilla. */
+export function tick(s: string, i: number): number { for (; i < s.length && s[i] !== '`'; i++) { if (s[i] === '\\') i++; else if (s.startsWith('${', i)) i = closing(s, i + 2); } return i; }
 
 export function lex(src: string, lang: Lang): Tok[] {
   const out: Tok[] = []; let i = 0, line = 1;
@@ -26,15 +39,25 @@ export function lex(src: string, lang: Lang): Tok[] {
     if (/\s/.test(c)) { i++; continue; }
     if (src.startsWith('//', i)) { while (i < src.length && src[i] !== '\n') i++; continue; }
     if (src.startsWith('/*', i)) { const e = src.indexOf('*/', i + 2); if (e < 0) throw new CodeError('Un comentario /* se quedó sin cerrar con */.', line); line += src.slice(i, e).split('\n').length - 1; i = e + 2; continue; }
-    if (/[\p{L}_$]/u.test(c)) { let j = i; while (j < src.length && /[\p{L}\p{N}_$]/u.test(src[j])) j++; const v = src.slice(i, j); i = j; push('id', v); continue; }
+    if (/[\p{L}_$]/u.test(c) || (c === '#' && lang === 'js')) { let j = i + 1; while (j < src.length && /[\p{L}\p{N}_$]/u.test(src[j])) j++; const v = src.slice(i, j); i = j; push('id', v); continue; }
     if (/\d/.test(c)) {
       const m = /^(\d[\d_]*)(\.\d+)?([eE][+-]?\d+)?([LlDdFf])?/.exec(src.slice(i))!; i += m[0].length;
       push('num', m[0], { n: Number((m[1] + (m[2] ?? '') + (m[3] ?? '')).replace(/_/g, '')), dbl: Boolean(m[2] || m[3] || /[dDfF]/.test(m[4] ?? '')) }); continue;
+    }
+    if (lang === 'java' && src.startsWith('"""', i)) { // bloque de texto: la sangría común no cuenta
+      const open = src.indexOf('\n', i), e = src.indexOf('"""', i + 3); if (open < 0 || e < 0 || open > e) throw new CodeError('Un bloque de texto empieza con """ y un salto de línea, y termina con """.', line);
+      const rows = src.slice(open + 1, e).split('\n'), pad = Math.min(...rows.filter((r, k) => r.trim() || k === rows.length - 1).map((r) => /^ */.exec(r)![0].length)), at = line;
+      line += src.slice(i, e).split('\n').length - 1; i = e + 3; out.push({ t: 'str', v: rows.map((r) => r.slice(pad).trimEnd()).join('\n').replace(/\\n/g, '\n'), line: at, end: i }); continue;
+    }
+    if (c === '/' && lang === 'js') { // una expresión regular solo puede ir donde empezaría un valor
+      const last = out[out.length - 1], value = last && (['num', 'str', 'tpl', 're'].includes(last.t) || (last.t === 'id' && !['return', 'typeof', 'in', 'of', 'case'].includes(last.v)) || [')', ']', '}'].includes(last.v)), m = value ? null : /^\/((?:[^\\/[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+)\/([a-z]*)/.exec(src.slice(i));
+      if (m) { i += m[0].length; push('re', m[1]); out[out.length - 1].flags = m[2]; continue; }
     }
     if (c === '"' || c === "'" || (c === '`' && lang === 'js')) {
       let j = i + 1, v = '';
       while (j < src.length && src[j] !== c) {
         if (src[j] === '\n' && c !== '`') break;
+        if (c === '`' && src.startsWith('${', j)) { const e = closing(src, j + 2); if (e >= src.length) throw new CodeError('A un ${ le falta su llave de cierre.', line); v += src.slice(j, e + 1); j = e + 1; continue; }
         if (src[j] === '\\') { v += ESC[src[j + 1]] ?? src[j + 1]; j += 2; } else v += src[j++];
       }
       if (src[j] !== c) throw new CodeError(`Un texto se quedó sin cerrar. Le falta ${c} al final.`, line);
@@ -51,8 +74,8 @@ export function lex(src: string, lang: Lang): Tok[] {
 }
 
 const MODS = new Set(['public', 'private', 'protected', 'static', 'final', 'abstract', 'default', 'sealed', 'readonly', 'export', 'synchronized']);
-const PREC: Record<string, number> = { '??': 1, '||': 2, '&&': 3, '==': 5, '!=': 5, '===': 5, '!==': 5, '<': 6, '>': 6, '<=': 6, '>=': 6, instanceof: 6, in: 6, '+': 8, '-': 8, '*': 9, '/': 9, '%': 9, '**': 10 };
-const ASSIGN = new Set(['=', '+=', '-=', '*=', '/=', '%=', '??=']);
+const PREC: Record<string, number> = { '??': 1, '||': 2, '&&': 3, '|': 3.3, '^': 3.5, '&': 3.7, '==': 5, '!=': 5, '===': 5, '!==': 5, '<': 6, '>': 6, '<=': 6, '>=': 6, instanceof: 6, in: 6, '<<': 7, '>>': 7, '>>>': 7, '+': 8, '-': 8, '*': 9, '/': 9, '%': 9, '**': 10 };
+const ASSIGN = new Set(['=', '+=', '-=', '*=', '/=', '%=', '??=', '&=', '|=', '^=', '<<=', '>>=']);
 export const PRIMS = new Set(['int', 'long', 'double', 'float', 'boolean', 'char', 'byte', 'short', 'void']);
 
 export function parse(src: string, lang: Lang, single = false): Node[] {
@@ -93,21 +116,21 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
     p++; const items: Pattern['items'] = [], close = arr ? ']' : '}';
     while (!is(close)) {
       if (arr && is(',')) { p++; items.push({ key: '', name: '' }); continue; }
-      const rest = eat('...'), key = cur().t === 'str' ? T[p++].v : ident(), name = !arr && eat(':') ? ident() : key;
-      items.push({ key, name, rest, def: eat('=') ? expr() : undefined }); if (!eat(',')) break;
+      const rest = eat('...'); let inner = arr ? pattern() : null; const key = inner ? '' : cur().t === 'str' ? T[p++].v : ident(); let name = key; if (!arr && eat(':')) { inner = pattern(); name = inner ? '' : ident(); }
+      items.push({ key, name, rest, pat: inner ?? undefined, def: eat('=') ? expr() : undefined }); if (!eat(',')) break;
     }
     need(close); return { arr, items };
   }
   function params(): Param[] {
     const out: Param[] = []; need('(');
     while (!is(')')) {
-      eat('final'); eat('...');
+      eat('final'); const spread = eat('...');
       const pat = pattern();
       if (pat) { tsType(); out.push({ name: 'datos', pat, init: eat('=') ? expr() : undefined }); }
       else {
         const t = java ? type() ?? fail(`A este parámetro le falta su tipo, por ejemplo «int ${cur().v}».`) : undefined;
-        const name = ident('el nombre del parámetro'); if (!java) eat('?'); tsType();
-        out.push({ name, type: t, init: !java && eat('=') ? expr() : undefined });
+        const more = java ? eat('...') : spread, name = ident('el nombre del parámetro'); if (!java) eat('?'); tsType();
+        out.push({ name, more, type: more && t ? { ...t, dims: t.dims + 1 } : t, init: !java && eat('=') ? expr() : undefined });
       }
       if (!eat(',')) break;
     }
@@ -134,6 +157,7 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
       if (java && cur().t === 'id' && at(1).v === '(') { const n = ident(); if (n !== name) fail(`Al método ${n} le falta decir qué devuelve (por ejemplo void o int).`, l); c.methods.push({ name: '<init>', params: params(), body: block(), mods: mm, line: l }); continue; }
       if (java && classAhead()) { fail('Aquí cada clase va por separado, no una dentro de otra.', l); }
       if (is('<')) { while (!eat('>')) p++; }
+      if (!java && (is('get') || is('set')) && at(1).t === 'id' && at(2).v === '(') mm.add(T[p++].v);
       const async = !java && is('async') && at(1).t === 'id' ? (p++, true) : false;
       const t = java ? type() ?? fail(`No entiendo esta parte de la clase: ${show()}.`) : undefined, n = ident('el nombre del campo o método');
       if (is('(')) {
@@ -170,8 +194,8 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
       return { k: 'for', first, test, step, body: body(), line };
     }
     if (eat('return')) { const none = is(';') || is('}') || (!java && cur().line !== line); const value = none ? null : expr(); end(); return { k: 'return', value, line }; }
-    if (eat('break')) { end(); return { k: 'break', line }; }
-    if (eat('continue')) { end(); return { k: 'continue', line }; }
+    if (is('break') || is('continue')) { const k = T[p++].v, label = cur().t === 'id' && cur().line === line ? ident() : ''; end(); return { k, label, line }; }
+    if (cur().t === 'id' && at(1).v === ':' && ['for', 'while', 'do'].includes(at(2).v)) { const name = ident(); p++; return { k: 'label', name, body: stmt(), line }; }
     if (is('yield') && java && at(1).v !== '=') { p++; const value = expr(); end(); return { k: 'yield', value, line }; }
     if (eat('throw')) { const value = expr(); end(); return { k: 'throw', value, line }; }
     if (eat('try')) {
@@ -222,7 +246,7 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
     while (!is('}')) {
       if (cur().t === 'end') fail('Falta cerrar la llave del switch.', line);
       let tests: Node[] | null = null; const l = cur().line;
-      if (eat('default')) tests = null; else { if (!eat('case')) fail(`Dentro de switch esperaba case o default, no ${show()}.`); tests = [ternary()]; while (eat(',')) tests.push(ternary()); }
+      if (eat('default')) tests = null; else { if (!eat('case')) fail(`Dentro de switch esperaba case o default, no ${show()}.`); const pat = java ? attempt(() => { const t = type(); return t && cur().t === 'id' && !is('when') ? { k: 'pat', type: t, name: ident(), when: eat('when') ? ternary() : null, line: l } as Node : null; }) : null; tests = [pat ?? ternary()]; while (eat(',')) { if (eat('default')) { tests = null; break; } tests.push(ternary()); } }
       if (java && eat('->')) { const b = is('{') ? block() : is('throw') ? stmt() : (() => { const e = expr(); need(';'); return { k: 'yield', value: e, soft: true, line: l } as Node; })(); cases.push({ k: 'case', tests, body: [b], arrow: true, line: l }); }
       else { need(':'); const b: Node[] = []; while (!is('case') && !is('default') && !is('}')) b.push(stmt()); cases.push({ k: 'case', tests, body: b, line: l }); }
     }
@@ -251,16 +275,18 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
   function binary(min: number): Node {
     let l = unary();
     for (;;) {
-      const op = cur().v, pr = cur().t === 'op' || op === 'instanceof' ? PREC[op] : undefined;
+      // «>>» llega como dos «>», porque también cierra genéricos: List<List<Integer>>.
+      let op = cur().v; const next = (k: number) => at(k).v === '>' && at(k).t === 'op' && at(k).end === cur().end + k; if (op === '>' && next(1)) op = next(2) ? '>>>' : '>>'; if (op === '>' && at(1).v === '>=' && at(1).end === cur().end + 2) return l;
+      const pr = cur().t === 'op' || op === 'instanceof' || op === 'in' ? PREC[op] : undefined;
       if (pr === undefined || pr < min) return l;
-      const line = cur().line; p++;
+      const line = cur().line; p += op === '>>' ? 2 : op === '>>>' ? 3 : 1;
       if (op === 'instanceof') { const t = java ? type()! : { name: ident(), dims: 0, args: [] }; l = { k: 'is', e: l, type: t, bind: java && cur().t === 'id' ? ident() : '', line }; continue; }
-      l = { k: 'bin', op, l, r: binary(pr + 1), line };
+      l = { k: 'bin', op, l, r: binary(op === '**' ? pr : pr + 0.1), line };
     }
   }
   function unary(): Node {
     const line = cur().line;
-    if (is('!') || is('-') || is('+')) { const op = T[p++].v; return { k: 'un', op, e: unary(), line }; }
+    if (is('!') || is('-') || is('+') || is('~')) { const op = T[p++].v; return { k: 'un', op, e: unary(), line }; }
     if (is('++') || is('--')) { const op = T[p++].v; return { k: 'inc', op, e: unary(), pre: true, line }; }
     if (!java && eat('typeof')) return { k: 'typeof', e: unary(), line };
     if (!java && eat('await')) return { k: 'await', e: unary(), line };
@@ -271,6 +297,8 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
   function postfix(e: Node): Node {
     for (;;) {
       const line = cur().line;
+      if (is('?.') && at(1).v === '[') { p += 2; const i = expr(); need(']'); e = { k: 'idx', e, i, opt: true, line }; continue; }
+      if (is('?.') && at(1).v === '(') { p++; e = { k: 'call', fn: e, args: args(), opt: true, line }; continue; }
       if (is('.') || is('?.')) { const opt = T[p++].v === '?.'; if (java && is('<')) while (!eat('>')) p++; const name = ident('un nombre después del punto'); e = is('(') ? { k: 'call', obj: e, name, args: args(), opt, line } : { k: 'dot', e, name, opt, line }; }
       else if (is('[')) { p++; const i = expr(); need(']', 'para cerrar el corchete'); e = { k: 'idx', e, i, line }; }
       else if (is('<') && !java && attempt(() => { p++; do skipTs(); while (eat(',')); return eat('>') && is('(') ? true : null; })) continue; // useState<string>(…)
@@ -287,6 +315,7 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
     if (t.t === 'num') { p++; return { k: 'lit', v: t.n, dbl: java && t.dbl, line }; }
     if (t.t === 'str') { p++; return { k: 'lit', v: t.v, line }; }
     if (t.t === 'chr') { p++; return { k: 'chr', v: t.v, line }; }
+    if (t.t === 're') { p++; return { k: 're', v: t.v, flags: t.flags, line }; }
     if (t.t === 'tpl') { p++; return template(t); }
     if (is('(')) { p++; const e = expr(); need(')', 'para cerrar el paréntesis'); return { k: 'par', e, line }; }
     if (is('[') && !java) { p++; const items: Node[] = []; while (!is(']')) { items.push(eat('...') ? { k: 'spread', e: expr(), line } : expr()); if (!eat(',')) break; } need(']'); return { k: 'array', items, line }; }
@@ -303,13 +332,14 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
     if (!java && (is('function') || (is('async') && at(1).v === 'function'))) return fn();
     if (is('switch') && java) return switchNode();
     if (eat('new')) {
-      if (!java) { const name = ident(); return { k: 'new', name, args: is('(') ? args() : [], line }; }
+      if (!java) { const name = ident(); if (is('<')) attempt(() => { p++; do skipTs(); while (eat(',')); return eat('>') ? true : null; }); return { k: 'new', name, args: is('(') ? args() : [], line }; }
       const name = cur().v, save = p; const ty = attempt(() => { const n = ident(); if (is('<')) { p++; while (!is('>')) { if (!type()) return null; if (!eat(',')) break; } if (!eat('>')) return null; } return { name: n, dims: 0, args: [] } as TypeRef; }) ?? fail(`No entiendo «new ${name}».`);
       if (is('[')) { if (at(1).v === ']') { p = save; const full = type()!; return arrayLit({ ...full, dims: full.dims - 1 }); } const sizes: Node[] = []; while (is('[') && at(1).v !== ']') { p++; sizes.push(expr()); need(']'); } return { k: 'newarr', type: ty, sizes, line }; }
       if (!is('(')) fail(`Después de new ${ty.name} van paréntesis.`);
       return { k: 'new', name: ty.name, args: args(), line };
     }
     if (t.t === 'id') {
+      if (java && t.v === 'java' && at(1).v === '.') { while (cur().t === 'id' && /^\p{Ll}/u.test(cur().v) && at(1).v === '.') p += 2; return primary(); }
       p++;
       if (t.v === 'true' || t.v === 'false') return { k: 'lit', v: t.v === 'true', line };
       if (t.v === 'null' || (t.v === 'undefined' && !java)) return { k: 'lit', v: t.v === 'null' ? null : undefined, line };
@@ -322,7 +352,7 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
   }
   function template(t: Tok): Node {
     const parts: (string | Node)[] = []; let s = t.v, i;
-    while ((i = s.indexOf('${')) >= 0) { let d = 1, j = i + 2; for (; j < s.length && d; j++) { if (s[j] === '{') d++; if (s[j] === '}') d--; } if (d) fail('A un ${ le falta su llave de cierre.', t.line); parts.push(s.slice(0, i)); parts.push(parse(s.slice(i + 2, j - 1), 'js', true)[0]); s = s.slice(j); }
+    while ((i = s.indexOf('${')) >= 0) { const j = closing(s, i + 2) + 1; parts.push(s.slice(0, i)); parts.push(parse(s.slice(i + 2, j - 1), 'js', true)[0]); s = s.slice(j); }
     parts.push(s); return { k: 'tpl', parts, line: t.line };
   }
 

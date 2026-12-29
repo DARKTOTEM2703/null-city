@@ -1,7 +1,7 @@
 // Recorre el árbol de parse.ts. Todo ocurre en memoria: sin red, sin DOM, sin eval, con tope de pasos, de salida y de llamadas.
 // Java pequeño: enteros y decimales se distinguen, los tipos se respetan al guardar y las excepciones se pueden atrapar.
 import { CodeError, PRIMS, parse, type ClassNode, type Lang, type Method, type Node, type Param, type Pattern, type TypeRef } from './parse';
-import { callMethod, construct, staticCall, staticField } from './lib';
+import { callMethod, construct, jsGlobal, staticCall, staticField } from './lib';
 
 export class Dbl { constructor(public n: number) {} }
 export class Chr { constructor(public c: string) {} }
@@ -10,6 +10,7 @@ export class Coll { constructor(public kind: 'list' | 'set' | 'deque' | 'pq' | '
 export class MapV { m = new Map<string, [unknown, unknown]>(); constructor(public sorted = false, public fixed = false) {} }
 export class Opt { constructor(public v: unknown) {} }
 export class Sb { constructor(public s: string) {} }
+export class Re { constructor(public re: RegExp) {} }
 export class DateV { constructor(public d: Date) {} }
 /** «wait»: todavía no llega; se avisa a quienes esperan con then. */
 export class PromiseV { wait?: (() => void)[]; constructor(public v: unknown, public err?: Thrown) {} }
@@ -21,7 +22,7 @@ export class Thrown extends Error { constructor(public obj: Obj, public line = 0
 type Var = { v: unknown; type?: TypeRef; final?: boolean; set: boolean; host?: boolean };
 export class Env { vars = new Map<string, Var>(); constructor(public up: Env | null) {} find(n: string): Var | undefined { for (let e: Env | null = this; e; e = e.up) { const v = e.vars.get(n); if (v) return v; } } }
 
-class Break extends Error {} class Continue extends Error {}
+class Break extends Error { constructor(public label = '') { super(); } } class Continue extends Error { constructor(public label = '') { super(); } }
 class Return extends Error { constructor(public v: unknown) { super(); } }
 class Yield extends Error { constructor(public v: unknown) { super(); } }
 
@@ -31,7 +32,7 @@ const LIMIT = { steps: 60000, out: 6000, depth: 180 };
 const WRAP: Record<string, string> = { Integer: 'int', Long: 'long', Double: 'double', Boolean: 'boolean', Character: 'char' };
 
 export class Machine {
-  out = ''; steps = 0; depth = 0; line = 0; input: string[]; classes = new Map<string, Cls>(); globals = new Env(null);
+  private label = ''; out = ''; steps = 0; depth = 0; line = 0; input: string[]; classes = new Map<string, Cls>(); globals = new Env(null);
   funcs = new Map<string, Method[]>();
   constructor(public lang: Lang, input: string[] = [], host: Record<string, unknown> = {}) { this.input = [...input]; for (const [k, v] of Object.entries(host)) this.globals.vars.set(k, { v, set: true, final: true, host: true }); }
   get java() { return this.lang === 'java'; }
@@ -117,6 +118,7 @@ export class Machine {
     }
     if ((t.name === 'double' || t.name === 'float') && !t.dims) return v instanceof Dbl ? v : new Dbl(v instanceof Chr ? v.c.charCodeAt(0) : (v as number));
     if (t.name === 'int' && v instanceof Chr && !t.dims) return v.c.charCodeAt(0);
+    if ((t.name === 'int' || t.name === 'Integer') && typeof v === 'number') return v | 0; // un int se desborda, como en Java
     return v;
   }
 
@@ -124,7 +126,7 @@ export class Machine {
   bool(v: unknown): boolean { if (!this.java) return v instanceof Dbl ? v.n !== 0 : Boolean(v); if (typeof v !== 'boolean') this.fail(`Aquí va algo que sea verdadero o falso, y llegó ${this.typeName(v)}.`); return v as boolean; }
   str(v: unknown, deep = false): string {
     if (v === null) return 'null'; if (v === undefined) return 'undefined'; if (typeof v === 'string') return deep && !this.java ? `'${v}'` : v;
-    if (v instanceof Dbl) return Number.isInteger(v.n) && Math.abs(v.n) < 1e7 ? `${v.n}.0` : String(v.n); if (v instanceof Chr) return v.c; if (v instanceof Sb) return v.s;
+    if (v instanceof Dbl) { const x = Math.abs(v.n); if (x && Number.isFinite(v.n) && (x >= 1e7 || x < 1e-3)) { const [d, e] = v.n.toExponential().split('e'); return `${d.includes('.') ? d : `${d}.0`}E${Number(e)}`; } return Number.isInteger(v.n) ? `${v.n}.0` : String(v.n); } if (v instanceof Chr) return v.c; if (v instanceof Sb) return v.s;
     if (typeof v === 'number' || typeof v === 'boolean') return String(v);
     if (v instanceof Coll) return `[${v.a.map((x) => this.str(x)).join(', ')}]`;
     if (v instanceof MapV) return `{${this.entries(v).map(([k, x]) => `${this.str(k)}=${this.str(x)}`).join(', ')}}`;
@@ -180,7 +182,13 @@ export class Machine {
     return this.fail(f === null || f === undefined ? 'Aquí hacía falta una función y no hay nada.' : `${this.typeName(f)} no es una función.`);
   }
   promise(go: () => unknown): PromiseV { try { const v = go(); return v instanceof PromiseV ? v : new PromiseV(v); } catch (e) { if (e instanceof Thrown) return new PromiseV(undefined, e); throw e; } }
-  private bind(env: Env, ps: Param[], args: unknown[]) {
+  /** Junta en un arreglo lo que recibe un parámetro «...». */
+  private pack(ps: Param[], args: unknown[]): unknown[] {
+    const last = ps[ps.length - 1]; if (!last?.more || (this.java && args.length === ps.length && (args[ps.length - 1] instanceof Arr))) return args;
+    const rest = args.slice(ps.length - 1), t = last.type && { ...last.type, dims: last.type.dims - 1 }; return [...args.slice(0, ps.length - 1), new Arr(rest.map((x) => this.fit(x, t)), t)];
+  }
+  private bind(env: Env, ps: Param[], given: unknown[]) {
+    const args = this.pack(ps, given);
     ps.forEach((p, i) => { let v = args[i]; if (v === undefined && p.init) v = this.ev(p.init, env, null, null); if (p.pat) { this.unpack(env, p.pat, v, false); return; } env.vars.set(p.name, { v: this.fit(v, p.type), type: p.type, set: true }); });
   }
   /** Reparte un objeto o un arreglo en variables. */
@@ -188,16 +196,17 @@ export class Machine {
     if (v === null || v === undefined) this.toss('TypeError', `No se puede sacar «${pat.items[0]?.key ?? ''}» de ${v}`);
     const list = pat.arr ? this.list(v) : [], used = new Set<string>();
     pat.items.forEach((it, i) => {
-      if (!it.name) return; used.add(it.key); let x: unknown;
+      if (!it.name && !it.pat) return; used.add(it.key); let x: unknown;
       if (it.rest) { if (pat.arr) x = new Arr(list.slice(i)); else { const o = new Obj('Object', null); if (v instanceof Obj) for (const [k, y] of v.f) if (!used.has(k) && k[0] !== '$') o.f.set(k, y); x = o; } }
       else x = pat.arr ? list[i] : v instanceof Obj ? v.f.get(it.key) : callMethod(this, v, it.key, null);
       if (x === undefined && it.def) x = this.ev(it.def, env, null, null);
-      env.vars.set(it.name, { v: x, set: true, final });
+      if (it.pat) this.unpack(env, it.pat, x, final); else env.vars.set(it.name, { v: x, set: true, final });
     });
   }
   private runBody(b: Node, env: Env, self: Obj | null, cls: Cls | null): unknown { try { for (const s of b.body) this.ex(s, env, self, cls); } catch (e) { if (e instanceof Return) return e.v; throw e; } return undefined; }
-  choose<T extends { params: Param[] }>(all: T[], args: unknown[], name: string): T {
-    const same = all.filter((m) => m.params.length === args.length || (!this.java && true));
+  choose<T extends { params: Param[] }>(all: T[], given: unknown[], name: string): T {
+    const open = (m: T) => this.java && Boolean(m.params[m.params.length - 1]?.more) && given.length >= m.params.length - 1, exact = all.filter((m) => m.params.length === given.length && !open(m)), va = exact.length ? undefined : all.find(open), args = va ? this.pack(va.params, given) : given;
+    if (va) return va; const same = this.java ? exact : all;
     if (!same.length) this.fail(`${name} espera ${[...new Set(all.map((m) => m.params.length))].join(' o ')} ${all[0].params.length === 1 ? 'dato' : 'datos'} y recibió ${args.length}.`);
     const scored = same.map((m) => { const s = m.params.map((p, i) => this.score(args[i], this.java ? p.type : undefined)); return { m, s: s.includes(-1) ? Infinity : s.reduce((a, b) => a + b, 0) }; }).sort((a, b) => a.s - b.s);
     if (scored[0].s === Infinity) { const m = scored[0].m, i = m.params.findIndex((p, k) => this.score(args[k], p.type) < 0); this.fail(`${name} espera ${m.params[i].type!.name} en ${m.params[i].name} y recibió ${this.typeName(args[i])}.`); }
@@ -245,8 +254,9 @@ export class Machine {
   }
 
   ex(n: Node, env: Env, self: Obj | null, cls: Cls | null): void {
-    this.tick(n); const ev = (x: Node) => this.ev(x, env, self, cls), inner = () => new Env(env), run = (b: Node, e = inner()) => this.ex(b, e, self, cls);
-    const loop = (b: Node, e: Env) => { try { run(b, new Env(e)); } catch (x) { if (x instanceof Break) return false; if (!(x instanceof Continue)) throw x; } return true; };
+    this.tick(n); const ev = (x: Node) => this.ev(x, env, self, cls), inner = () => new Env(env), label = this.label, run = (b: Node, e = inner()) => this.ex(b, e, self, cls);
+    const loop = (b: Node, e: Env) => { try { run(b, new Env(e)); } catch (x) { if (x instanceof Break && (!x.label || x.label === label)) return false; if (!(x instanceof Continue) || (x.label && x.label !== label)) throw x; } return true; };
+    this.label = '';
     switch (n.k) {
       case 'expr': ev(n.e); return;
       case 'block': { const e = inner(); for (const s of n.body) this.ex(s, e, self, cls); return; }
@@ -266,7 +276,8 @@ export class Machine {
       case 'each': { const src = ev(n.list), items = [...this.list(src)], size = src instanceof Coll ? src.a.length : 0; for (const x of items) { this.tick(n); if (this.java && src instanceof Coll && src.a.length !== size) this.toss('ConcurrentModificationException', null); const e = inner(); if (n.pat) this.unpack(e, n.pat, x, false); else e.vars.set(n.name, { v: this.fit(x, n.t, n.line), type: n.t?.name === 'var' ? undefined : n.t, set: true }); if (!loop(n.body, e)) break; } return; }
       case 'return': throw new Return(n.value ? ev(n.value) : undefined);
       case 'yield': throw new Yield(ev(n.value));
-      case 'break': throw new Break(); case 'continue': throw new Continue();
+      case 'break': throw new Break(n.label); case 'continue': throw new Continue(n.label);
+      case 'label': this.label = n.name; this.ex(n.body, env, self, cls); return;
       case 'throw': { const o = ev(n.value); if (o instanceof Obj && (this.isExc(o) || !this.java)) throw new Thrown(o, n.line); return this.java ? this.fail('Solo se pueden lanzar excepciones, con throw new …', n.line) : this.toss('Error', this.str(o)); }
       case 'try': try { run(n.body); } catch (x) {
         if (!(x instanceof Thrown)) throw x;
@@ -318,12 +329,14 @@ export class Machine {
       return op[0] === '!' ? !same : same;
     }
     if (!this.java && ['<', '>', '<=', '>='].includes(op) && typeof a === 'string' && typeof b === 'string') return op === '<' ? a < b : op === '>' ? a > b : op === '<=' ? a <= b : a >= b;
+    if (typeof a === 'boolean' && typeof b === 'boolean' && ['&', '|', '^'].includes(op)) return op === '&' ? a && b : op === '|' ? a || b : a !== b;
     if (this.java) for (const x of [a, b]) if (typeof x === 'string' || typeof x === 'boolean' || (x !== null && typeof x === 'object' && !(x instanceof Dbl) && !(x instanceof Chr))) this.fail(`No se puede usar ${op} con ${this.typeName(x)}.`, line);
     const x = this.num(a), y = this.num(b), dbl = a instanceof Dbl || b instanceof Dbl, wrap = (n: number) => (this.java ? (dbl ? new Dbl(n) : Number.isSafeInteger(n) ? n : n | 0) : n);
     switch (op) {
       case '+': return wrap(x + y); case '-': return wrap(x - y); case '*': return wrap(x * y);
       case '/': if (this.java && !dbl) { if (y === 0) this.toss('ArithmeticException', '/ by zero', line); return Math.trunc(x / y); } return wrap(x / y);
       case '%': if (this.java && !dbl && y === 0) this.toss('ArithmeticException', '/ by zero', line); return wrap(x % y); case '**': return wrap(x ** y);
+      case '&': return x & y; case '|': return x | y; case '^': return x ^ y; case '<<': return x << y; case '>>': return x >> y; case '>>>': return this.java ? (x >>> y) | 0 : x >>> y;
       case '<': return x < y; case '>': return x > y; case '<=': return x <= y; case '>=': return x >= y;
     }
     return this.fail(`No conozco la operación ${op}.`, line);
@@ -335,12 +348,13 @@ export class Machine {
       case 'lit': return n.dbl ? new Dbl(n.v) : n.v; case 'chr': return new Chr(n.v); case 'par': return ev(n.e);
       case 'tpl': return n.parts.map((p: string | Node) => (typeof p === 'string' ? p : this.str(ev(p)))).join('');
       case 'id': return this.name(n, env, self, cls);
+      case 're': try { return new Re(new RegExp(n.v, n.flags)); } catch { return this.fail('Esa expresión regular no es válida.', n.line); }
       case 'fn': return new Fn(n, env, self, cls);
       case 'array': { const items: unknown[] = []; for (const i of n.items) if (i.k === 'spread') items.push(...this.list(ev(i.e))); else items.push(this.fit(ev(i), n.type, n.line)); return new Arr(items, n.type); }
       case 'newarr': { const mk = (d: number): unknown => { if (d === n.sizes.length) return this.zero(n.type); const s = this.num(ev(n.sizes[d])); if (s < 0) this.toss('NegativeArraySizeException', String(s)); return new Arr(Array.from({ length: s }, () => mk(d + 1)), { ...n.type, dims: n.sizes.length - d - 1 }); }; return mk(0); }
       case 'object': { const o = new Obj('Object', null); for (const p of n.props) { if (p.k === 'spread') { const s = ev(p.e); if (s instanceof Obj) for (const [k, v] of s.f) if (k[0] !== '$') o.f.set(k, v); } else o.f.set(p.key ? this.str(ev(p.key)) : p.name, ev(p.value)); } return o; }
       case 'cond': return this.bool(ev(n.test)) ? ev(n.yes) : ev(n.no);
-      case 'un': { const v = ev(n.e); if (n.op === '!') return !this.bool(v); const x = this.num(v); return v instanceof Dbl ? new Dbl(n.op === '-' ? -x : x) : n.op === '-' ? -x : x; }
+      case 'un': { const v = ev(n.e); if (n.op === '!') return !this.bool(v); if (n.op === '~') return ~this.num(v); const x = this.num(v); return v instanceof Dbl ? new Dbl(n.op === '-' ? -x : x) : n.op === '-' ? -x : x; }
       case 'typeof': { if (n.e.k === 'id' && !env.find(n.e.name)) return 'undefined'; const v = ev(n.e); return v === undefined ? 'undefined' : typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? typeof v : v instanceof Fn ? 'function' : 'object'; }
       case 'await': { const v = ev(n.e); if (!(v instanceof PromiseV)) return v; if (v.wait) this.fail('Esta respuesta tarda en llegar, y este tablero no puede detenerse a esperarla con await. Usa .then().', n.line); if (v.err) throw v.err; return v.v; }
       case 'inc': { const v = ev(n.e), next = this.op(n.op[0], v, 1, n.line); this.assign(n.e, v instanceof Chr ? new Chr(String.fromCharCode(this.num(next))) : next, env, self, cls); return n.pre ? next : v; }
@@ -352,11 +366,11 @@ export class Machine {
         if (n.op === '??') return ev(n.l) ?? ev(n.r); if (n.op === 'in') { const o = ev(n.r); return o instanceof Obj && o.f.has(this.str(ev(n.l))); }
         const a = ev(n.l); return this.op(n.op, a, ev(n.r), n.line);
       }
-      case 'assign': { if (n.op === '=') return this.assign(n.left, ev(n.right), env, self, cls); const old = ev(n.left); if (n.op === '??=') return old ?? this.assign(n.left, ev(n.right), env, self, cls); let v = this.op(n.op[0], old, ev(n.right), n.line); if (typeof old === 'number' && v instanceof Dbl) v = Math.trunc(v.n); return this.assign(n.left, v, env, self, cls); }
+      case 'assign': { if (n.op === '=') return this.assign(n.left, ev(n.right), env, self, cls); const old = ev(n.left); if (n.op === '??=') return old ?? this.assign(n.left, ev(n.right), env, self, cls); let v = this.op(n.op.slice(0, -1), old, ev(n.right), n.line); if (typeof old === 'number' && v instanceof Dbl) v = Math.trunc(v.n); return this.assign(n.left, v, env, self, cls); }
       case 'idx': {
         const a = ev(n.e), i = ev(n.i);
         if (a instanceof Arr) { if (!this.java && typeof i === 'string') return callMethod(this, a, i, null); const k = this.num(i); if (this.java && (k < 0 || k >= a.a.length)) this.toss('ArrayIndexOutOfBoundsException', `Index ${k} out of bounds for length ${a.a.length}`); return a.a[k]; }
-        if (a === null || a === undefined) this.java ? this.toss('NullPointerException', null) : this.toss('TypeError', `No se puede leer de ${a}`); if (!this.java && a instanceof Obj) return a.f.get(this.str(i)); if (!this.java && typeof a === 'string') return a[this.num(i)];
+        if ((a === null || a === undefined) && n.opt) return undefined; if (a === null || a === undefined) this.java ? this.toss('NullPointerException', null) : this.toss('TypeError', `No se puede leer de ${a}`); if (!this.java && a instanceof Obj) return a.f.get(this.str(i)); if (!this.java && typeof a === 'string') return a[this.num(i)];
         return this.fail(a instanceof Coll ? 'Una lista se lee con get(i), no con corchetes.' : typeof a === 'string' ? 'Una letra de un texto se lee con charAt(i), no con corchetes.' : `${this.typeName(a)} no se lee con corchetes.`, n.line);
       }
       case 'dot': {
@@ -365,7 +379,7 @@ export class Machine {
         const o = ev(n.e);
         if (o === null || o === undefined) { if (n.opt) return undefined; this.java ? this.toss('NullPointerException', `se pidió ${n.name} a algo que es null`, n.line) : this.toss('TypeError', `No se puede leer «${n.name}» de ${o}`, n.line); }
         if (o instanceof Arr && n.name === 'length') return o.a.length;
-        if (o instanceof Obj) { if (this.field(o, n.name, cls)) return o.f.get(n.name); if (this.java) this.fail(`${o.cls} no tiene un campo ${n.name}.`, n.line); const get = this.lookup(o.cls, n.name)[0]; return get ? new Fn({ k: 'fn', params: get.m.params, body: get.m.body, line: n.line }, this.globals, o, get.c) : undefined; }
+        if (o instanceof Obj) { if (this.field(o, n.name, cls)) return o.f.get(n.name); if (this.java) this.fail(`${o.cls} no tiene un campo ${n.name}.`, n.line); const get = this.lookup(o.cls, n.name)[0]; if (get?.m.mods.has('get')) return this.invoke(get.m, [], o, get.c); return get ? new Fn({ k: 'fn', params: get.m.params, body: get.m.body, line: n.line }, this.globals, o, get.c) : undefined; }
         if (this.java) this.fail(n.name === 'length' ? `${this.typeName(o)} usa ${typeof o === 'string' ? 'length()' : 'size()'}, con paréntesis.` : `${this.typeName(o)} no tiene ${n.name}. ¿Faltan los paréntesis?`, n.line); return callMethod(this, o, n.name, null);
       }
       case 'ref': { const name = n.name; if (n.e.k === 'id' && !env.find(n.e.name) && n.e.name !== 'this') { const cname = n.e.name; if (name === 'new') return new Fn(n, env, null, null, (...a) => (cname.endsWith('[]') ? new Arr([]) : this.make(cname, a, cls))); const c = this.classes.get(cname); return new Fn(n, env, null, null, (...a) => { if (c) { const st = this.lookup(cname, name).filter((x) => x.m.mods.has('static')); if (st.length) return this.invoke(st[0].m, a, null, c); return this.callOn(a[0] as Obj, name, a.slice(1)); } const s = staticCall(this, cname, name, a); return s === NONE ? this.method(a[0], name, a.slice(1), cls) : s; }); } const o = n.e.k === 'dot' && n.e.name === 'out' ? null : ev(n.e); return new Fn(n, env, null, null, (...a) => { if (!o) { this.print(this.str(a[0]) + '\n'); return undefined; } return this.method(o, name, a, cls); }); }
@@ -381,12 +395,12 @@ export class Machine {
     if (self && this.java && this.field(self, n.name, cls)) return self.f.get(n.name);
     if (this.java) for (let c: Cls | null | undefined = cls; c; c = this.classes.get(c.ext ?? '')) { if (c.statics.has(n.name)) return c.statics.get(n.name); if (!self && c.node.fields.some((f) => f.name === n.name)) this.fail(`${n.name} es de cada objeto; un método static no lo ve.`, n.line); }
     for (const f of this.funcs.get(n.name) ?? []) return new Fn({ k: 'fn', params: f.params, body: f.body, line: n.line }, this.globals, null, null);
-    if (!this.java) { if (this.classes.has(n.name)) return new Host(n.name, {}); if (['Object', 'Math', 'JSON', 'Number', 'String', 'Array', 'console', 'Promise', 'Boolean'].includes(n.name)) return new Fn(n, env, null, null, (...a) => (n.name === 'Boolean' ? this.bool(a[0]) : n.name === 'Number' ? this.num(a[0]) : this.str(a[0]))); if (n.name === 'NaN') return NaN; if (n.name === 'Infinity') return Infinity; return this.toss('ReferenceError', `${n.name} no existe`, n.line); }
+    if (!this.java) { if (this.classes.has(n.name)) return new Host(n.name, {}); if (['Object', 'Math', 'JSON', 'Number', 'String', 'Array', 'console', 'Promise', 'Boolean'].includes(n.name)) return new Fn(n, env, null, null, (...a) => (n.name === 'Boolean' ? this.bool(a[0]) : n.name === 'Number' ? this.num(a[0]) : this.str(a[0]))); const g = jsGlobal(this, n.name); if (g) return g; if (n.name === 'NaN') return NaN; if (n.name === 'Infinity') return Infinity; return this.toss('ReferenceError', `${n.name} no existe`, n.line); }
     return this.fail(`No existe nada llamado ${n.name}. Revisa cómo lo escribiste.`, n.line);
   }
   private sw(n: Node, env: Env, self: Obj | null, cls: Cls | null): unknown {
     const v = this.ev(n.value, env, self, cls), e = new Env(env);
-    const hit = (c: Node) => c.tests?.some((t: Node) => { if (t.k === 'id' && v instanceof Obj && v.def?.node.kind === 'enum') return v.f.get('$name') === t.name; return this.equals(this.ev(t, env, self, cls), v); });
+    const hit = (c: Node) => c.tests?.some((t: Node) => { if (t.k === 'pat') { if (v === null || this.score(v, t.type) < 0) return false; e.vars.set(t.name, { v, set: true }); return !t.when || this.bool(this.ev(t.when, e, self, cls)); } if (t.k === 'id' && v instanceof Obj && v.def?.node.kind === 'enum') return v.f.get('$name') === t.name; return this.equals(this.ev(t, env, self, cls), v); });
     let i = n.cases.findIndex(hit); if (i < 0) i = n.cases.findIndex((c: Node) => !c.tests); if (i < 0) return undefined;
     try { if (n.cases[i].arrow) { this.ex(n.cases[i].body[0], e, self, cls); return undefined; } for (; i < n.cases.length; i++) for (const s of n.cases[i].body) this.ex(s, e, self, cls); } catch (x) { if (x instanceof Yield) return x.v; if (!(x instanceof Break)) throw x; }
     return undefined;
@@ -400,7 +414,7 @@ export class Machine {
   private call(n: Node, env: Env, self: Obj | null, cls: Cls | null): unknown {
     const args: unknown[] = []; for (const a of n.args) if (a.k === 'spread') args.push(...this.list(this.ev(a.e, env, self, cls))); else { const v = this.ev(a, env, self, cls); if (v === undefined && this.java) this.fail('Ese método no devuelve nada (void), así que no se puede usar como dato.', n.line); args.push(v); }
     this.line = n.line;
-    if (n.fn) { if (n.fn.k === 'id' && n.fn.name === 'super') return this.fail('super(...) solo va en la primera línea del constructor.', n.line); if (n.fn.k === 'id' && n.fn.name === 'Error') return this.make('Error', args, cls); return this.apply(this.ev(n.fn, env, self, cls), args); }
+    if (n.fn) { if (n.fn.k === 'id' && n.fn.name === 'super') return this.fail('super(...) solo va en la primera línea del constructor.', n.line); if (n.fn.k === 'id' && n.fn.name === 'Error') return this.make('Error', args, cls); const f = this.ev(n.fn, env, self, cls); if (n.opt && (f === undefined || f === null)) return undefined; return this.apply(f, args); }
     if (!n.obj) { // Java: método propio, de la clase o suelto
       if (cls) { const all = this.lookup(self?.cls ?? cls.name, n.name), own = all.length ? all : this.lookup(cls.name, n.name); if (own.length) { const near = own.filter((x) => x.m.params.length === args.length), pool = near.filter((x) => x.m.body).length ? near.filter((x) => x.m.body) : near.length ? near : own, best = this.choose(pool.map((x) => ({ ...x, params: x.m.params })), args, n.name); if (!best.m.mods.has('static') && !self) this.fail(`${n.name}() es de cada objeto; un método static no puede llamarlo sin uno.`, n.line); return this.invoke(best.m, args, best.m.mods.has('static') ? null : self, best.c); } }
       const f = this.funcs.get(n.name); if (f) return this.invoke(this.choose(f, args, n.name), args, null, null);

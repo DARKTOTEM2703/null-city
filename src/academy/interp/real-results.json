@@ -1,0 +1,1017 @@
+[
+[
+"java",
+"max stream",
+"int f(int[] a){ return Arrays.stream(a).max().getAsInt(); }",
+"f(new int[]{3,9,1})",
+"9"
+],
+[
+"java",
+"max MIN_VALUE",
+"int f(int[] a){ int m = Integer.MIN_VALUE; for (int i = 0; i < a.length; i += 1) m = Math.max(m, a[i]); return m; }",
+"f(new int[]{-3,-9})",
+"-3"
+],
+[
+"java",
+"public static",
+"boolean f(int b){ if (b >= 20) { return true; } return false; }",
+"f(20)",
+"true"
+],
+[
+"java",
+"public static",
+"boolean f(int b){ if (b >= 20) { return true; } return false; }",
+"f(1)",
+"false"
+],
+[
+"java",
+"ternarios",
+"String f(int s){ return s < 30 ? \"verde\" : s < 35 ? \"amarillo\" : \"rojo\"; }",
+"f(30)",
+"amarillo"
+],
+[
+"java",
+"ternarios",
+"String f(int s){ return s < 30 ? \"verde\" : s < 35 ? \"amarillo\" : \"rojo\"; }",
+"f(40)",
+"rojo"
+],
+[
+"java",
+"switch clasico",
+"String f(int r){ String d; switch (r) { case 1: d = \"P\"; break; case 2: case 3: d = \"C\"; break; default: d = \"S\"; } return d; }",
+"f(3)",
+"C"
+],
+[
+"java",
+"switch clasico",
+"String f(int r){ String d; switch (r) { case 1: d = \"P\"; break; case 2: case 3: d = \"C\"; break; default: d = \"S\"; } return d; }",
+"f(9)",
+"S"
+],
+[
+"java",
+"suma formula",
+"int f(int n){ return n * (n + 1) / 2; }",
+"f(100)",
+"5050"
+],
+[
+"java",
+"IntStream",
+"int f(int n){ return IntStream.rangeClosed(1, n).sum(); }",
+"f(100)",
+"5050"
+],
+[
+"java",
+"repeat",
+"String f(int n){ return \"#\".repeat(n); }",
+"f(4)",
+"####"
+],
+[
+"java",
+"do while",
+"int f(int c,int m){ int v=0; if(c>=m) return v; do { c*=2; v++; } while(c<m); return v; }",
+"f(5,100)",
+"5"
+],
+[
+"java",
+"StringBuilder",
+"String f(String s){ return new StringBuilder(s).reverse().toString(); }",
+"f(\"luz\")",
+"zul"
+],
+[
+"java",
+"toCharArray",
+"String f(String s){ String r=\"\"; for (char c : s.toCharArray()) r = c + r; return r; }",
+"f(\"mercado\")",
+"odacrem"
+],
+[
+"java",
+"substring indexOf",
+"int f(String c){ return Integer.parseInt(c.substring(c.indexOf(\"-\") + 1)); }",
+"f(\"TE-7\")",
+"7"
+],
+[
+"java",
+"indexOf lista",
+"int f(String[] p,String n){ return Arrays.asList(p).indexOf(n); }",
+"f(new String[]{\"a\",\"b\"},\"b\")",
+"1"
+],
+[
+"java",
+"par bits",
+"boolean f(int n){ return (n & 1) == 0; }",
+"f(4)",
+"true"
+],
+[
+"java",
+"par bits",
+"boolean f(int n){ return (n & 1) == 0; }",
+"f(7)",
+"false"
+],
+[
+"java",
+"filter sum",
+"int f(int[] a){ return Arrays.stream(a).filter(n -> n % 2 == 0).sum(); }",
+"f(new int[]{1,2,4})",
+"6"
+],
+[
+"java",
+"lambda bloque",
+"List<String> f(List<String> l){ return l.stream().filter(s -> { return s.length() > 3; }).map(String::toLowerCase).collect(Collectors.toList()); }",
+"f(List.of(\"HOTEL\",\"BAR\"))",
+"[hotel]"
+],
+[
+"java",
+"entrySet for",
+"String f(Map<String,Integer> m){ String r=\"\"; for (Map.Entry<String,Integer> e : m.entrySet()) { r += e.getKey() + e.getValue(); } return r; }",
+"f(new TreeMap<>(Map.of(\"b\",2,\"a\",1)))",
+"a1b2"
+],
+[
+"java",
+"containsKey",
+"Map<String,Integer> f(List<String> l){ Map<String,Integer> m = new TreeMap<>(); for (String s : l) { if (m.containsKey(s)) { m.put(s, m.get(s) + 1); } else { m.put(s, 1); } } return m; }",
+"f(List.of(\"a\",\"b\",\"a\"))",
+"{a=2, b=1}"
+],
+[
+"java",
+"compute",
+"Map<String,Integer> f(List<String> l){ Map<String,Integer> m = new TreeMap<>(); for (String s : l) m.compute(s, (k, v) -> v == null ? 1 : v + 1); return m; }",
+"f(List.of(\"a\",\"b\",\"a\"))",
+"{a=2, b=1}"
+],
+[
+"java",
+"iterator",
+"int f(List<Integer> l){ int s=0; Iterator<Integer> it = l.iterator(); while (it.hasNext()) { s += it.next(); } return s; }",
+"f(List.of(1,2,3))",
+"6"
+],
+[
+"java",
+"sort comparator",
+"List<String> f(List<String> l){ List<String> c = new ArrayList<>(l); c.sort(Comparator.comparingInt(String::length)); return c; }",
+"f(List.of(\"FARMACIA\",\"BAR\",\"HOTEL\"))",
+"[BAR, HOTEL, FARMACIA]"
+],
+[
+"java",
+"Collections.sort cmp",
+"List<String> f(List<String> l){ List<String> c = new ArrayList<>(l); Collections.sort(c, (a, b) -> Integer.compare(a.length(), b.length())); return c; }",
+"f(List.of(\"FARMACIA\",\"BAR\"))",
+"[BAR, FARMACIA]"
+],
+[
+"java",
+"reduce",
+"int f(List<Integer> l){ return l.stream().reduce(0, Integer::sum); }",
+"f(List.of(4,5))",
+"9"
+],
+[
+"java",
+"promedio double",
+"double f(int t,int c){ double r = t; return r / c; }",
+"f(7,2)",
+"3.5"
+],
+[
+"java",
+"promedio 1.0",
+"double f(int t,int c){ return t * 1.0 / c; }",
+"f(9,4)",
+"2.25"
+],
+[
+"java",
+"Stack chars",
+"boolean f(String s){ Stack<Character> p = new Stack<>(); for (int i = 0; i < s.length(); i++) { char c = s.charAt(i); if (c == '(') { p.push(c); } else if (c == ')') { if (p.isEmpty()) return false; p.pop(); } } return p.empty(); }",
+"f(\"(())\")",
+"true"
+],
+[
+"java",
+"Stack chars",
+"boolean f(String s){ Stack<Character> p = new Stack<>(); for (int i = 0; i < s.length(); i++) { char c = s.charAt(i); if (c == '(') { p.push(c); } else if (c == ')') { if (p.isEmpty()) return false; p.pop(); } } return p.empty(); }",
+"f(\")(\")",
+"false"
+],
+[
+"java",
+"contador parentesis",
+"boolean f(String s){ int n = 0; for (char c : s.toCharArray()) { n += c == '(' ? 1 : c == ')' ? -1 : 0; if (n < 0) return false; } return n == 0; }",
+"f(\"(())\")",
+"true"
+],
+[
+"java",
+"contador parentesis",
+"boolean f(String s){ int n = 0; for (char c : s.toCharArray()) { n += c == '(' ? 1 : c == ')' ? -1 : 0; if (n < 0) return false; } return n == 0; }",
+"f(\")(\")",
+"false"
+],
+[
+"java",
+"charAt equals",
+"int f(String[] n,char l){ int c=0; for (String s : n) if (Character.toLowerCase(s.charAt(0)) == l) c++; return c; }",
+"f(new String[]{\"Pan\",\"pera\"},'p')",
+"2"
+],
+[
+"java",
+"startsWith",
+"int f(String[] n,char l){ int c=0; for (String s : n) if (s.toLowerCase().startsWith(String.valueOf(l))) c++; return c; }",
+"f(new String[]{\"Pan\",\"te\"},'p')",
+"1"
+],
+[
+"java",
+"String.join",
+"String f(String[] n,int[] c){ List<String> r = new ArrayList<>(); for (int i = 0; i < n.length; i++) if (c[i] < 5) r.add(n[i]); return String.join(\", \", r); }",
+"f(new String[]{\"pan\",\"te\",\"sal\"}, new int[]{2,9,0})",
+"pan, sal"
+],
+[
+"java",
+"StringJoiner",
+"String f(List<String> l){ StringJoiner j = new StringJoiner(\" · \"); for (String s : l) j.add(s); return j.toString(); }",
+"f(List.of(\"a\",\"b\"))",
+"a · b"
+],
+[
+"java",
+"intercambio aritmetico",
+"void c(int[] a,int i,int j){ a[i] = a[i] + a[j]; a[j] = a[i] - a[j]; a[i] = a[i] - a[j]; }\nint[] m = {5, 3};\nc(m, 0, 1);",
+"Arrays.toString(m)",
+"[3, 5]"
+],
+[
+"java",
+"break etiqueta",
+"int f(int[][] g,int v){ int r = -1; busca: for (int i = 0; i < g.length; i++) { for (int j = 0; j < g[i].length; j++) { if (g[i][j] == v) { r = i; break busca; } } } return r; }",
+"f(new int[][]{{1,2},{3,4}}, 3)",
+"1"
+],
+[
+"java",
+"long",
+"long f(int n){ long r = 1L; for (int i = 2; i <= n; i++) r *= i; return r; }",
+"f(15)",
+"1307674368000"
+],
+[
+"java",
+"getters this",
+"class R { private int c; public void cargar(int n) { this.c = Math.min(100, this.c + n); } public int getC() { return this.c; } }\nR r = new R();\nr.cargar(900);",
+"r.getC()",
+"100"
+],
+[
+"java",
+"private const",
+"class R { private static final int TOPE = 100; private int c = 0; void cargar(int n) { if (c + n > TOPE) { c = TOPE; } else { c += n; } } int g() { return c; } }\nR r = new R();\nr.cargar(70); r.cargar(70);",
+"r.g()",
+"100"
+],
+[
+"java",
+"super metodo",
+"class A { String t() { return \"a\"; } }\nclass B extends A { @Override public String t() { return super.t() + \"b\"; } }",
+"new B().t()",
+"ab"
+],
+[
+"java",
+"try multiple return",
+"int f(String s){ int n = 0; try { n = Integer.parseInt(s); } catch (Exception e) { n = 0; } return n; }",
+"f(\"x\")",
+"0"
+],
+[
+"java",
+"try multiple return",
+"int f(String s){ int n = 0; try { n = Integer.parseInt(s); } catch (Exception e) { n = 0; } return n; }",
+"f(\"320\")",
+"320"
+],
+[
+"java",
+"matches",
+"int f(String s){ if (s.matches(\"\\\\d+\")) { return Integer.parseInt(s); } else { return 0; } }",
+"f(\"x\")",
+"0"
+],
+[
+"java",
+"matches",
+"int f(String s){ if (s.matches(\"\\\\d+\")) { return Integer.parseInt(s); } else { return 0; } }",
+"f(\"320\")",
+"320"
+],
+[
+"java",
+"Set for",
+"int f(List<String> l){ Set<String> s = new HashSet<>(); s.addAll(l); return s.size(); }",
+"f(List.of(\"a\",\"b\",\"a\"))",
+"2"
+],
+[
+"java",
+"distinct",
+"long f(List<String> l){ return l.stream().distinct().count(); }",
+"f(List.of(\"a\",\"b\",\"a\"))",
+"2"
+],
+[
+"java",
+"Optional isPresent",
+"String f(List<String> l,String x){ Optional<String> o = l.stream().filter(s -> s.startsWith(x)).findFirst(); if (o.isPresent()) { return o.get(); } return \"apagado\"; }",
+"f(List.of(\"BAR\"),\"B\")",
+"BAR"
+],
+[
+"java",
+"Optional isPresent",
+"String f(List<String> l,String x){ Optional<String> o = l.stream().filter(s -> s.startsWith(x)).findFirst(); if (o.isPresent()) { return o.get(); } return \"apagado\"; }",
+"f(List.of(\"BAR\"),\"Z\")",
+"apagado"
+],
+[
+"java",
+"fecha compare",
+"boolean f(LocalDate i,LocalDate h){ return h.isAfter(i.plusDays(30)); }",
+"f(LocalDate.of(2026,1,1), LocalDate.of(2026,2,1))",
+"true"
+],
+[
+"java",
+"ChronoUnit",
+"boolean f(LocalDate i,LocalDate h){ return java.time.temporal.ChronoUnit.DAYS.between(i, h) > 30; }",
+"f(LocalDate.of(2026,1,1), LocalDate.of(2026,2,1))",
+"true"
+],
+[
+"java",
+"formatted",
+"String f(String n,double p){ return \"%s: $%.2f\".formatted(n, p); }",
+"f(\"HOTEL\",12.5)",
+"HOTEL: $12.50"
+],
+[
+"java",
+"arbol iterativo",
+"class N { int v; N i, d; N(int v, N i, N d) { this.v = v; this.i = i; this.d = d; } }\nboolean f(N n,int v){ N a = n; while (a != null) { if (a.v == v) return true; a = v < a.v ? a.i : a.d; } return false; }\nN r = new N(8, new N(3, null, null), null);",
+"f(r,3)",
+"true"
+],
+[
+"java",
+"arbol iterativo",
+"class N { int v; N i, d; N(int v, N i, N d) { this.v = v; this.i = i; this.d = d; } }\nboolean f(N n,int v){ N a = n; while (a != null) { if (a.v == v) return true; a = v < a.v ? a.i : a.d; } return false; }\nN r = new N(8, new N(3, null, null), null);",
+"f(r,9)",
+"false"
+],
+[
+"java",
+"arrays anagrama map",
+"boolean f(String a,String b){ if (a.length() != b.length()) return false; int[] c = new int[26]; for (int i = 0; i < a.length(); i++) { c[Character.toLowerCase(a.charAt(i)) - 'a']++; c[Character.toLowerCase(b.charAt(i)) - 'a']--; } for (int x : c) if (x != 0) return false; return true; }",
+"f(\"Roma\",\"amor\")",
+"true"
+],
+[
+"java",
+"arrays anagrama map",
+"boolean f(String a,String b){ if (a.length() != b.length()) return false; int[] c = new int[26]; for (int i = 0; i < a.length(); i++) { c[Character.toLowerCase(a.charAt(i)) - 'a']++; c[Character.toLowerCase(b.charAt(i)) - 'a']--; } for (int x : c) if (x != 0) return false; return true; }",
+"f(\"aab\",\"abb\")",
+"false"
+],
+[
+"java",
+"pq cmp",
+"String f(int[] u){ Queue<Integer> q = new PriorityQueue<>(); for (int x : u) q.offer(x); StringBuilder s = new StringBuilder(); while (q.peek() != null) { s.append(q.poll()).append(\" \"); } return s.toString().trim(); }",
+"f(new int[]{3,1,2})",
+"1 2 3"
+],
+[
+"java",
+"mid sin overflow",
+"int f(int[] a,int v){ int l=0,h=a.length-1; while(l<=h){ int m = l + (h - l) / 2; if (a[m]==v) return m; else if (a[m]<v) l=m+1; else h=m-1; } return -1; }",
+"f(new int[]{1,3,5},5)",
+"2"
+],
+[
+"java",
+"shift",
+"int f(int[] a){ int m = (0 + a.length) >>> 1; return a[m]; }",
+"f(new int[]{1,3,5})",
+"3"
+],
+[
+"java",
+"recursion ternario",
+"String f(String s){ return s.isEmpty() ? \"\" : f(s.substring(1)) + s.charAt(0); }",
+"f(\"luz\")",
+"zul"
+],
+[
+"java",
+"Integer nullable",
+"int f(Map<String,Integer> m){ Integer x = m.get(\"z\"); if (x == null) return 0; return x; }",
+"f(Map.of(\"a\",1))",
+"0"
+],
+[
+"java",
+"text block",
+"String f(){ return \"\"\"\n    hola\n    luz\"\"\"; }",
+"f()",
+"hola\nluz"
+],
+[
+"java",
+"varargs",
+"int f(int... n){ int s = 0; for (int x : n) s += x; return s; }",
+"f(1,2,3)",
+"6"
+],
+[
+"java",
+"varargs",
+"int f(int... n){ int s = 0; for (int x : n) s += x; return s; }",
+"f()",
+"0"
+],
+[
+"java",
+"ifPresentOrElse",
+"String f(Optional<String> o){ return o.map(s -> s + \"!\").orElseGet(() -> \"nada\"); }",
+"f(Optional.empty())",
+"nada"
+],
+[
+"java",
+"groupingBy TreeMap",
+"Map<String,Long> f(List<String> l){ return l.stream().collect(Collectors.groupingBy(s -> s, TreeMap::new, Collectors.counting())); }",
+"f(List.of(\"b\",\"a\",\"b\"))",
+"{a=1, b=2}"
+],
+[
+"java",
+"pattern switch",
+"String f(Object o){ return switch (o) { case Integer i when i > 5 -> \"grande\"; case Integer i -> \"chico\"; case String s -> s; default -> \"?\"; }; }",
+"f(7)",
+"grande"
+],
+[
+"java",
+"pattern switch",
+"String f(Object o){ return switch (o) { case Integer i when i > 5 -> \"grande\"; case Integer i -> \"chico\"; case String s -> s; default -> \"?\"; }; }",
+"f(\"x\")",
+"x"
+],
+[
+"java",
+"compareTo",
+"class P implements Comparable<P> { int n; P(int n) { this.n = n; } public int compareTo(P o) { return Integer.compare(n, o.n); } }\nint f(){ List<P> l = new ArrayList<>(List.of(new P(3), new P(1))); Collections.sort(l); return l.get(0).n; }",
+"f()",
+"1"
+],
+[
+"java",
+"char suma",
+"char f(char c){ return (char) (c + 1); }",
+"f('a')",
+"b"
+],
+[
+"java",
+"Boolean logicos",
+"boolean f(boolean a,boolean b){ return a == true && b != true; }",
+"f(true,false)",
+"true"
+],
+[
+"java",
+"iterator remove",
+"List<Integer> f(){ List<Integer> l = new ArrayList<>(List.of(1,2,3,4)); Iterator<Integer> it = l.iterator(); while (it.hasNext()) if (it.next() % 2 == 0) it.remove(); return l; }",
+"f()",
+"[1, 3]"
+],
+[
+"java",
+"continue etiqueta",
+"int f(){ int c = 0; a: for (int i = 0; i < 4; i++) { int j = 0; while (true) { if (j++ > i) continue a; c++; } } return c; }",
+"f()",
+"10"
+],
+[
+"java",
+"genericos anidados",
+"Map<String, List<List<Integer>>> m = new HashMap<>();\nint f(){ m.put(\"a\", List.of(List.of(1, 2))); return m.get(\"a\").get(0).get(1) >> 1; }",
+"f()",
+"1"
+],
+[
+"java",
+"xor y desplazar",
+"int f(int a){ int x = 5; x ^= a; x <<= 2; x |= 1; return x & ~2; }",
+"f(3)",
+"25"
+],
+[
+"java",
+"varargs mixto",
+"String f(String s, Object... x){ return s + x.length; }",
+"f(\"a\")",
+"a0"
+],
+[
+"java",
+"varargs mixto",
+"String f(String s, Object... x){ return s + x.length; }",
+"f(\"a\", 1, \"b\")",
+"a2"
+],
+[
+"java",
+"switch varios",
+"int f(String d){ return switch (d) { case \"sab\", \"dom\" -> 0; default -> { int h = 4; yield h * 2; } }; }",
+"f(\"dom\")",
+"0"
+],
+[
+"java",
+"switch varios",
+"int f(String d){ return switch (d) { case \"sab\", \"dom\" -> 0; default -> { int h = 4; yield h * 2; } }; }",
+"f(\"lun\")",
+"8"
+],
+[
+"java",
+"MONTHS",
+"long f(){ return java.time.temporal.ChronoUnit.MONTHS.between(LocalDate.of(2026,1,31), LocalDate.of(2026,3,1)); }",
+"f()",
+"1"
+],
+[
+"java",
+"sobrecarga varargs",
+"int f(int a, int b){ return 2; }\nint f(int... n){ return n.length * 10; }",
+"f(1,2)",
+"2"
+],
+[
+"java",
+"sobrecarga varargs",
+"int f(int a, int b){ return 2; }\nint f(int... n){ return n.length * 10; }",
+"f(1,2,3)",
+"30"
+],
+[
+"java",
+"toArray",
+"String f(){ List<String> l = new ArrayList<>(List.of(\"b\",\"a\")); String[] a = l.toArray(new String[0]); Arrays.sort(a); return String.join(\"\", a); }",
+"f()",
+"ab"
+],
+[
+"java",
+"lista de arreglos",
+"int f(){ List<int[]> l = new ArrayList<>(); l.add(new int[]{1, 2}); return l.get(0)[1]; }",
+"f()",
+"2"
+],
+[
+"java",
+"enum con switch",
+"enum L { ROJO, VERDE }\nint f(L l){ return switch (l) { case ROJO -> 0; case VERDE -> 1; }; }",
+"f(L.VERDE)",
+"1"
+],
+[
+"java",
+"interface lambda",
+"interface Op { int ap(int a, int b); }\nint f(Op o){ return o.ap(6, 3); }",
+"f((a, b) -> a / b)",
+"2"
+],
+[
+"java",
+"interface lambda",
+"interface Op { int ap(int a, int b); }\nint f(Op o){ return o.ap(6, 3); }",
+"f(Math::max)",
+"6"
+],
+[
+"java",
+"static contador",
+"class C { static int n; C() { n++; } }\nint f(){ new C(); new C(); return C.n; }",
+"f()",
+"2"
+],
+[
+"java",
+"excepcion propia",
+"class E extends Exception { E(String m) { super(m); } }\nString f(){ try { throw new E(\"x\"); } catch (E e) { return e.getMessage() + e.getClass().getSimpleName(); } finally { } }",
+"f()",
+"xE"
+],
+[
+"java",
+"stream flatMap",
+"int f(){ return Stream.of(List.of(1, 2), List.of(3)).flatMap(List::stream).mapToInt(Integer::intValue).sum(); }",
+"f()",
+"6"
+],
+[
+"java",
+"char en switch",
+"int f(char c){ switch (c) { case 'a': case 'e': return 1; default: return 0; } }",
+"f('e')",
+"1"
+],
+[
+"java",
+"division negativa",
+"String f(){ return (-7 / 2) + \" \" + (-7 % 2) + \" \" + Math.floorMod(-7, 2) + \" \" + (char) ('a' + 2); }",
+"f()",
+"-3 -1 1 c"
+],
+[
+"java",
+"desborde",
+"int f(){ int x = Integer.MAX_VALUE; x++; return x; }",
+"f()",
+"-2147483648"
+],
+[
+"java",
+"doubles",
+"String f(){ return 0.1 + 0.2 + \" \" + 1e10 + \" \" + 100.0 + \" \" + 1.0 / 3; }",
+"f()",
+"0.30000000000000004 1.0E10 100.0 0.3333333333333333"
+],
+[
+"js",
+"regex test",
+"const v = (c) => /^[A-Z]{2}\\d{3}$/.test(c) ? null : \"mal\";",
+"v(\"AB123\")",
+"null"
+],
+[
+"js",
+"regex test",
+"const v = (c) => /^[A-Z]{2}\\d{3}$/.test(c) ? null : \"mal\";",
+"v(\"ab123\")",
+"mal"
+],
+[
+"js",
+"for indice",
+"function f(l){ const r = []; for (let i = 0; i < l.length; i++) { if (l[i] > 1) r.push(l[i] * 2); } return r; }",
+"f([1,2,3])",
+"[4, 6]"
+],
+[
+"js",
+"URLSearchParams",
+"const f = (u) => Object.fromEntries(new URLSearchParams(u.split(\"?\")[1]));",
+"JSON.stringify(f(\"/x?zona=sur&tam=20\"))",
+"{\"zona\":\"sur\",\"tam\":\"20\"}"
+],
+[
+"js",
+"URLSearchParams",
+"const f = (u) => Object.fromEntries(new URLSearchParams(u.split(\"?\")[1]));",
+"JSON.stringify(f(\"/x\"))",
+"{}"
+],
+[
+"js",
+"parseInt",
+"const f = (s) => parseInt(s, 10) + Number.parseInt(\"7px\");",
+"f(\"12\")",
+"19"
+],
+[
+"js",
+"regex replace",
+"const f = (s) => s.replace(/\\s+/g, \"-\").replace(/[aeiou]/g, (c) => c.toUpperCase());",
+"f(\"hola  que tal\")",
+"hOlA-qUE-tAl"
+],
+[
+"js",
+"split regex",
+"const f = (s) => s.trim().split(/\\s+/).length;",
+"f(\" a  b c \")",
+"3"
+],
+[
+"js",
+"opcional",
+"const f = (o) => (o?.a?.[0] ?? \"nada\") + (o?.g?.() ?? \"!\");",
+"f({a:[\"x\"], g: () => 1})",
+"x1"
+],
+[
+"js",
+"opcional",
+"const f = (o) => (o?.a?.[0] ?? \"nada\") + (o?.g?.() ?? \"!\");",
+"f(null)",
+"nada!"
+],
+[
+"js",
+"entries for",
+"const f = (l) => { let r = \"\"; for (const [i, x] of l.entries()) r += i + x; return r; };",
+"f([\"a\",\"b\"])",
+"0a1b"
+],
+[
+"js",
+"groupBy",
+"const f = (l) => JSON.stringify(Object.groupBy(l, (x) => x.length));",
+"f([\"a\",\"bb\",\"c\"])",
+"{\"1\":[\"a\",\"c\"],\"2\":[\"bb\"]}"
+],
+[
+"js",
+"reduce objeto",
+"const f = (l) => JSON.stringify(l.reduce((r, x) => { (r[x.length] ??= []).push(x); return r; }, {}));",
+"f([\"a\",\"bb\",\"c\"])",
+"{\"1\":[\"a\",\"c\"],\"2\":[\"bb\"]}"
+],
+[
+"js",
+"reduce spread",
+"const f = (l) => JSON.stringify(l.reduce((r, x) => ({ ...r, [x]: (r[x] || 0) + 1 }), {}));",
+"f([\"a\",\"b\",\"a\"])",
+"{\"a\":2,\"b\":1}"
+],
+[
+"js",
+"desestructura parametro",
+"const f = ({ a, b: { c = 5 } = {} } = {}) => a + c;",
+"f({a:1})",
+"6"
+],
+[
+"js",
+"desestructura rest",
+"const f = ([x, ...r]) => x + r.length;",
+"f([1,2,3])",
+"3"
+],
+[
+"js",
+"switch true",
+"const f = (n) => { switch (true) { case n < 3: return \"a\"; default: return \"b\"; } };",
+"f(1)",
+"a"
+],
+[
+"js",
+"switch true",
+"const f = (n) => { switch (true) { case n < 3: return \"a\"; default: return \"b\"; } };",
+"f(9)",
+"b"
+],
+[
+"js",
+"clase campo y get",
+"class A { n = 1; #s = 2; get t() { return this.n + this.#s; } static de(x) { const a = new A(); a.n = x; return a; } }",
+"A.de(5).t",
+"7"
+],
+[
+"js",
+"clase campo y get",
+"class A { n = 1; #s = 2; get t() { return this.n + this.#s; } static de(x) { const a = new A(); a.n = x; return a; } }",
+"new A().t",
+"3"
+],
+[
+"js",
+"closures",
+"const f = () => { const l = []; return { on: (g) => l.push(g), emit: (v) => l.map((g) => g(v)) }; }; const e = f(); e.on((v) => v + 1);",
+"e.emit(4)",
+"[5]"
+],
+[
+"js",
+"sort copia",
+"const f = (l) => l.toSorted((a, b) => b - a).concat([...l].sort());",
+"f([10,9,1])",
+"[10, 9, 1, 1, 10, 9]"
+],
+[
+"js",
+"Map de Map",
+"const f = (l) => { const m = new Map(); l.forEach((x) => m.set(x, (m.get(x) ?? 0) + 1)); return [...m].map(([k, v]) => `${k}${v}`).join(); };",
+"f([\"a\",\"b\",\"a\"])",
+"a2,b1"
+],
+[
+"js",
+"Set spread",
+"const f = (l) => [...new Set(l)].length;",
+"f([1,1,2])",
+"2"
+],
+[
+"js",
+"Array.from",
+"const f = (n) => Array.from({ length: n }, (_, i) => i * i);",
+"f(4)",
+"[0, 1, 4, 9]"
+],
+[
+"js",
+"Array fill",
+"const f = (n) => new Array(n).fill(\"#\").join(\"\");",
+"f(3)",
+"###"
+],
+[
+"js",
+"while y pop",
+"const f = (l) => { let s = 0; while (l.length) s += l.pop(); return s; };",
+"f([1,2,3])",
+"6"
+],
+[
+"js",
+"ternario encadenado",
+"const f = (v, c) => !v ? 404 : v.d !== c ? 403 : 200;",
+"f(null,1)",
+"404"
+],
+[
+"js",
+"ternario encadenado",
+"const f = (v, c) => !v ? 404 : v.d !== c ? 403 : 200;",
+"f({d:2},1)",
+"403"
+],
+[
+"js",
+"ternario encadenado",
+"const f = (v, c) => !v ? 404 : v.d !== c ? 403 : 200;",
+"f({d:1},1)",
+"200"
+],
+[
+"js",
+"return temprano obj",
+"function f(p){ if (!p?.z) return { codigo: 400 }; return { codigo: 201, z: p.z }; }",
+"JSON.stringify(f({}))",
+"{\"codigo\":400}"
+],
+[
+"js",
+"return temprano obj",
+"function f(p){ if (!p?.z) return { codigo: 400 }; return { codigo: 201, z: p.z }; }",
+"JSON.stringify(f({z:\"s\"}))",
+"{\"codigo\":201,\"z\":\"s\"}"
+],
+[
+"js",
+"async for",
+"const g = async (x) => x * 2; async function f(l){ let s = 0; for (const x of l) s += await g(x); return s; }",
+"f([1,2,3])",
+"12"
+],
+[
+"js",
+"then finally",
+"const f = () => Promise.resolve(2).then((x) => { throw new Error(\"e\" + x); }).catch((e) => e.message).finally(() => 9);",
+"f()",
+"e2"
+],
+[
+"js",
+"allSettled",
+"const f = async () => (await Promise.allSettled([Promise.resolve(1), Promise.reject(new Error(\"x\"))])).map((r) => r.status);",
+"f()",
+"['fulfilled', 'rejected']"
+],
+[
+"js",
+"typeof guardas",
+"const f = (x) => typeof x === \"object\" && x !== null && !Array.isArray(x) && \"a\" in x;",
+"f({a:1})",
+"true"
+],
+[
+"js",
+"typeof guardas",
+"const f = (x) => typeof x === \"object\" && x !== null && !Array.isArray(x) && \"a\" in x;",
+"f([1])",
+"false"
+],
+[
+"js",
+"typeof guardas",
+"const f = (x) => typeof x === \"object\" && x !== null && !Array.isArray(x) && \"a\" in x;",
+"f(null)",
+"false"
+],
+[
+"js",
+"template multi",
+"const f = (l) => `${l.map((x) => `<${x}>`).join(\"\")}`;",
+"f([\"a\",\"b\"])",
+"<a><b>"
+],
+[
+"js",
+"exponente y mod",
+"const f = () => 2 ** 3 ** 2 + (7 % 3) + (5 & 3) + (1 << 4);",
+"f()",
+"530"
+],
+[
+"js",
+"etiquetas",
+"const f = () => { let n = 0; a: for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { if (j > i) continue a; n++; } return n; };",
+"f()",
+"6"
+],
+[
+"js",
+"localeCompare",
+"const f = (l) => l.sort((a, b) => a.localeCompare(b)).join(\"\");",
+"f([\"b\",\"a\"])",
+"ab"
+],
+[
+"js",
+"TS genericos",
+"function f<T extends { id: number }>(l: T[], id: number): T | undefined { return l.find((x: T): boolean => x.id === id); }\nconst m = new Map<string, number>();",
+"f([{id:1},{id:2}], 2).id",
+"2"
+],
+[
+"js",
+"TS enum union",
+"type E = \"a\" | \"b\"; const f = (e: E): number => ({ a: 1, b: 2 } as const)[e]; let z: Record<string, number[]> = {};",
+"f(\"b\")",
+"2"
+],
+[
+"js",
+"Object.assign",
+"const f = (o) => Object.assign({}, o, { x: 1 }).x + Object.keys(o).length;",
+"f({y:2})",
+"2"
+],
+[
+"js",
+"splice indexOf",
+"const f = (l, x) => { const i = l.indexOf(x); if (i !== -1) l.splice(i, 1); return l; };",
+"f([1,2,3], 2)",
+"[1, 3]"
+],
+[
+"js",
+"Math spread",
+"const f = (l) => Math.max(...l) - Math.min(...l);",
+"f([3,9,4])",
+"6"
+],
+[
+"js",
+"numeros",
+"const f = () => (0.1 + 0.2).toFixed(2) + (10 / 4) + Math.floor(-1.5) + (5 / 0);",
+"f()",
+"0.302.5-2Infinity"
+],
+[
+"js",
+"do while js",
+"const f = (n) => { let s = \"\"; do { s = (n % 2) + s; n = Math.floor(n / 2); } while (n > 0); return s; };",
+"f(6)",
+"110"
+]
+]

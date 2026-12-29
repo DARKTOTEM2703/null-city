@@ -103,5 +103,6 @@ export default function App() {
     ] as const) expect(r(src, "pantalla(<A />).pulsa('x')"), src).toContain(want);
     expect(r('const A = () => (\n  <p>\n    {nada}\n  </p>\n);', 'pantalla(<A />)')).toMatch(/^! 3:/);
   });
+  it('aria-* conserva el false', () => expect(r('const A = () => <button aria-pressed={false} disabled={false}>x</button>;', 'pantalla(<A />).html()')).toBe('<button aria-pressed="false">x</button>'));
   it('lo dibujado nunca lleva código', () => expect(r('const A = () => <div onclick="x()"><a href="javascript:x()">{"<script>"}</a><script>x</script></div>;', 'pantalla(<A />).html()')).toBe('<div><a>&lt;script&gt;</a></div>'));
 });
