@@ -379,3 +379,10 @@ CLOUDSDK_CORE_ACCOUNT=correo@example.com gcloud run services update-traffic null
 
 - Solo frontend: Vercel `dpl_DVUUSDQw1viLAEcNS8moDGx8gbWz` READY, del commit `53271cb`. Cloud Run sigue en `null-city-00019-zob` y Neon no cambió. Rollback del frontend: `dpl_CKf2GLEUVA2fzG72CHPBx3hVScwu`.
 - Antes de publicar: 73 de 73 E2E locales, 385 unitarias y revisión independiente. En público: pruebas `@cloud` 2/2, Java en el navegador, CORS y WebSocket, sin usar invitaciones. No probado con cuentas reales ni teléfono físico.
+
+## Repaso en la cuenta (29-dic-2026)
+
+- Orden: backend y luego frontend; el servidor anterior rechaza guardados con `review`. Neon: sin migraciones.
+- Imagen `repaso-79a39ba4bbfe`, digest `sha256:e4fabf601cafb9a068ec1745efdba193ee63de67195cbcedcefe6b6bfccb8ebd`, del commit `79a39ba`. Revisión `null-city-00022-dag`, misma configuración; se verificó sin tráfico y pasó a 100%.
+- Vercel: `dpl_6Q8FWJpfA6jB5xoot5RGGxybWjF2` READY. **Rollback: primero el frontend** (`dpl_DVUUSDQw1viLAEcNS8moDGx8gbWz`) y después el backend (`null-city-00019-zob`); al revés, las páginas nuevas no podrían guardar.
+- Comprobado en público: salud, 401 sin token, CORS, WebSocket 101/403, Java en el navegador y pruebas `@cloud` 2/2, sin usar invitaciones. No probado con cuentas reales.
