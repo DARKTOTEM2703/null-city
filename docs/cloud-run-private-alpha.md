@@ -374,3 +374,8 @@ CLOUDSDK_CORE_ACCOUNT=correo@example.com gcloud run services update-traffic null
 - Imagen `orden-fd7966048317`, digest `sha256:11a18927ff59ede29132faedfcb00688e58f6f393094d352cbdb2265cccc809e`, del commit `fd79660`. Revisión `null-city-00019-zob`, misma configuración; se verificó sin tráfico y pasó a 100%. Rollback: `null-city-00017-dub` (tiene pgx 5.7.2, con avisos de seguridad conocidos).
 - Vercel: `dpl_CKf2GLEUVA2fzG72CHPBx3hVScwu` READY. Rollback del frontend: `dpl_6uxuheghWAxxdssGPEVXfV1mrwWn`.
 - Comprobado en público: salud, 401 sin token, CORS y su caché de dos horas, WebSocket 101/403 y las pruebas `@cloud`, sin usar invitaciones. Antes de publicar: 73 de 73 E2E locales, unitarias, `go test -race`. No probado: borrar una nota con una cuenta real.
+
+## Archivos grandes divididos (29-dic-2026)
+
+- Solo frontend: Vercel `dpl_DVUUSDQw1viLAEcNS8moDGx8gbWz` READY, del commit `53271cb`. Cloud Run sigue en `null-city-00019-zob` y Neon no cambió. Rollback del frontend: `dpl_CKf2GLEUVA2fzG72CHPBx3hVScwu`.
+- Antes de publicar: 73 de 73 E2E locales, 385 unitarias y revisión independiente. En público: pruebas `@cloud` 2/2, Java en el navegador, CORS y WebSocket, sin usar invitaciones. No probado con cuentas reales ni teléfono físico.
