@@ -40,3 +40,9 @@ test('Pausa permite guardar y salir, y un corte de red no borra la partida',asyn
  await page.unroute('**/api/session');await page.route('**/api/session',r=>r.fulfill({status:503,headers:{'Access-Control-Allow-Origin':'*'}}));await page.getByTestId('continue-game').click();await expect(page.getByTestId('title-error')).toContainText('503');expect(await who()).toBe(id);
  await page.unroute('**/api/session');await page.getByTestId('continue-game').click();await expect(page.getByTestId('apartment-title')).toHaveText('Café Lúmen',{timeout:15000});expect(await who()).toBe(id);expect(created).toBe(0);
 });
+
+test('si la conexión parpadea, los botones de lugar siguen funcionando',async({page})=>{
+ await page.goto('/?e2e-canvas');await page.getByTestId('new-game-menu').click();await page.getByTestId('player-name').fill('Paz');await page.getByTestId('create-game').click();await page.getByTestId('recovery-dismiss').click({force:true});await page.getByTestId('intro-continue').click({force:true});await expect(page.locator('.connection')).toHaveText('CONECTADO',{timeout:15000});
+ await page.evaluate(()=>{(window as unknown as {__nullCitySocket:WebSocket}).__nullCitySocket.close();(document.querySelector('[data-testid=place-cafe]') as HTMLButtonElement).click()});
+ await expect(page.getByTestId('apartment-title')).toHaveText('Café Lúmen');await expect(page.locator('.connection')).toHaveText('CONECTADO',{timeout:15000});await expect(page.getByTestId('apartment-title')).toHaveText('Café Lúmen');
+});

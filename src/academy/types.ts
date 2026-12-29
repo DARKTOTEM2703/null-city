@@ -1,10 +1,11 @@
 // Un nivel de los distritos: algo pasa, un ejemplo corto y dos retos. Todo son datos; judge.ts decide si algo sirve.
 import type { Lang } from './interp/parse';
+import type { Net } from './interp/react';
 
 type Base = { /** Qué hay que hacer, sin rodeos. */ task: string; hints?: string[]; /** Lo que cambia en la ciudad al lograrlo. */ win: string };
 export type Case = { /** Nombre corto de la ventana. */ label: string; /** Expresión que se evalúa después del código. */ call?: string; /** Lo que se teclea en la consola. */ input?: string[] };
 /** Escribir código de verdad. La respuesta esperada sale de correr «ref», nunca de un texto copiado. */
-export type CodeTask = Base & { k: 'code'; lang: Lang; before?: string; start: string; after?: string; ref: string; cases: Case[]; /** Lo que el código debe usar, con su razón. */ must?: [RegExp, string][]; ban?: [RegExp, string][]; host?: Record<string, unknown> };
+export type CodeTask = Base & { k: 'code'; lang: Lang; before?: string; start: string; after?: string; ref: string; cases: Case[]; /** Lo que el código debe usar, con su razón. */ must?: [RegExp, string][]; ban?: [RegExp, string][]; host?: Record<string, unknown>; /** Con React: qué se dibuja en el cristal mientras se escribe, y lo que contesta «pedir». */ react?: { show: string; net?: Net } };
 /** Preguntarle a una base. «setups»: la que se ve y otras para que no sirva copiar. */
 export type SqlTask = Base & { k: 'sql'; setups: string[]; table: string; ref: string; start?: string };
 /** Página pequeña: se dibuja de verdad y se mide. */

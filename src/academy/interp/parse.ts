@@ -1,10 +1,14 @@
 // Lector de un Java y un JavaScript pequeños, para los retos de los distritos. No usa eval ni compila Java real:
 // convierte el texto en un árbol que run.ts recorre con límites. Los errores hablan de la línea y de qué falta.
+import { jsx } from './jsx';
+
 export type Lang = 'java' | 'js';
+/** { a, b: otro, c = 1, ...resto } o [a, b]. */
+export type Pattern = { arr: boolean; items: { key: string; name: string; def?: Node; rest?: boolean }[] };
 export class CodeError extends Error { constructor(message: string, public line = 0) { super(message); } }
 type Tok = { t: 'id' | 'num' | 'str' | 'chr' | 'tpl' | 'op' | 'end'; v: string; n?: number; dbl?: boolean; line: number; end: number };
 export type TypeRef = { name: string; dims: number; args: TypeRef[] };
-export type Param = { name: string; type?: TypeRef; init?: Node; keys?: string[] };
+export type Param = { name: string; type?: TypeRef; init?: Node; pat?: Pattern };
 export type Method = { name: string; params: Param[]; body: Node | null; type?: TypeRef; mods: Set<string>; line: number };
 export type ClassNode = { k: 'class'; name: string; kind: 'class' | 'interface' | 'record' | 'enum'; ext?: string; impl: string[]; mods: Set<string>; fields: { name: string; type?: TypeRef; init?: Node; mods: Set<string>; line: number }[]; methods: Method[]; comps?: Param[]; values?: string[]; line: number };
 // Un nodo suelto es más corto que una unión de cuarenta tipos; run.ts es su único lector.
@@ -52,7 +56,7 @@ const ASSIGN = new Set(['=', '+=', '-=', '*=', '/=', '%=', '??=']);
 export const PRIMS = new Set(['int', 'long', 'double', 'float', 'boolean', 'char', 'byte', 'short', 'void']);
 
 export function parse(src: string, lang: Lang, single = false): Node[] {
-  const T = lex(src, lang); let p = 0; const java = lang === 'java';
+  const T = lex(lang === 'js' ? jsx(src) : src, lang); let p = 0; const java = lang === 'java';
   const cur = () => T[p], is = (v: string) => T[p].v === v && (T[p].t === 'op' || T[p].t === 'id'), at = (n: number) => T[p + n] ?? T[T.length - 1];
   const prevLine = () => T[Math.max(0, p - 1)].line;
   const fail = (m: string, line = cur().line): never => { throw new CodeError(m, line); };
@@ -84,11 +88,22 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
   }
   const tsType = () => { if (!java && eat(':')) skipTs(); };
 
+  function pattern(): Pattern | null {
+    const arr = is('['); if (java || (!arr && !is('{'))) return null;
+    p++; const items: Pattern['items'] = [], close = arr ? ']' : '}';
+    while (!is(close)) {
+      if (arr && is(',')) { p++; items.push({ key: '', name: '' }); continue; }
+      const rest = eat('...'), key = cur().t === 'str' ? T[p++].v : ident(), name = !arr && eat(':') ? ident() : key;
+      items.push({ key, name, rest, def: eat('=') ? expr() : undefined }); if (!eat(',')) break;
+    }
+    need(close); return { arr, items };
+  }
   function params(): Param[] {
     const out: Param[] = []; need('(');
     while (!is(')')) {
       eat('final'); eat('...');
-      if (!java && eat('{')) { const keys: string[] = []; while (!is('}')) { keys.push(ident()); if (!eat(',')) break; } need('}'); tsType(); out.push({ name: `{${keys}}`, keys }); }
+      const pat = pattern();
+      if (pat) { tsType(); out.push({ name: 'datos', pat, init: eat('=') ? expr() : undefined }); }
       else {
         const t = java ? type() ?? fail(`A este parámetro le falta su tipo, por ejemplo «int ${cur().v}».`) : undefined;
         const name = ident('el nombre del parámetro'); if (!java) eat('?'); tsType();
@@ -147,7 +162,7 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
     if (eat('do')) { const b = body(); if (!eat('while')) fail('Después de do { } va while (condición);'); need('('); const test = expr(); need(')'); end(); return { k: 'do', test, body: b, line }; }
     if (eat('for')) {
       need('(', 'después de for');
-      const each = attempt(() => { eat('final'); const t = java ? type() : (eat('const') || eat('let') || eat('var') ? undefined : null); if (t === null) return null; let keys: string[] | undefined, name = ''; if (!java && eat('[')) { keys = [ident(), (need(','), ident())]; need(']'); } else name = ident(); if (!eat(java ? ':' : 'of')) return null; return { name, keys, t }; });
+      const each = attempt(() => { eat('final'); const t = java ? type() : (eat('const') || eat('let') || eat('var') ? undefined : null); if (t === null) return null; const pat = pattern(), name = pat ? '' : ident(); if (!eat(java ? ':' : 'of')) return null; return { name, pat, t }; });
       if (each) { const list = expr(); need(')'); return { k: 'each', ...each, list, body: body(), line }; }
       const first = is(';') ? (p++, null) : simple(); if (first) need(';', 'entre las tres partes del for');
       const test = is(';') ? null : expr(); need(';', 'entre las tres partes del for');
@@ -192,7 +207,7 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
     } else if (is('const') || is('let') || is('var')) {
       const kw = T[p++].v, vars: Node[] = [];
       do {
-        if (is('{') || is('[')) { const arr = is('['), close = arr ? ']' : '}'; p++; const keys: string[] = []; while (!is(close)) { keys.push(ident()); if (!eat(',')) break; } need(close); tsType(); need('='); vars.push({ k: 'v', line, name: '', keys, arr, final: kw === 'const', init: expr() }); }
+        const pat = pattern(); if (pat) { tsType(); need('='); vars.push({ k: 'v', line, name: '', pat, final: kw === 'const', init: expr() }); }
         else { const name = ident('el nombre de la variable'); tsType(); const i = eat('=') ? expr() : null; if (kw === 'const' && !i) fail(`A la constante ${name} le falta su valor.`, line); vars.push({ k: 'v', line, name, final: kw === 'const', init: i }); }
       } while (eat(','));
       return { k: 'let', vars, line };
@@ -258,6 +273,7 @@ export function parse(src: string, lang: Lang, single = false): Node[] {
       const line = cur().line;
       if (is('.') || is('?.')) { const opt = T[p++].v === '?.'; if (java && is('<')) while (!eat('>')) p++; const name = ident('un nombre después del punto'); e = is('(') ? { k: 'call', obj: e, name, args: args(), opt, line } : { k: 'dot', e, name, opt, line }; }
       else if (is('[')) { p++; const i = expr(); need(']', 'para cerrar el corchete'); e = { k: 'idx', e, i, line }; }
+      else if (is('<') && !java && attempt(() => { p++; do skipTs(); while (eat(',')); return eat('>') && is('(') ? true : null; })) continue; // useState<string>(…)
       else if (is('(') && !java) e = { k: 'call', fn: e, args: args(), line };
       else if (is('::')) { p++; e = { k: 'ref', e, name: ident(), line }; }
       else if ((is('++') || is('--')) && cur().line === prevLine()) { const op = T[p++].v; e = { k: 'inc', op, e, pre: false, line }; }

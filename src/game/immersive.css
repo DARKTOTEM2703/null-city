@@ -33,3 +33,11 @@ html:has(.rpg-app),body:has(.rpg-app),body:has(.rpg-app) #root{height:100%;margi
 /* La calle es más ancha que la pantalla: su orilla inferior se funde con la noche en vez de cortarse en una franja. */
 .rpg-app .rpg-world,.rpg-app .rpg-canvas,.rpg-app .rpg-canvas .game{background:#0b0a16}
 .rpg-app .rpg-canvas .game canvas{-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}
+/* Con dedos: nada queda debajo del control de movimiento ni del botón de acción, y todo se puede tocar. */
+@media(pointer:coarse){
+ .rpg-app .apartment-onboarding{bottom:calc(178px + env(safe-area-inset-bottom));left:12px;width:min(320px,calc(100vw - 24px))}.rpg-app .apartment-onboarding button{min-height:44px}
+ .rpg-app .apartment-controls-hint{display:none}
+ .title-header button,.title-music,[data-testid=auth-back],.auth-back,.auth-link{min-height:44px!important}
+}
+@media(pointer:coarse) and (orientation:portrait){.rpg-app:not(.study-mode) .orientation-tip{top:calc(204px + env(safe-area-inset-top))}}
+@media(pointer:coarse) and (max-height:500px){.rpg-app .apartment-onboarding{bottom:12px;left:50%;transform:translateX(-50%)}}

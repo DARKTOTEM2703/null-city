@@ -17,13 +17,13 @@ func TestRelayRewardBuysEveryApartmentItem(t *testing.T) {
 
 func TestFullCitySaveIsAccepted(t *testing.T) {
 	quests := map[string]questSave{}
-	for d := 1; d <= 20; d++ {
+	for d := 1; d <= 22; d++ {
 		quests[fmt.Sprintf("d%02d", d)] = questSave{Opened: []int{1, 2, 3, 4, 5, 6}, Step: 6}
 	}
 	for _, id := range []string{"cafe", "sesion", "permisos", "inyeccion", "config", "cifrado", "huellas"} {
 		quests[id] = questSave{Opened: []int{1, 2, 3}, Step: 2}
 	}
 	if !validGameSave(gameSave{Story: "done", Place: "home", Done: []string{"final-1"}, Quests: quests}) {
-		t.Fatal("a save with all twenty districts must fit the server limits")
+		t.Fatal("a save with all twenty-two districts must fit the server limits")
 	}
 }

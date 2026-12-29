@@ -4,6 +4,7 @@ import campaign from '../content/campaign.json';
 import { validateAcross } from '../datavault/sandbox';
 import { gapFits, joined, judgeCode, shuffled, termFits } from './judge';
 import { DISTRICTS } from './levels';
+import { CITY, DISTRICTS as COUNT } from './progress';
 import type { Task } from './types';
 
 const all = DISTRICTS.flatMap((d) => d.levels.flatMap((l) => l.tasks.map((t, i) => ({ where: `${l.id}.${i + 1}`, l, t }))));
@@ -14,8 +15,11 @@ afterAll(() => db.close());
 
 describe('niveles de los distritos', () => {
   it('son los 20 distritos y 120 niveles del catálogo, con sus mismos nombres e ids', () => {
-    expect(DISTRICTS.map((d) => d.name)).toEqual(campaign.campaign.districts.map((d) => ('name' in d ? d.name : (d as { title: string }).title)));
-    expect(DISTRICTS.flatMap((d) => d.levels.map((l) => l.id))).toEqual(campaign.campaign.levels.map((l) => l.id));
+    const city = DISTRICTS.slice(0, CITY);
+    expect(DISTRICTS).toHaveLength(COUNT);
+    expect(DISTRICTS.slice(CITY).flatMap((d) => d.levels.map((l) => l.id))).toEqual(campaign.optionalReact.map((l) => l.id));
+    expect(city.map((d) => d.name)).toEqual(campaign.campaign.districts.map((d) => ('name' in d ? d.name : (d as { title: string }).title)));
+    expect(city.flatMap((d) => d.levels.map((l) => l.id))).toEqual(campaign.campaign.levels.map((l) => l.id));
   });
   it('seis por distrito, con dos retos, y textos que se leen de un vistazo', () => {
     for (const d of DISTRICTS) { expect(d.levels, d.name).toHaveLength(6); expect.soft(d.place.length, d.name).toBeLessThanOrEqual(140); }

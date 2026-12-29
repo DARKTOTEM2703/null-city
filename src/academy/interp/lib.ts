@@ -2,7 +2,7 @@
 import { Arr, Chr, Coll, DateV, Dbl, Fn, MapV, NONE, Obj, Opt, PromiseV, Sb, Thrown, type Machine } from './run';
 
 type A = unknown[];
-const nat = (f: (...a: A) => unknown) => new Fn({ k: 'fn', line: 0, params: [] }, null as never, null, null, f);
+export const nat = (f: (...a: A) => unknown) => new Fn({ k: 'fn', line: 0, params: [] }, null as never, null, null, f);
 const none = (m: Machine, o: unknown, name: string): never => m.fail(`${m.typeName(o)} no tiene un método ${name}().`);
 const date = (y: number, mo: number, d: number) => new DateV(new Date(Date.UTC(y, mo - 1, d)));
 
@@ -182,6 +182,8 @@ export function toJson(m: Machine, v: unknown, pad = '', deep = ''): string | un
 }
 /** De un valor normal de TypeScript a uno del juego: para los datos que da cada reto. */
 export function wrap(v: unknown): unknown { if (Array.isArray(v)) return new Arr(v.map(wrap)); if (v && typeof v === 'object') { const o = new Obj('Object', null); for (const [k, x] of Object.entries(v)) o.f.set(k, wrap(x)); return o; } return typeof v === 'function' ? nat(v as (...a: A) => unknown) : v; }
+/** Una promesa pendiente toma el resultado de otra y avisa a quienes la esperaban. */
+export function settle(p: PromiseV, from: PromiseV) { if (from.wait) { from.wait.push(() => settle(p, from)); return; } const waiting = p.wait ?? []; p.wait = undefined; p.v = from.v; p.err = from.err; for (const f of waiting) f(); }
 export const failed = (message: string) => new PromiseV(undefined, new Thrown(error('Error', message)));
 
 function jsStatic(m: Machine, cls: string, name: string, a: A): unknown {
@@ -214,6 +216,11 @@ function jsMethod(m: Machine, o: unknown, name: string, args: A | null): unknown
   if (o instanceof Coll) switch (name) { case 'size': return o.a.length; case 'has': return o.a.includes(a[0]); case 'add': add(m, o, a[0]); return o; case 'delete': { const i = o.a.indexOf(a[0]); if (i >= 0) o.a.splice(i, 1); return i >= 0; } case 'forEach': o.a.forEach((x) => f(x)); return undefined; }
   if (o instanceof PromiseV) {
     const after = (g: unknown, v: unknown) => m.promise(() => m.apply(g, [v]));
+    if (o.wait) { // aún no llega: se encadena para cuando llegue
+      if (!['then', 'catch', 'finally'].includes(name)) return m.toss('TypeError', `Una promesa no tiene ${name}`);
+      const out = new PromiseV(undefined); out.wait = [];
+      o.wait.push(() => settle(out, jsMethod(m, o, name, a) as PromiseV)); return out;
+    }
     if (name === 'then') return o.err ? (a[1] ? after(a[1], o.err.obj) : o) : after(a[0], o.v); if (name === 'catch') return o.err ? after(a[0], o.err.obj) : o; if (name === 'finally') { m.apply(a[0], []); return o; }
     if (args === null) return undefined; return m.toss('TypeError', `Una promesa no tiene ${name}(): primero hay que esperarla con await`);
   }

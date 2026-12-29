@@ -1,20 +1,25 @@
 // Decide si una respuesta sirve y qué ventanas se encienden. Sin React; la base SQL y el dibujo de páginas se los pasa quien juega.
-import { execute } from './interp/run';
+import { MiniReact } from './interp/react';
+import { execute, type Machine } from './interp/run';
 import type { CodeTask, GapTask, TermTask } from './types';
 
 export type Light = { label: string; on: boolean; got: string; want: string };
 export type Verdict = { ok: boolean; say: string; line?: number; lights: Light[] };
 export const joined = (t: CodeTask, code: string) => [t.before, code, t.after].filter(Boolean).join('\n');
 const short = (s: string) => (s.length > 60 ? `${s.slice(0, 57)}…` : s) || 'nada';
+/** En pantalla se pregunta «¿se ve esto?»: se contesta con palabras. */
+const YES: Record<string, string> = { true: 'sí', false: 'no' };
 /** Los comentarios no cuentan como haber usado algo. */
 const bare = (code: string) => code.replace(/\/\*[^]*?\*\/|\/\/.*$/gm, '');
 
 export function judgeCode(t: CodeTask, code: string): Verdict {
+  const kit = t.react && ((m: Machine) => void new MiniReact(m, t.react!.net));
   const offset = t.before ? t.before.split('\n').length : 0, mine = joined(t, code), ref = joined(t, t.ref);
-  const runs = t.cases.map((c) => ({ c, got: execute(t.lang, mine, c.call, c.input, t.host), want: execute(t.lang, ref, c.call, c.input, t.host) }));
+  const runs = t.cases.map((c) => ({ c, got: execute(t.lang, mine, c.call, c.input, t.host, kit), want: execute(t.lang, ref, c.call, c.input, t.host, kit) }));
   const lights = runs.map(({ c, got, want }): Light => ({ label: c.label, on: !got.error && !want.error ? got.shown === want.shown : Boolean(got.error?.thrown && got.error.thrown === want.error?.thrown), got: short(got.error ? got.error.thrown ?? '⚠' : got.shown), want: short(want.error?.thrown ?? want.shown) }));
   const broken = runs.find((r, i) => r.got.error && !lights[i].on)?.got.error, line = broken && broken.line > offset ? broken.line - offset : undefined;
   if (broken) return { ok: false, say: broken.message, line: line && line <= code.split('\n').length ? line : undefined, lights };
+  if (t.react) for (const l of lights) { l.got = YES[l.got] ?? l.got; l.want = YES[l.want] ?? l.want; }
   const off = lights.filter((l) => !l.on);
   if (off.length) return { ok: false, say: `${off.length === lights.length ? 'Corre, pero todavía no da lo que hace falta.' : `Encendiste ${lights.length - off.length} de ${lights.length}.`} En «${off[0].label}» salió ${off[0].got} y se esperaba ${off[0].want}.`, lights };
   const text = bare(code), miss = t.must?.find(([re]) => !re.test(text)) ?? t.ban?.find(([re]) => re.test(text));

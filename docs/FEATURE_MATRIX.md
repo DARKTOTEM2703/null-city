@@ -19,7 +19,7 @@ Actualizado: 28 de diciembre de 2026. «Funciona» significa que hay una prueba 
 | Boot Sequence (Java) | Parcial | Lecciones y práctica escrita sin calificar | No se compila código de estudiantes |
 | Evaluador Java 21 | Bloqueado | Compila ejemplos confiables en local | Pasar la suite hostil en una máquina desechable |
 | La ciudad entera: 20 distritos, 120 niveles | Funciona | 241 retos: Java y JavaScript escritos, SQL real, páginas que se dibujan, huecos, consola, orden, errores y decisiones. Cada nivel enciende un piso y viaja con la cuenta | Java corre en un intérprete propio, no en `javac`. Spring, JPA, Angular, Docker y CI se practican completando código, sin ejecutarlo |
-| 12 niveles opcionales de React | Solo diseño | Catálogo validado en estructura | Escribirlos |
+| Del otro lado del río: 12 niveles de React | Funciona | 25 retos en dos muelles opcionales. El componente se dibuja mientras se escribe y se puede tocar | Corre sobre un React pequeño propio, no la librería. `await` de una respuesta pendiente no se puede usar: se practica con `.then()` |
 | Evaluación académica del catálogo | Pendiente | Todo sigue `designed`: jugar un nivel no certifica dominio | Evaluador Java aislado y validación con estudiantes |
-| Teléfonos | Parcial | Probado en navegador que imita teléfonos | Equipos físicos |
+| Teléfonos y tamaños de pantalla | Parcial | Los distritos se comprueban en seis tamaños, de 360×640 a 1920×1080; teclas de símbolos en pantallas táctiles | Equipos físicos |
 | Pruebas automáticas al subir cambios | Funciona | `.github/workflows/ci.yml`: unitarias, contenido, build y servidor con base desechable | Las pruebas de navegador siguen siendo locales |

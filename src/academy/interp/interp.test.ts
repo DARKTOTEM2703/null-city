@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MiniReact } from './react';
 import { execute } from './run';
 const j = (src: string, call?: string, input: string[] = []) => { const r = execute('java', src, call, input); return r.error ? `! ${r.error.line}: ${r.error.message}` : r.shown; };
 const js = (src: string, call?: string) => { const r = execute('js', src, call); return r.error ? `! ${r.error.line}: ${r.error.message}` : r.shown; };
@@ -45,7 +46,7 @@ describe('Java pequeño', () => {
 });
 describe('JavaScript pequeño', () => {
   it('datos, funciones y textos', () => {
-    expect(js('const t=[{n:"a",v:3},{n:"b",v:9}]; const {n, ...r} = {n:1}', '1')).toContain('!');
+    expect(js('const t=[{n:"a",v:3},{n:"b",v:9}]; const {n, ...r} = {n:1, v:2, w:3}; const [x, , y=7] = [4, 5];', 'n + JSON.stringify(r) + x + y')).toBe('1{"v":2,"w":3}47');
     expect(js('const t=[{n:"a",v:3},{n:"b",v:9}]; const f=({n,v})=>`${n}:${v > 5 ? "alto" : "bajo"}`;', 't.map(f).join(" ")')).toBe('a:bajo b:alto');
     expect(js('const o={a:1,b:{c:2}}; const p={...o,a:5};', 'JSON.stringify(p) + o.a + (o.x?.y ?? "no") + typeof o.z')).toBe('{"a":5,"b":{"c":2}}1noundefined');
     expect(js('function cuenta(){ let n=0; return { mas(){ n++; return n } } } const c=cuenta(); c.mas();', 'c.mas()')).toBe('2');
@@ -59,4 +60,48 @@ describe('JavaScript pequeño', () => {
   it('TypeScript: lee los tipos y sigue', () => {
     expect(js('interface T { id: number; tags?: string[] }\ntype R = { ok: true; v: T } | { ok: false; e: string };\nfunction f(r: R): string { return r.ok ? String(r.v.id) : r.e }\nconst g = <T,>(x: T): T => x;'.split('\n').slice(0, 3).join('\n'), 'f({ ok: false, e: "no" }) + f({ ok: true, v: { id: 3 } })')).toBe('no3');
   });
+});
+
+describe('React pequeño', () => {
+  const r = (src: string, call: string, net = {}) => { const o = execute('js', src, call, [], {}, (m) => void new MiniReact(m, net)); return o.error ? `! ${o.error.line}: ${o.error.message}` : o.shown; };
+  it('JSX: textos, propiedades, condiciones, listas y componentes', () => {
+    const src = `import { useState } from 'react';
+type Props = { nombre: string; children?: unknown };
+function Foco({ nombre, on = false, children }: Props & { on?: boolean }) {
+  // <esto no es JSX>
+  return (
+    <li className={on ? 'on' : 'off'} data-x="1">
+      ¿Qué tal, {nombre}? {children}
+      {on && <b>¡Sí!</b>}
+    </li>
+  );
+}
+export default function App() {
+  const l = [{ id: 1, n: 'sol' }, { id: 2, n: 'mar' }];
+  return <><ul>{l.map((f) => <Foco key={f.id} nombre={f.n} on={f.id > 1}>{f.id < 2 ? 'uno' : null}</Foco>)}</ul><img src="/a.png" alt="" /></>;
+}`;
+    expect(r(src, 'pantalla(<App />).html()')).toBe('<ul><li class="off" data-x="1">¿Qué tal, sol? uno</li><li class="on" data-x="1">¿Qué tal, mar? <b>¡Sí!</b></li></ul><img src="/a.png" alt="">');
+    expect(r(src, 'pantalla(<App />).avisos()')).toBe('0'); expect(r('const A = () => <p>{[1,2].map((n) => <b>{n}</b>)}</p>;', 'pantalla(<A />).avisos()')).toBe('1');
+  });
+  it('estado, eventos, formularios y etiquetas', () => {
+    const src = `function App() { const [n, setN] = useState<number>(0), [t, setT] = useState(''), [ok, setOk] = useState('');
+      return <form onSubmit={(e) => { e.preventDefault(); setOk(t); }}><p>{n}</p><button type="button" onClick={() => { setN(n + 1); setN((x) => x + 1); }}>Más</button><label htmlFor="q">Nombre</label><input id="q" value={t} onChange={(e) => setT(e.target.value)} /><button>Enviar</button><i>{ok}</i></form>; }`;
+    expect(r(src, "pantalla(<App />).pulsa('Más').pulsa('Más').escribe('Nombre', 'Ana').pulsa('Enviar').texto()")).toBe('4 Más Nombre Enviar Ana');
+    expect(r(src, "pantalla(<App />).escribe('Correo', 'x')")).toContain('ningún campo con la etiqueta «Correo»');
+    expect(r('const A = () => <form onSubmit={() => {}}><button>Ir</button></form>;', "pantalla(<A />).pulsa('Ir')")).toContain('preventDefault');
+  });
+  it('efectos con limpieza, reloj, pedidos fuera de orden, contexto, reducer y memo', () => {
+    expect(r("const log = []; function R() { const [s, setS] = useState(0); useEffect(() => { const id = setInterval(() => setS((x) => x + 1), 1000); return () => { clearInterval(id); log.push('fin'); }; }, []); return <p>{s}</p>; }", "[pantalla(<R />).avanza(3500).texto(), pantalla(<R />).quita().avanza(9000).texto(), log.length].join('|')")).toBe('3||2');
+    const net = { a: [300, 'A'], b: [100, 'B'], c: [50, null] } as const, page = (guard: string) => `function P({ id }) { const [d, setD] = useState('…'); useEffect(() => { let on = true; pedir(id).then((x) => { ${guard} setD(x); }).catch(() => setD('mal')); return () => { on = false; }; }, [id]); return <p>{d}</p>; }`;
+    expect(r(page(''), 'pantalla(<P id="a" />).cambia(<P id="b" />).avanza(500).texto()', net)).toBe('A'); expect(r(page('if (on)'), 'pantalla(<P id="a" />).cambia(<P id="b" />).avanza(500).texto()', net)).toBe('B'); expect(r(page(''), 'pantalla(<P id="c" />).avanza(60).texto()', net)).toBe('mal'); expect(r(page(''), 'pantalla(<P id="a" />).texto()', net)).toBe('…');
+    expect(r("const T = createContext('día'); let veces = 0; const H = memo(() => { veces++; return <i>{useContext(T)}</i>; }); function A() { const [s, d] = useReducer((e, a) => a === 't' ? { ...e, t: 'noche' } : { ...e, n: e.n + 1 }, { t: 'día', n: 0 }); return <T.Provider value={s.t}><button onClick={() => d('n')}>n</button><button onClick={() => d('t')}>t</button><H /></T.Provider>; }", "pantalla(<A />).pulsa('n').pulsa('n').pulsa('t').texto() + veces")).toBe('n t noche2');
+  });
+  it('explica los tropiezos de siempre', () => {
+    for (const [src, want] of [
+      ['const A = () => <p>hola</b>;', 'se cierra </b>'], ['const A = () => <p>hola;', 'falta su cierre'], ['function A() { return <button onClick={setN()}>x</button>; }', 'setN no existe'], ['function A() { const [n, s] = useState(0); s(n + 1); return <p />; }', 'mientras se dibuja'], ['function A() { const [n, s] = useState(0); useEffect(() => { s(n + 1); }); return <p>{n}</p>; }', 'sin parar'],
+      ['function A() { <p>hola</p>; }', 'no devuelve nada'], ['function A() { return; }', 'no devuelve nada'], ['const A = () => <p>{{ a: 1 }}</p>;', 'no se puede dibujar'], ['const A = () => { const [a, s] = useState(false); if (a) useState(1); return <button onClick={() => s(true)}>x</button>; };', 'unos dibujos'], ['const A = () => <div onClick={() => {}}>x</div>;', 'no es un button'],
+    ] as const) expect(r(src, "pantalla(<A />).pulsa('x')"), src).toContain(want);
+    expect(r('const A = () => (\n  <p>\n    {nada}\n  </p>\n);', 'pantalla(<A />)')).toMatch(/^! 3:/);
+  });
+  it('lo dibujado nunca lleva código', () => expect(r('const A = () => <div onclick="x()"><a href="javascript:x()">{"<script>"}</a><script>x</script></div>;', 'pantalla(<A />).html()')).toBe('<div><a>&lt;script&gt;</a></div>'));
 });

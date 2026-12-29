@@ -24,7 +24,7 @@ const SLOTS: Slot[] = [
   })),
 ];
 
-// Los niveles de distrito viajan como un registro por distrito: el servidor admite 32 registros y 64 misiones, y son 120 niveles.
+// Los niveles de distrito viajan como un registro por distrito: el servidor admite 32 registros y 64 misiones, y son 132 niveles.
 const districts = Array.from({ length: DISTRICTS }, (_, i) => i + 1);
 export function readSave(playerId: string): GameSave {
   const quests: GameSave['quests'] = {};

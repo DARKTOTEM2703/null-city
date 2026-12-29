@@ -71,7 +71,7 @@ it('las luces de los distritos se juntan entre equipos y la ciudad completa cabe
   savePlayed('ana', { 1: [1, 2] }); await push(); use('tel'); await open(); savePlayed('ana', { 1: [1, 2, 4], 9: [3] }); await push();
   use('pc'); savePlayed('ana', { 1: [1, 2, 3] }); await push();
   expect(loadPlayed('ana')).toEqual({ 1: [1, 2, 3, 4], 9: [3] });
-  savePlayed('ana', Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i + 1, [1, 2, 3, 4, 5, 6]])));
+  savePlayed('ana', Object.fromEntries(Array.from({ length: 22 }, (_, i) => [i + 1, [1, 2, 3, 4, 5, 6]])));
   for (const s of STOPS) s.save('ana', { looked: [1, 2, 3, 4, 5], step: 2 });
   const full = readSave('ana');
   expect(Object.keys(full.quests).length).toBeLessThanOrEqual(32); // server-go/player_save.go

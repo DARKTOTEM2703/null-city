@@ -34,6 +34,50 @@ for(const part of [0,1,2,3])test(`distritos ${part*5+1} a ${part*5+5}: cada nive
  await expect(page.getByTestId('ac-count')).toHaveText('30 de 120 luces encendidas');await page.waitForTimeout(900);await page.screenshot({path:`${OUT}/ciudad-${part}.png`});expect(errors).toEqual([]);
 });
 
+test('del otro lado del río: los 12 de React se terminan, y no mueven la cuenta de 120',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1366,height:768});const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/Content Security|Refused/.test(m.text()))errors.push(m.text())});
+ await enter(page,'Rita');await openTool(page,'open-city');
+ for(const d of DISTRICTS.slice(20)){
+  await page.getByTestId(`ac-d${d.n}`).click();await page.getByTestId('ac-go').click();
+  for(const l of d.levels)for(const [i,t] of l.tasks.entries()){
+   await expect(page.getByRole('heading',{name:t.task,exact:true}),l.id).toBeVisible();await solve(page,t);await expect(page.getByTestId('ac-say'),`${l.id}.${i+1}`).toHaveText(t.win,{timeout:15000});
+   if(['R03','R08','R12'].includes(l.id)&&i<2){await page.waitForTimeout(1300);await page.screenshot({path:`${OUT}/${l.id}-${i+1}.png`})}await page.getByTestId('ac-next').press('Enter');
+  }
+  await expect(page.getByTestId(`ac-d${d.n}`)).toHaveAccessibleName(/6 de 6 luces/);
+ }
+ await expect(page.getByTestId('ac-count')).toHaveText('0 de 120 luces encendidas');await expect(page.locator('.ac-river')).toContainText('12 de 12 luces');await page.waitForTimeout(700);await page.screenshot({path:`${OUT}/rio.png`});expect(errors).toEqual([]);
+});
+
+test('el cristal de React se dibuja al escribir, se puede tocar y explica lo que falla',async({page})=>{
+ await page.setViewportSize({width:1366,height:768});await enter(page,'Tomás');await openTool(page,'open-city');await page.getByTestId('ac-d22').click();await page.getByTestId('ac-l6').click();
+ const code=page.getByTestId('ac-code'),glass=page.frameLocator('[data-testid=ac-glass]'),[a,b]=DISTRICTS[21].levels[5].tasks;if(a.k!=='code'||b.k!=='code')throw new Error();
+ await code.fill(a.ref);await expect(glass.getByText('3 de 3')).toBeVisible();await glass.getByLabel('Zona').pressSequentially('sur');await expect(glass.getByText('2 de 3')).toBeVisible();await expect(glass.getByLabel('Zona')).toHaveValue('sur');await expect(glass.getByLabel('Zona')).toBeFocused();
+ await code.fill('function Tablero() { return <p>hola</b>; }');await expect(glass.getByText('Se abrió <p> pero se cierra </b>.')).toBeVisible();
+ await code.fill(a.ref);await page.getByTestId('ac-run').click();await page.getByTestId('ac-next').click();await code.fill(b.ref);
+ await glass.getByLabel('Tarea').fill('Pintar');await glass.getByLabel('Tarea').press('Enter');await expect(glass.getByText('Faltan 1 de 1')).toBeVisible();await glass.getByLabel('Pintar').click();await expect(glass.getByText('Faltan 0 de 1')).toBeVisible();await expect(glass.getByLabel('Pintar')).toBeChecked();await page.screenshot({path:`${OUT}/cristal.png`});
+ // Un reloj de verdad, vivo en el cristal.
+ await page.getByTestId('ac-back').click();await page.getByTestId('ac-d21').click();await page.getByTestId('ac-l5').click();const r=DISTRICTS[20].levels[4].tasks[0];if(r.k!=='code')throw new Error();await code.fill(r.ref);await expect(glass.getByText('2 s')).toBeVisible({timeout:8000});
+ await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);expect(await page.getByTestId('academy').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);const f=(await page.getByTestId('ac-glass').boundingBox())!;expect(f.height).toBeGreaterThan(150);expect(f.width).toBeGreaterThan(250);await page.getByTestId('academy').locator('.ac-level').evaluate(e=>e.scrollTo(0,0));await page.screenshot({path:`${OUT}/movil-react.png`});
+});
+
+test('en cualquier pantalla se lee, se escribe y se ven las luces, sin nada encimado ni fuera',async({browser})=>{
+ test.setTimeout(120000);const c=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}}),page=await c.newPage();
+ try{
+  await enter(page,'Lola');await openTool(page,'open-city');
+  for(const [w,h] of [[360,640],[390,844],[844,390],[768,1024],[1280,720],[1920,1080]] as const){
+   await page.setViewportSize({width:w,height:h});const at=`${w}x${h}`,ac=page.getByTestId('academy');await expect(page.getByTestId('ac-d20')).toBeVisible();expect(await ac.evaluate(e=>e.scrollWidth<=e.clientWidth),at).toBe(true);
+   await page.getByTestId('ac-d2').click();await page.getByTestId('ac-l1').click();const code=page.getByTestId('ac-code'),run=page.getByTestId('ac-run');
+   // Al tocar el editor queda completo a la vista, por encima de los botones.
+   await code.click();await expect(code).toBeFocused();await page.waitForTimeout(150);const e=(await code.boundingBox())!,r=(await run.boundingBox())!;expect(r.y+r.height,at).toBeLessThanOrEqual(h);expect(r.height,at).toBeGreaterThanOrEqual(40);expect(e.x,at).toBeGreaterThanOrEqual(0);expect(e.x+e.width,at).toBeLessThanOrEqual(w+1);
+   await code.fill('boolean abre(int bateria) ');await page.getByRole('button',{name:'Escribir {'}).click();await expect(code).toHaveValue('boolean abre(int bateria) {');
+   const t=DISTRICTS[1].levels[0].tasks[0];if(t.k!=='code')throw new Error();await code.fill(t.ref);await run.click();await expect(page.getByTestId('ac-say')).toHaveText(t.win);
+   // Las luces se acercan solas después de encender.
+   await expect(page.locator('[data-testid=ac-lights] li').first(),at).toBeInViewport({ratio:.9});await expect(page.getByTestId('ac-next'),at).toBeInViewport({ratio:1});
+   await page.getByTestId('ac-back').click();
+  }
+ }finally{await c.close()}
+});
+
 test('equivocarse enseña: error con su línea, pistas, ventanas a medias y «Enséñame cómo»',async({page})=>{
  await page.setViewportSize({width:1366,height:768});await enter(page,'Ana');await openTool(page,'open-city');await page.screenshot({path:`${OUT}/ciudad-vacia.png`});
  await page.getByTestId('ac-d2').click();await page.getByTestId('ac-l2').click();const code=page.getByTestId('ac-code'),say=page.getByTestId('ac-say');

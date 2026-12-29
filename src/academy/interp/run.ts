@@ -1,6 +1,6 @@
 // Recorre el árbol de parse.ts. Todo ocurre en memoria: sin red, sin DOM, sin eval, con tope de pasos, de salida y de llamadas.
 // Java pequeño: enteros y decimales se distinguen, los tipos se respetan al guardar y las excepciones se pueden atrapar.
-import { CodeError, PRIMS, parse, type ClassNode, type Lang, type Method, type Node, type Param, type TypeRef } from './parse';
+import { CodeError, PRIMS, parse, type ClassNode, type Lang, type Method, type Node, type Param, type Pattern, type TypeRef } from './parse';
 import { callMethod, construct, staticCall, staticField } from './lib';
 
 export class Dbl { constructor(public n: number) {} }
@@ -11,7 +11,8 @@ export class MapV { m = new Map<string, [unknown, unknown]>(); constructor(publi
 export class Opt { constructor(public v: unknown) {} }
 export class Sb { constructor(public s: string) {} }
 export class DateV { constructor(public d: Date) {} }
-export class PromiseV { constructor(public v: unknown, public err?: Thrown) {} }
+/** «wait»: todavía no llega; se avisa a quienes esperan con then. */
+export class PromiseV { wait?: (() => void)[]; constructor(public v: unknown, public err?: Thrown) {} }
 export class Host { constructor(public name: string, public methods: Record<string, (...a: unknown[]) => unknown>) {} }
 export class Fn { constructor(public node: Node, public env: Env, public self: Obj | null, public cls: Cls | null, public native?: (...a: unknown[]) => unknown) {} }
 export type Cls = { name: string; node: ClassNode; ext: string | null; statics: Map<string, unknown>; };
@@ -180,7 +181,19 @@ export class Machine {
   }
   promise(go: () => unknown): PromiseV { try { const v = go(); return v instanceof PromiseV ? v : new PromiseV(v); } catch (e) { if (e instanceof Thrown) return new PromiseV(undefined, e); throw e; } }
   private bind(env: Env, ps: Param[], args: unknown[]) {
-    ps.forEach((p, i) => { let v = args[i]; if (v === undefined && p.init) v = this.ev(p.init, env, null, null); if (p.keys) { for (const k of p.keys) env.vars.set(k, { v: (v as Obj)?.f?.get(k), set: true }); return; } env.vars.set(p.name, { v: this.fit(v, p.type), type: p.type, set: true }); });
+    ps.forEach((p, i) => { let v = args[i]; if (v === undefined && p.init) v = this.ev(p.init, env, null, null); if (p.pat) { this.unpack(env, p.pat, v, false); return; } env.vars.set(p.name, { v: this.fit(v, p.type), type: p.type, set: true }); });
+  }
+  /** Reparte un objeto o un arreglo en variables. */
+  private unpack(env: Env, pat: Pattern, v: unknown, final: boolean) {
+    if (v === null || v === undefined) this.toss('TypeError', `No se puede sacar «${pat.items[0]?.key ?? ''}» de ${v}`);
+    const list = pat.arr ? this.list(v) : [], used = new Set<string>();
+    pat.items.forEach((it, i) => {
+      if (!it.name) return; used.add(it.key); let x: unknown;
+      if (it.rest) { if (pat.arr) x = new Arr(list.slice(i)); else { const o = new Obj('Object', null); if (v instanceof Obj) for (const [k, y] of v.f) if (!used.has(k) && k[0] !== '$') o.f.set(k, y); x = o; } }
+      else x = pat.arr ? list[i] : v instanceof Obj ? v.f.get(it.key) : callMethod(this, v, it.key, null);
+      if (x === undefined && it.def) x = this.ev(it.def, env, null, null);
+      env.vars.set(it.name, { v: x, set: true, final });
+    });
   }
   private runBody(b: Node, env: Env, self: Obj | null, cls: Cls | null): unknown { try { for (const s of b.body) this.ex(s, env, self, cls); } catch (e) { if (e instanceof Return) return e.v; throw e; } return undefined; }
   choose<T extends { params: Param[] }>(all: T[], args: unknown[], name: string): T {
@@ -239,7 +252,7 @@ export class Machine {
       case 'block': { const e = inner(); for (const s of n.body) this.ex(s, e, self, cls); return; }
       case 'let': for (const v of n.vars) {
         const val = v.init ? this.ev(v.init, env, self, cls) : undefined;
-        if (v.keys) { v.keys.forEach((k: string, i: number) => env.vars.set(k, { v: v.arr ? this.list(val)[i] : val instanceof Obj ? val.f.get(k) : this.toss('TypeError', `No se puede sacar «${k}» de ${this.str(val)}`), set: true, final: v.final })); continue; }
+        if (v.pat) { this.unpack(env, v.pat, val, v.final); continue; }
         const known = this.java ? env.find(v.name) : env.vars.get(v.name); if (known && !known.host) this.fail(`Ya existe una variable llamada ${v.name}.`, n.line);
         if (this.java && v.init && val === undefined) this.fail('Ese método no devuelve nada (void), así que no hay qué guardar.', n.line);
         env.vars.set(v.name, { v: v.init ? this.fit(val, v.type, n.line) : undefined, type: v.type?.name === 'var' ? undefined : v.type, final: v.final, set: Boolean(v.init) || !this.java });
@@ -250,7 +263,7 @@ export class Machine {
       case 'while': while (this.bool(ev(n.test))) { this.tick(n); if (!loop(n.body, env)) break; } return;
       case 'do': do { this.tick(n); if (!loop(n.body, env)) break; } while (this.bool(ev(n.test))); return;
       case 'for': { const e = inner(); if (n.first) this.ex(n.first, e, self, cls); while (!n.test || this.bool(this.ev(n.test, e, self, cls))) { this.tick(n); if (!loop(n.body, e)) break; for (const s of n.step) this.ev(s, e, self, cls); } return; }
-      case 'each': { const src = ev(n.list), items = [...this.list(src)], size = src instanceof Coll ? src.a.length : 0; for (const x of items) { this.tick(n); if (this.java && src instanceof Coll && src.a.length !== size) this.toss('ConcurrentModificationException', null); const e = inner(); if (n.keys) n.keys.forEach((k: string, i: number) => e.vars.set(k, { v: this.list(x)[i], set: true })); else e.vars.set(n.name, { v: this.fit(x, n.t, n.line), type: n.t?.name === 'var' ? undefined : n.t, set: true }); if (!loop(n.body, e)) break; } return; }
+      case 'each': { const src = ev(n.list), items = [...this.list(src)], size = src instanceof Coll ? src.a.length : 0; for (const x of items) { this.tick(n); if (this.java && src instanceof Coll && src.a.length !== size) this.toss('ConcurrentModificationException', null); const e = inner(); if (n.pat) this.unpack(e, n.pat, x, false); else e.vars.set(n.name, { v: this.fit(x, n.t, n.line), type: n.t?.name === 'var' ? undefined : n.t, set: true }); if (!loop(n.body, e)) break; } return; }
       case 'return': throw new Return(n.value ? ev(n.value) : undefined);
       case 'yield': throw new Yield(ev(n.value));
       case 'break': throw new Break(); case 'continue': throw new Continue();
@@ -329,7 +342,7 @@ export class Machine {
       case 'cond': return this.bool(ev(n.test)) ? ev(n.yes) : ev(n.no);
       case 'un': { const v = ev(n.e); if (n.op === '!') return !this.bool(v); const x = this.num(v); return v instanceof Dbl ? new Dbl(n.op === '-' ? -x : x) : n.op === '-' ? -x : x; }
       case 'typeof': { if (n.e.k === 'id' && !env.find(n.e.name)) return 'undefined'; const v = ev(n.e); return v === undefined ? 'undefined' : typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? typeof v : v instanceof Fn ? 'function' : 'object'; }
-      case 'await': { const v = ev(n.e); if (!(v instanceof PromiseV)) return v; if (v.err) throw v.err; return v.v; }
+      case 'await': { const v = ev(n.e); if (!(v instanceof PromiseV)) return v; if (v.wait) this.fail('Esta respuesta tarda en llegar, y este tablero no puede detenerse a esperarla con await. Usa .then().', n.line); if (v.err) throw v.err; return v.v; }
       case 'inc': { const v = ev(n.e), next = this.op(n.op[0], v, 1, n.line); this.assign(n.e, v instanceof Chr ? new Chr(String.fromCharCode(this.num(next))) : next, env, self, cls); return n.pre ? next : v; }
       case 'cast': { const v = ev(n.e), t = n.type.name; if (t === 'int' || t === 'long') return Math.trunc(this.num(v)); if (t === 'double' || t === 'float') return new Dbl(this.num(v)); if (t === 'char') return new Chr(String.fromCharCode(this.num(v))); if (v instanceof Obj && this.score(v, n.type) < 0) this.toss('ClassCastException', `${v.cls} no es ${t}`); return v; }
       case 'is': { const v = ev(n.e), ok = v !== null && v !== undefined && (this.java ? this.score(v, n.type) >= 0 : v instanceof Obj && this.isA(v.cls, n.type.name)); if (ok && n.bind) env.vars.set(n.bind, { v, set: true }); return ok; }
@@ -408,8 +421,8 @@ export const NONE = Symbol('sin método');
 
 export type Outcome = { out: string; value: unknown; shown: string; error?: { message: string; line: number; thrown?: string } };
 /** Corre un código y, si se pide, evalúa una expresión después. Nunca lanza. */
-export function execute(lang: Lang, src: string, call?: string, input: string[] = [], host: Record<string, unknown> = {}): Outcome {
-  const m = new Machine(lang, input, host);
+export function execute(lang: Lang, src: string, call?: string, input: string[] = [], host: Record<string, unknown> = {}, setup?: (m: Machine) => void): Outcome {
+  const m = new Machine(lang, input, host); setup?.(m);
   try {
     m.load(src); let value = call ? m.eval(call) : undefined; if (value instanceof PromiseV) { if (value.err) throw value.err; value = value.v; }
     return { out: m.out, value, shown: call && value !== undefined ? (value instanceof Arr ? `[${value.a.map((x) => m.str(x, true)).join(', ')}]` : m.str(value)) : m.out.trimEnd() };

@@ -525,3 +525,11 @@ Motivo: «siento que todavía le falta». Las seis misiones se jugaban igual (ca
 - [x] Java y JavaScript en un intérprete propio dentro del navegador, compatible con la CSP de producción (sin `eval`). SQL en PGlite de solo lectura, comprobado con varios datos. HTML y CSS dibujados y medidos de verdad.
 - [x] Playwright jugó los 120 niveles por la interfaz con las cabeceras de `vercel.json`, y comprobó errores, pistas, guardado en la cuenta y teléfono emulado.
 - [ ] Nadie ha jugado los niveles todavía: las pruebas dicen que se pueden terminar, no que enseñen o diviertan. Faltan los 12 de React. No hay versión en pareja de los distritos. Spring, JPA, Angular, Docker y CI no se ejecutan. El catálogo sigue `designed`.
+
+## React del otro lado del río, y pantallas de todos los tamaños (29-dic-2026, local, sin publicar)
+
+- [x] Los 12 niveles opcionales de React: 25 retos. El componente se dibuja mientras se escribe, se puede tocar, y los relojes corren.
+- [x] Teléfono de pie: se lee, se escribe y las luces quedan debajo del editor; antes el editor quedaba tapado. Teléfono acostado: dos columnas. Pantalla grande: crece el contenido. Teclas de símbolos en pantallas táctiles.
+- [x] En el mundo, la guía ya no queda debajo del control táctil ni el aviso de girar tapa los botones.
+- [x] Playwright juega los 12 por la interfaz y revisa seis tamaños de pantalla.
+- [ ] Falta en teléfonos físicos y que alguien los juegue.

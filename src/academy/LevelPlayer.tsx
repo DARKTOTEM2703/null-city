@@ -8,7 +8,8 @@ import { SqlSandbox } from '../datavault/sandboxClient';
 import { playCue, playLight } from '../game/soundtrack';
 import { compareRows, type Row } from '../labs/sqlChallenges';
 import { Code, Editor } from './Editor';
-import { judgeCode, judgeGap, shuffled, termFits, type Light, type Verdict } from './judge';
+import { ReactGlass } from './ReactGlass';
+import { joined, judgeCode, judgeGap, shuffled, termFits, type Light, type Verdict } from './judge';
 import type { District, Level, SqlTask, Task, TermTask, WebTask } from './types';
 
 const NAMES = { bit: 'Bit', nova: 'Nova', tia: 'Tía Pixel', eco: 'Eco' } as const;
@@ -17,6 +18,8 @@ const idle = (t: Task): Light[] => { const names = t.k === 'code' ? t.cases.map(
 const ROSA = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><path d="M36 40v30" stroke="#3f9d6a" stroke-width="5"/><circle cx="36" cy="26" r="18" fill="#e0456f"/><circle cx="36" cy="26" r="8" fill="#ff9fb8"/></svg>')}`;
 /** Lo que se había escrito, mientras dure la visita: cerrar por accidente no borra nada. */
 const drafts = new Map<string, string>();
+/** Pantalla chica: se lee y se escribe en una columna, y el teclado no debe saltar solo. */
+const small = () => matchMedia('(max-width:900px) and (orientation:portrait),(max-width:600px),(max-height:500px)').matches, fingers = () => matchMedia('(pointer:coarse)').matches;
 const rowText = (r?: Row) => (r ? Object.values(r).map((v) => String(v ?? '—')).join(' · ') : 'nada');
 
 type Props = { district: District; level: Level; played: boolean; onWin: () => void; onNext: () => void; onMap: () => void; last: boolean };
@@ -28,7 +31,7 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
   const [result, setResult] = useState<{ key: string; v: Verdict } | null>(null), verdict = result?.key === key ? result.v : null, setVerdict = useCallback((v: Verdict | null) => setResult(v && { key, v }), [key]);
   const [busy, setBusy] = useState(false), [hints, setHints] = useState(0), [misses, setMisses] = useState(0), [shown, setShown] = useState(false), [run, setRun] = useState(0), [done, setDone] = useState(false);
   const [tables, setTables] = useState<Record<string, Row[]>>({});
-  const focus = useRef<HTMLElement | null>(null), next = useRef<HTMLButtonElement>(null), box = useRef<SqlSandbox | null>(null), frame = useRef<HTMLIFrameElement>(null), top = useRef<HTMLDivElement>(null);
+  const focus = useRef<HTMLElement | null>(null), next = useRef<HTMLButtonElement>(null), box = useRef<SqlSandbox | null>(null), frame = useRef<HTMLIFrameElement>(null), top = useRef<HTMLDivElement>(null), scene = useRef<HTMLElement>(null);
   const solved = Boolean(verdict?.ok);
   const mix = useMemo(() => shuffled(task.k === 'order' ? task.lines.length : task.k === 'pick' ? task.options.length : 1), [task]);
   const fresh = useMemo(() => (task.k === 'code' ? task.start : task.k === 'web' ? (task.edit === 'html' ? task.html : task.css ?? '') : task.k === 'sql' ? task.start ?? '' : ''), [task]);
@@ -36,13 +39,15 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
   useEffect(() => () => { box.current?.dispose(); box.current = null; }, []);
   useLayoutEffect(() => {
     setText(drafts.get(key) ?? fresh); setGaps(task.k === 'gap' ? task.gaps.map(() => '') : []); setPicked([]); setTried([]); setStep(0); setLog([]); setVerdict(null); setHints(0); setMisses(0); setShown(false); setDone(false);
-    top.current?.scrollTo({ top: 0 });
+    top.current?.scrollTo({ top: 0 }); top.current?.parentElement?.scrollTo({ top: 0 });
     if (task.k !== 'sql') return;
     let live = true; setTables({});
     void (async () => { for (const [, name] of task.setups[0].matchAll(/CREATE TABLE (\w+)/g)) { const r = await ask(task, `SELECT * FROM ${name} ORDER BY id LIMIT 12`); if (live && r.ok) setTables((t) => ({ ...t, [name]: r.rows })); } })().catch(() => { /* la tabla ayuda, pero no es indispensable */ });
     return () => { live = false; };
   }, [key, task, fresh, setVerdict]);
-  useLayoutEffect(() => { (solved ? next.current : focus.current)?.focus({ preventScroll: true }); }, [solved, key, step]);
+  useLayoutEffect(() => { if (solved) next.current?.focus({ preventScroll: true }); else if (!fingers()) focus.current?.focus({ preventScroll: true }); }, [solved, key, step]);
+  // En una columna las luces quedan debajo del editor: al encender, se acercan solas.
+  useEffect(() => { if (run && small()) scene.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, [run]);
 
   const ask = (t: SqlTask, q: string) => (box.current ??= new SqlSandbox()).run(t.setups[0], q);
   const settle = useCallback((v: Verdict) => {
@@ -90,18 +95,19 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
   const answer = task.k === 'term' ? task.steps[step].sample : task.k === 'gap' ? task.gaps.map((g) => String(g[0])).join('   ·   ') : task.k === 'order' ? task.lines.join('\n') : 'ref' in task ? task.ref : '';
   const forward = () => { if (at + 1 < level.tasks.length) setAt(at + 1); else onNext(); };
   const write = (v: string) => { setText(v); drafts.set(key, v); if (verdict && !verdict.ok) setVerdict(null); };
-  const lights = verdict?.lights ?? idle(task), lang = task.k === 'code' ? task.lang : task.k === 'sql' ? 'sql' : task.k === 'gap' || task.k === 'bug' ? task.lang : task.k === 'web' ? 'html' : district.n >= 13 && district.n <= 17 ? 'js' : 'java';
-  const learnLang = district.n === 9 || (district.n === 12 && task.k === 'sql') ? 'sql' : district.n === 13 ? 'html' : [10, 14, 15, 16, 17].includes(district.n) ? 'js' : 'java';
-  const who = district.who;
+  const lights = verdict?.lights ?? idle(task), lang = task.k === 'code' ? task.lang : task.k === 'sql' ? 'sql' : task.k === 'gap' || task.k === 'bug' ? task.lang : task.k === 'web' ? 'html' : district.n >= 13 && district.n !== 18 && district.n !== 19 && district.n !== 20 ? 'js' : 'java';
+  const learnLang = district.n === 9 || (district.n === 12 && task.k === 'sql') ? 'sql' : district.n === 13 ? 'html' : [10, 14, 15, 16, 17, 21, 22].includes(district.n) ? 'js' : 'java';
+  const who = district.who, live = task.k === 'code' ? task.react : undefined, glass = task.k === 'web' || Boolean(live);
 
   return (
     <div className={`ac-level ${solved ? 'won' : ''} ${done ? 'done' : ''}`} style={{ '--hue': district.hue } as React.CSSProperties}>
-      <section className="ac-scene" aria-label="El edificio">
+      <section ref={scene} className="ac-scene" aria-label="El edificio">
         <div className="ac-stars" aria-hidden="true" /><div className="ac-far" aria-hidden="true" />
-        <div className={`ac-building ${task.k === 'web' ? 'glass' : ''}`}>
+        <div className={`ac-building ${glass ? 'glass' : ''}`}>
           <span className={`ac-sign ${done || played ? 'on' : ''}`}>{level.name}</span>
-          {task.k !== 'web' && <span className="ac-floors" aria-hidden="true">{Array.from({ length: 5 }, (_, f) => <i key={f} style={{ '--f': f } as React.CSSProperties} />)}</span>}
-          {task.k === 'web' && <div className="ac-frame" style={{ '--w': `${task.width ?? 560}px`, '--s': (task.width ?? 560) > 400 ? 0.62 : 0.8 } as React.CSSProperties}><iframe ref={frame} title="Tu página" sandbox="allow-same-origin" srcDoc={page(task)} /></div>}
+          {!glass && <span className="ac-floors" aria-hidden="true">{Array.from({ length: 5 }, (_, f) => <i key={f} style={{ '--f': f } as React.CSSProperties} />)}</span>}
+          {task.k === 'web' && <div className="ac-frame" style={{ '--w': `${task.width ?? 560}px`, '--s': (task.width ?? 560) <= 400 ? 0.8 : innerWidth < 420 ? 0.5 : 0.62 } as React.CSSProperties}><iframe ref={frame} title="Tu página" sandbox="allow-same-origin" srcDoc={page(task)} /></div>}
+          {live && task.k === 'code' && <div className="ac-frame ac-alive" style={{ '--w': '480px', '--s': 0.8 } as React.CSSProperties}><ReactGlass key={key} code={joined(task, text)} show={live.show} net={live.net} /></div>}
           <ul key={run} data-testid="ac-lights">{lights.map((l, i) => <li key={i} className={verdict ? (l.on ? 'on' : 'off') : undefined} data-on={l.on} style={{ '--i': i } as React.CSSProperties}><b>{l.label}</b>{verdict && l.got && <span title={l.got}>{l.got}</span>}</li>)}</ul>
 <i className="ac-door" aria-hidden="true" />
         </div>
@@ -113,7 +119,7 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
           {who === 'bit' || who === 'eco' ? <span className={`ac-face ${who}`} style={{ backgroundImage: `url(${who === 'bit' ? pet : eco})` }} aria-hidden="true" /> : <img className="ac-face" src={who === 'nova' ? nova : tia} alt="" />}
           <div><b>{NAMES[who]}</b><p>{level.say}</p></div>
         </div>
-        <details className="ac-learn" open={at === 0 || undefined} key={`${level.id}-${at}`}><summary>Lo que necesitas saber</summary><p>{level.learn.text}</p><pre><Code code={level.learn.code} lang={learnLang} /></pre></details>
+        <details className="ac-learn" open={(at === 0 && !matchMedia('(max-height:500px)').matches) || undefined} key={`${level.id}-${at}`}><summary>Lo que necesitas saber</summary><p>{level.learn.text}</p><pre><Code code={level.learn.code} lang={learnLang} /></pre></details>
         <div className="ac-task">
           <small>Reto {at + 1} de {level.tasks.length}</small>
           <h3>{task.task}</h3>
