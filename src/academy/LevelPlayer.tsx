@@ -446,6 +446,20 @@ export function LevelPlayer({ district, level, played, review, onWin, onNext, on
     live = task.k === 'code' ? task.react : undefined,
     glass = task.k === 'web' || Boolean(live);
 
+  const webView = task.k === 'web' && (
+    <div
+      className="ac-frame"
+      style={
+        {
+          '--w': `${task.width ?? 560}px`,
+          '--s': (task.width ?? 560) <= 400 ? 0.8 : innerWidth < 420 ? 0.5 : 0.62,
+        } as React.CSSProperties
+      }
+    >
+      <iframe ref={frame} title="Tu página" sandbox="allow-same-origin" srcDoc={page(task)} />
+    </div>
+  );
+
   return (
     <div
       className={`ac-level ${solved ? 'won' : ''} ${done ? 'done' : ''}`}
@@ -462,7 +476,9 @@ export function LevelPlayer({ district, level, played, review, onWin, onNext, on
             ran={Boolean(verdict)}
             run={run}
             lit={done || played || solved}
-          />
+          >
+            {webView}
+          </Scene>
         ) : (
           <div className={`ac-building ${glass ? 'glass' : ''}`}>
             <span className={`ac-sign ${done || played ? 'on' : ''}`}>{level.name}</span>
@@ -473,19 +489,7 @@ export function LevelPlayer({ district, level, played, review, onWin, onNext, on
                 ))}
               </span>
             )}
-            {task.k === 'web' && (
-              <div
-                className="ac-frame"
-                style={
-                  {
-                    '--w': `${task.width ?? 560}px`,
-                    '--s': (task.width ?? 560) <= 400 ? 0.8 : innerWidth < 420 ? 0.5 : 0.62,
-                  } as React.CSSProperties
-                }
-              >
-                <iframe ref={frame} title="Tu página" sandbox="allow-same-origin" srcDoc={page(task)} />
-              </div>
-            )}
+            {webView}
             {live && task.k === 'code' && (
               <div className="ac-frame ac-alive" style={{ '--w': '480px', '--s': 0.8 } as React.CSSProperties}>
                 <ReactGlass key={key} code={joined(task, text)} show={live.show} net={live.net} />

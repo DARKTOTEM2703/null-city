@@ -211,30 +211,40 @@ test('en cualquier pantalla se lee, se escribe y se ven las luces, sin nada enci
   }
 });
 
-test('los distritos 1 a 8 tienen cada uno su escena, y muestra qué falló', async ({ page }) => {
+test('los 20 distritos tienen cada uno su escena, y muestra qué falló', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await enter(page, 'Nico');
   await openTool(page, 'open-city');
   const seen = new Set<string>();
-  for (let n = 1; n <= 8; n++) {
-    await page.getByTestId(`ac-d${n}`).click();
-    await page.getByTestId('ac-l2').click();
-    const s = page.getByTestId('ac-scene');
-    seen.add((await s.getAttribute('data-scene'))!);
-    // Todo lo que hay en la escena cabe a lo ancho.
-    expect(
-      await s.evaluate((e) => {
-        const b = e.getBoundingClientRect();
-        return [...e.querySelectorAll('li')].every((l) => {
-          const r = l.getBoundingClientRect();
-          return r.left >= b.left - 1 && r.right <= b.right + 1;
-        });
-      }),
-      `distrito ${n}`,
-    ).toBe(true);
-    await page.getByTestId('ac-back').click();
+  for (const [w, h] of [
+    [1366, 768],
+    [360, 640],
+    [844, 390],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (let n = 1; n <= 20; n++) {
+      await page.getByTestId(`ac-d${n}`).click();
+      await page.getByTestId(n === 13 ? 'ac-l5' : 'ac-l2').click();
+      const s = page.getByTestId('ac-scene');
+      seen.add((await s.getAttribute('data-scene'))!);
+      const size = await s.evaluate((e) => {
+        const b = e.getBoundingClientRect(),
+          list = e.querySelector('ul')!,
+          items = [...list.children].map((l) => l.getBoundingClientRect());
+        return {
+          wide: items.every((r) => r.left >= b.left - 1 && r.right <= b.right + 1),
+          // Nada queda cortado por arriba, donde ya no se podría alcanzar.
+          top: items[0].top >= list.getBoundingClientRect().top - 1,
+          tall: list.scrollHeight <= list.clientHeight + 1,
+        };
+      });
+      expect(size.wide && size.top, `distrito ${n} en ${w}×${h}: ${JSON.stringify(size)}`).toBe(true);
+      if (h > 500) expect(size.tall, `distrito ${n} en ${w}×${h} no cabe`).toBe(true);
+      await page.getByTestId('ac-back').click();
+    }
   }
-  expect(seen.size).toBe(8);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  expect(seen.size).toBe(20);
   await page.getByTestId('ac-d2').click();
   await page.getByTestId('ac-l1').click();
   await page.getByTestId('ac-run').click();
@@ -386,4 +396,32 @@ test('seguir el código: se contesta caso por caso, dice cuál falla y enseña t
   await expect(page.getByLabel('Una forma de hacerlo')).toContainText('ruta(red, 4)  →  8 3 5 4');
   await solve(page, trace);
   await expect(say).toHaveText(trace.win);
+});
+
+test('la página del invernadero se dibuja junto a sus macetas, y diez filas caben en la bóveda', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await enter(page, 'Flora');
+  await openTool(page, 'open-city');
+  const [web] = DISTRICTS[12].levels[4].tasks;
+  await page.getByTestId('ac-d13').click();
+  await page.getByTestId('ac-l5').click();
+  const lights = page.locator('[data-testid=ac-lights] li');
+  await expect(page.locator('[data-scene=garden] iframe[title="Tu página"]')).toBeVisible();
+  await page.getByTestId('ac-run').click();
+  await expect(page.locator('[data-testid=ac-lights] li.off').first()).toBeVisible();
+  await solve(page, web);
+  await expect(page.locator('[data-testid=ac-lights] li.on')).toHaveCount(web.k === 'web' ? web.checks.length : 0);
+  await page.waitForTimeout(1300);
+  await page.screenshot({ path: `${OUT}/invernadero.png` });
+  await page.getByTestId('ac-back').click();
+  await page.getByTestId('ac-d9').click();
+  await page.getByTestId('ac-l1').click();
+  await lights.first().evaluate((e) => {
+    for (let i = 1; i < 10; i++) e.parentElement!.append(e.cloneNode(true));
+    e.closest<HTMLElement>('.sc')!.style.setProperty('--count', '10');
+  });
+  await expect(lights).toHaveCount(10);
+  expect(await lights.last().evaluate((e) => e.parentElement!.scrollHeight <= e.parentElement!.clientHeight + 1)).toBe(
+    true,
+  );
 });

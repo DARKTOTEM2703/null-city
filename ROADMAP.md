@@ -19,7 +19,7 @@ Este resumen manda. El detalle de cada entrega está en [docs/HISTORIAL.md](docs
 **Para darlo por terminado**
 
 - [ ] Que las dos personas lo jueguen, con cuentas reales y al menos un teléfono físico. Nadie ha jugado los niveles.
-- [x] Los distritos 1 a 8 tienen cada uno su escena, y se ve qué falló. Escribir Java pasó de 64 a 48 de 96 retos; lo demás es seguir el código, ordenar, completar, elegir y encontrar el error.
+- [x] Los 20 distritos tienen cada uno su escena, y se ve qué falló. Escribir Java pasó de 64 a 48 de 96 retos; lo demás es seguir el código, ordenar, completar, elegir y encontrar el error.
 - [ ] Cuatro de las seis misiones de ciberseguridad comparten forma y lugar.
 - [ ] Corregir lo que salga de esas partidas: dificultad, textos y ritmo.
 

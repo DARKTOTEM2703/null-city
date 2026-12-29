@@ -1,19 +1,11 @@
 import type { ReactNode } from 'react';
 import type { Light } from './judge';
+import { EAST } from './sceneEast';
+import { Label, hue, type Art } from './sceneKit';
 import './scenes.css';
+import './scenes-east.css';
 
-// Las escenas de los distritos 1 a 8. Cada caso es algo del lugar: si el código acierta, funciona; si no, se ve cómo falla.
-// Todas son una lista con las mismas clases (on / off), así que el juez, el sonido y el lector de pantalla no distinguen una de otra.
-type Item = { l: Light; i: number; ran: boolean };
-type Art = { name: string; item: (x: Item) => ReactNode; /** Lo que rodea a la lista. */ back?: ReactNode };
-const Label = ({ l, ran }: Item) => (
-  <span className="sc-t">
-    <b>{l.label}</b>
-    {ran && l.got && <em title={l.got}>{l.got}</em>}
-  </span>
-);
-const hue = (i: number) => ({ '--k': [350, 45, 165, 205, 280, 20, 120][i % 7] }) as React.CSSProperties;
-
+// Distritos 1 a 8. Los del 9 al 20 están en sceneEast.tsx.
 const ART: Record<number, Art> = {
   1: {
     // Terminal que revive: cada caso es una línea de arranque.
@@ -188,6 +180,7 @@ const ART: Record<number, Art> = {
       </>
     ),
   },
+  ...EAST,
 };
 export const hasScene = (n: number) => n in ART;
 
@@ -198,6 +191,7 @@ export function Scene({
   ran,
   run,
   lit,
+  children,
 }: {
   n: number;
   name: string;
@@ -205,17 +199,19 @@ export function Scene({
   /** Ya se ejecutó. */ ran: boolean;
   run: number;
   /** El letrero está encendido. */ lit: boolean;
+  /** La página que se está diseñando, si la hay. */ children?: ReactNode;
 }) {
   const art = ART[n];
   return (
     <div
-      className={`sc sc-${art.name}`}
+      className={`sc sc-${art.name} ${art.as ? `sc-${art.as}` : ''}`}
       data-testid="ac-scene"
       data-scene={art.name}
       style={{ '--count': lights.length } as React.CSSProperties}
     >
       <span className={`ac-sign ${lit ? 'on' : ''}`}>{name}</span>
       {art.back}
+      {children}
       <ul key={run} data-testid="ac-lights">
         {lights.map((l, i) => (
           <li

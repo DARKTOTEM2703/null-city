@@ -1,0 +1,785 @@
+/* Escenas de los distritos 9 a 20. Estado base = quieto; .on = funciona; .off = falla, y se nota por la forma. */
+.sc-rows > ul {
+  flex-direction: column;
+  gap: 8px;
+}
+.sc-rows li {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(84px, 36%) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 6px 12px;
+  background: #11131e;
+  border-radius: 6px;
+}
+/* Entre más filas, más bajas: diez caben sin perder el dibujo. */
+.sc-rows svg {
+  height: clamp(26px, calc(40vh / var(--count)), 62px);
+}
+.sc-tiles > ul {
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 18px 14px;
+}
+/* Entre más piezas, más chicas: diez caben en dos hileras. */
+.sc-tiles li {
+  width: clamp(76px, calc(34% - var(--count) * 1.6%), 150px);
+  text-align: center;
+}
+.sc-tiles .sc-t {
+  align-items: center;
+  margin-top: 6px;
+}
+.sc .cross {
+  fill: none;
+  stroke: #ff8a94;
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0;
+}
+.sc .off .cross {
+  opacity: 1;
+}
+
+/* 9 · Bóveda */
+.sc-vault svg {
+  overflow: hidden;
+}
+.sc-vault .hole {
+  fill: #05060c;
+}
+.sc-vault .coins {
+  fill: #ffcf5c;
+  stroke: #a86f14;
+  stroke-width: 2;
+}
+.sc-vault .plate {
+  fill: #59606f;
+  stroke: #7e8798;
+  stroke-width: 2;
+}
+.sc-vault .handle {
+  fill: #2a2f3a;
+}
+.sc-vault .key {
+  fill: #14171e;
+}
+.sc-vault .lock {
+  fill: none;
+  stroke: #ffb35c;
+  stroke-width: 4;
+  opacity: 0;
+}
+.sc-vault .lock .body {
+  fill: #ffb35c;
+}
+.sc-vault .on .front {
+  transform: translateY(27px);
+}
+.sc-vault .on .plate {
+  fill: #9a7a34;
+  stroke: #ffd98f;
+}
+.sc-vault .off .lock {
+  opacity: 1;
+}
+
+/* 10 · Buzones */
+.sc-post .pole {
+  fill: #4c5566;
+}
+.sc-post .box {
+  fill: hsl(var(--k) 22% 40%);
+}
+.sc-post .slot {
+  fill: #0a0c14;
+}
+.sc-post .paper {
+  fill: #e9e4d6;
+}
+.sc-post .fold {
+  fill: none;
+  stroke: #a59f8e;
+  stroke-width: 2;
+}
+.sc-post .letter {
+  transform: translateY(-8px);
+}
+.sc-post .flag {
+  fill: #8a93a6;
+  transform: rotate(90deg);
+  transform-origin: 75px 50px;
+}
+.sc-post .on .box {
+  fill: hsl(var(--k) 70% 54%);
+}
+.sc-post .on .letter {
+  transform: translateY(14px);
+}
+.sc-post .on .flag {
+  fill: #ffe08a;
+  transform: none;
+}
+.sc-post .off .letter {
+  transform: translate(-22px, 54px) rotate(-16deg);
+  transform-origin: 47px 26px;
+}
+
+/* 11 · Torre */
+.sc-lift > ul {
+  gap: 3px;
+}
+.sc-lift li {
+  background: #1c2430;
+  border-radius: 0;
+}
+.sc-lift .wall {
+  fill: #2b3543;
+}
+.sc-lift .win {
+  fill: #0e131b;
+}
+.sc-lift .cabin {
+  fill: #0a0d13;
+}
+.sc-lift .who {
+  fill: #59657a;
+}
+.sc-lift .door {
+  fill: #77839a;
+  stroke: #4a5568;
+  stroke-width: 1.5;
+}
+.sc-lift .tape {
+  fill: #ffc24d;
+  opacity: 0;
+}
+.sc-lift .on .win {
+  fill: #ffe3a0;
+}
+.sc-lift .on .cabin {
+  fill: #fff0c4;
+}
+.sc-lift .on .who {
+  fill: #33405a;
+}
+.sc-lift .on .left {
+  transform: translateX(-14px) scaleX(0.35);
+  transform-origin: 102px 0;
+}
+.sc-lift .on .right {
+  transform: translateX(14px) scaleX(0.35);
+  transform-origin: 102px 0;
+}
+.sc-lift .off .left {
+  transform: translateX(-4px) rotate(-3deg);
+  transform-origin: 84px 44px;
+}
+.sc-lift .off .tape {
+  opacity: 1;
+}
+
+/* 12 · Cables */
+.sc-plug svg {
+  overflow: hidden;
+}
+.sc-plug .wire {
+  fill: none;
+  stroke: hsl(var(--k) 30% 45%);
+  stroke-width: 6;
+}
+.sc-plug .socket {
+  fill: #3d4454;
+}
+.sc-plug .pins {
+  fill: #0b0d14;
+}
+.sc-plug .grip {
+  fill: hsl(var(--k) 25% 55%);
+}
+.sc-plug .prong {
+  fill: #cfd5e2;
+}
+.sc-plug .spark {
+  fill: none;
+  stroke: #ffd24d;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+.sc-plug .on .head {
+  transform: translateX(48px);
+}
+.sc-plug .on .wire {
+  stroke: hsl(var(--k) 90% 66%);
+}
+.sc-plug .on .grip {
+  fill: hsl(var(--k) 80% 66%);
+}
+.sc-plug .on .socket {
+  fill: #e6ecf8;
+}
+.sc-plug .off .head {
+  transform: rotate(9deg);
+  transform-origin: 0 18px;
+}
+.sc-plug .off .spark {
+  opacity: 1;
+}
+
+/* 13 · Invernadero */
+/* Cuatro macetas en una hilera, porque arriba va la página. */
+.sc-garden li {
+  width: clamp(68px, 21%, 112px);
+}
+.sc-garden > ul {
+  gap: 12px;
+}
+.sc-garden .pot {
+  fill: #a85f3c;
+}
+.sc-garden .rim {
+  fill: #c67650;
+}
+.sc-garden .stem {
+  fill: none;
+  stroke: #4f8a5c;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.sc-garden .leaf {
+  fill: #4f8a5c;
+}
+.sc-garden .bloom {
+  fill: hsl(var(--k) 20% 48%);
+}
+.sc-garden .eye {
+  fill: #59502f;
+}
+.sc-garden .plant {
+  transform: scale(0.62);
+  transform-origin: 40px 66px;
+}
+.sc-garden .on .plant {
+  transform: none;
+}
+.sc-garden .on .bloom {
+  fill: hsl(var(--k) 85% 72%);
+}
+.sc-garden .on .eye {
+  fill: #ffe08a;
+}
+.sc-garden .on .stem {
+  stroke: #63d487;
+}
+.sc-garden .on .leaf {
+  fill: #63d487;
+}
+.sc-garden .off .plant {
+  transform: rotate(74deg) scale(0.9);
+}
+.sc-garden .off .stem {
+  stroke: #85704a;
+}
+.sc-garden .off .leaf {
+  fill: #85704a;
+}
+
+/* 14 · Faroles */
+.sc-lantern > ul {
+  gap: 10px 0;
+}
+.sc-lantern .rope,
+.sc-lantern .cord,
+.sc-lantern .rib,
+.sc-lantern .face,
+.sc-lantern .tear {
+  fill: none;
+  stroke: #6c6580;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.sc-lantern .cap {
+  fill: #453f57;
+}
+.sc-lantern .paper {
+  fill: hsl(var(--k) 20% 36%);
+}
+.sc-lantern .rib {
+  stroke: hsl(var(--k) 20% 26%);
+}
+.sc-lantern .face,
+.sc-lantern .tear {
+  stroke-width: 4;
+  opacity: 0;
+}
+.sc-lantern .on .paper {
+  fill: hsl(var(--k) 95% 72%);
+  filter: drop-shadow(0 0 12px hsl(var(--k) 95% 60%));
+}
+.sc-lantern .on .rib {
+  stroke: hsl(var(--k) 80% 60%);
+}
+.sc-lantern .on .face {
+  stroke: #2a1420;
+  opacity: 1;
+}
+.sc-lantern .off .lamp {
+  transform: rotate(19deg);
+  transform-origin: 40px 11px;
+}
+.sc-lantern .off .tear {
+  stroke: #0b0a16;
+  opacity: 1;
+}
+
+/* 15 · Fundición */
+.sc-mold .block {
+  fill: #575d6b;
+}
+.sc-mold .clamp {
+  fill: #363b47;
+}
+.sc-mold .hollow {
+  fill: #10121a;
+}
+.sc-mold .right,
+.sc-mold .wrong {
+  stroke-width: 2;
+}
+.sc-mold .right {
+  fill: #8d94a5;
+  stroke: #b4bac8;
+  transform: translateY(-44px);
+}
+.sc-mold .wrong {
+  fill: #a3655c;
+  stroke: #ff9c8a;
+  opacity: 0;
+}
+.sc-mold .on .right {
+  fill: #ffb347;
+  stroke: #fff0b8;
+  filter: drop-shadow(0 0 9px #ff8a2b);
+  transform: none;
+}
+.sc-mold .off .right {
+  opacity: 0;
+}
+.sc-mold .off .wrong {
+  opacity: 1;
+  transform: translate(4px, -34px) rotate(17deg);
+  transform-origin: 45px 62px;
+}
+
+/* 16 · Pantallas */
+.sc-panel .stand,
+.sc-panel .case {
+  fill: #474e60;
+}
+.sc-panel .glass {
+  fill: #0a0e18;
+}
+.sc-panel .chart,
+.sc-panel .noise,
+.sc-panel .crack {
+  opacity: 0;
+}
+.sc-panel .bars {
+  fill: hsl(var(--k) 80% 62%);
+}
+.sc-panel .line {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.sc-panel .noise {
+  stroke: #6e7690;
+  stroke-width: 4;
+  stroke-dasharray: 5 4;
+}
+.sc-panel .crack {
+  fill: none;
+  stroke: #ffb4a8;
+  stroke-width: 3;
+}
+.sc-panel .on .case {
+  fill: #9aa5bf;
+}
+.sc-panel .on .glass {
+  fill: hsl(var(--k) 45% 16%);
+}
+.sc-panel .on .chart,
+.sc-panel .off .noise,
+.sc-panel .off .crack {
+  opacity: 1;
+}
+
+/* 17 · Red eléctrica */
+.sc-wave .quiet,
+.sc-wave .pulse,
+.sc-wave .cut path:first-child {
+  fill: none;
+  stroke: #4d6470;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.sc-wave .pulse,
+.sc-wave .cut {
+  opacity: 0;
+}
+.sc-wave .node {
+  fill: #11131e;
+  stroke: #6d8794;
+  stroke-width: 4;
+}
+.sc-wave .on .quiet,
+.sc-wave .off .quiet {
+  opacity: 0;
+}
+.sc-wave .on .pulse {
+  stroke: hsl(var(--k) 90% 68%);
+  opacity: 1;
+}
+.sc-wave .on .node {
+  fill: #fff6cf;
+  stroke: hsl(var(--k) 90% 68%);
+}
+.sc-wave .off .cut {
+  opacity: 1;
+}
+
+/* 18 · Sellos */
+.sc-seal .sheet {
+  fill: #b9b4a6;
+}
+.sc-seal .corner {
+  fill: #8d887a;
+}
+.sc-seal .text {
+  stroke: #8d887a;
+  stroke-width: 4;
+}
+.sc-seal .stamp {
+  fill: none;
+  stroke: #1f8a55;
+  stroke-width: 5;
+  opacity: 0;
+}
+.sc-seal .tick {
+  stroke-linecap: round;
+  opacity: 0;
+}
+.sc-seal .on .sheet {
+  fill: #fff8e6;
+}
+.sc-seal .on .stamp,
+.sc-seal .on .tick,
+.sc-seal .off .stamp {
+  opacity: 1;
+}
+.sc-seal .off .sheet {
+  fill: #cdbfb4;
+}
+.sc-seal .off .stamp,
+.sc-seal .off .cross {
+  stroke: #b3283c;
+}
+.sc-seal .off svg {
+  transform: rotate(-5deg);
+}
+
+/* 19 · Servidores */
+.sc-rack > ul {
+  gap: 2px;
+  padding: 14px 10px;
+  background: #1a1e2b;
+  border-inline: 10px solid #39415a;
+  border-radius: 6px;
+}
+.sc-rack li {
+  background: #0f121c;
+  border-radius: 2px;
+}
+.sc-rack .unit {
+  fill: #2d3447;
+  stroke: #4b556f;
+  stroke-width: 2;
+}
+.sc-rack .fan {
+  fill: #131725;
+  stroke: #6b7694;
+  stroke-width: 3;
+}
+.sc-rack .vent {
+  stroke: #161a27;
+  stroke-width: 4;
+}
+.sc-rack .load {
+  fill: #48516a;
+}
+.sc-rack .led {
+  fill: #12151f;
+  stroke: #56607c;
+  stroke-width: 1.5;
+}
+.sc-rack .warn {
+  fill: #ffc24d;
+  opacity: 0;
+}
+.sc-rack .bang {
+  stroke: #2a1d05;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.sc-rack .smoke {
+  fill: none;
+  stroke: #9aa0b0;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0;
+}
+.sc-rack .on .unit {
+  fill: #3d4a6b;
+}
+.sc-rack .on .load {
+  fill: #7dffb8;
+}
+.sc-rack .on .led {
+  fill: #7dffb8;
+  filter: drop-shadow(0 0 5px #7dffb8);
+}
+.sc-rack .on .fan {
+  stroke: #bcd0ff;
+}
+.sc-rack .off .load {
+  opacity: 0;
+}
+.sc-rack .off .warn {
+  opacity: 1;
+}
+.sc-rack .off .smoke {
+  opacity: 0.8;
+}
+
+/* 20 · El centro */
+.sc-core .ring {
+  fill: none;
+  stroke: #6a6152;
+  stroke-width: 7;
+  stroke-dasharray: 86 14;
+  transform-origin: 50px 52px;
+}
+/* La abertura de cada anillo queda arriba cuando gira -65 grados. */
+.sc-core .r0 {
+  transform: rotate(40deg);
+}
+.sc-core .r1 {
+  transform: rotate(150deg);
+}
+.sc-core .r2 {
+  transform: rotate(215deg);
+}
+.sc-core .heart {
+  fill: #3b352b;
+}
+.sc-core .beam {
+  fill: #ffe9a8;
+  opacity: 0;
+}
+.sc-core .on .ring {
+  stroke: hsl(var(--k) 85% 68%);
+  transform: rotate(-64.8deg);
+}
+.sc-core .on .heart {
+  fill: #fff6cf;
+  filter: drop-shadow(0 0 10px #ffd27a);
+}
+.sc-core .on .beam {
+  opacity: 0.85;
+}
+.sc-core .off .ring {
+  stroke: #96505a;
+}
+.sc-core .off .r0 {
+  transform: rotate(95deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-rows li,
+  .sc-tiles li {
+    --t: calc(var(--i) * 0.12s);
+  }
+  .sc-vault .on .front {
+    animation: sc-still 0.6s var(--t) backwards cubic-bezier(0.3, 1.3, 0.6, 1);
+  }
+  .sc-vault .off .lock,
+  .sc-lift .off .tape,
+  .sc-panel .off .crack {
+    animation: sc-fade 0.3s var(--t) backwards;
+  }
+  .sc-post .on .letter,
+  .sc-post .off .letter {
+    animation: sc-post 0.6s var(--t) backwards ease-in;
+  }
+  .sc-post .on .flag {
+    animation: sc-flag 0.3s calc(var(--t) + 0.55s) backwards;
+  }
+  .sc-lift .on .door,
+  .sc-plug .on .head,
+  .sc-plug .off .head {
+    animation: sc-still 0.55s var(--t) backwards cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .sc-plug .off .spark {
+    animation: sc-flicker 0.7s calc(var(--t) + 0.3s) 2 backwards steps(2);
+  }
+  .sc-garden .on .plant {
+    animation: sc-grow 0.8s var(--t) backwards cubic-bezier(0.3, 1.4, 0.6, 1);
+  }
+  .sc-garden .off .plant,
+  .sc-lantern .off .lamp {
+    animation: sc-still 0.7s var(--t) backwards cubic-bezier(0.3, 1.6, 0.6, 1);
+  }
+  .sc-lantern .on .lamp {
+    transform-origin: 40px 11px;
+    animation: sc-swing 1.4s var(--t) 2 backwards ease-in-out;
+  }
+  .sc-mold .on .right {
+    animation: sc-press 0.5s var(--t) backwards cubic-bezier(0.5, 0, 0.7, 1);
+  }
+  .sc-mold .off .wrong {
+    animation: sc-bounce 0.5s var(--t) backwards cubic-bezier(0.3, 1.8, 0.6, 1);
+  }
+  .sc-panel .on .chart {
+    animation: sc-draw 0.7s var(--t) backwards;
+  }
+  .sc-wave .on .pulse {
+    animation: sc-draw 0.8s var(--t) backwards linear;
+  }
+  .sc-seal .on .stamp,
+  .sc-seal .off .stamp {
+    transform-origin: 56px 68px;
+    animation: sc-stamp 0.35s var(--t) backwards cubic-bezier(0.5, 0, 0.7, 1);
+  }
+  .sc-rack .on .fan {
+    transform-origin: 24px 20px;
+    animation: sc-spin 0.9s var(--t) 3 backwards linear;
+  }
+  .sc-rack .off .smoke {
+    animation: sc-smoke 1.4s var(--t) 2 backwards;
+  }
+  .sc-core .on .ring {
+    animation: sc-align 0.9s var(--t) backwards cubic-bezier(0.3, 1.2, 0.5, 1);
+  }
+  .sc-core .on .beam {
+    animation: sc-fade 0.3s calc(var(--t) + 0.8s) backwards;
+  }
+}
+@keyframes sc-still {
+  from {
+    transform: none;
+  }
+}
+@keyframes sc-post {
+  from {
+    transform: translateY(-14px);
+  }
+}
+@keyframes sc-flag {
+  from {
+    transform: rotate(90deg);
+  }
+}
+@keyframes sc-flicker {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes sc-grow {
+  from {
+    transform: scale(0.62);
+  }
+}
+@keyframes sc-swing {
+  25% {
+    transform: rotate(6deg);
+  }
+  75% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes sc-press {
+  from {
+    transform: translateY(-44px);
+  }
+}
+@keyframes sc-bounce {
+  from {
+    transform: translateY(-20px);
+  }
+}
+@keyframes sc-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes sc-stamp {
+  from {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+@keyframes sc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes sc-smoke {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes sc-align {
+  from {
+    transform: rotate(150deg);
+  }
+}
+
+@media (max-width: 900px) and (orientation: portrait), (max-width: 600px) {
+  .sc-rows svg {
+    height: auto;
+  }
+  .sc-rows li {
+    grid-template-columns: minmax(72px, 32%) minmax(0, 1fr);
+    gap: 10px;
+    padding: 5px 8px;
+  }
+  .sc-tiles li {
+    width: clamp(66px, calc(33% - var(--count) * 1.4%), 130px);
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .sc-rows li {
+    padding: 3px 8px;
+    gap: 8px;
+  }
+  .sc-rows svg {
+    height: 26px;
+  }
+  .sc-tiles li {
+    width: 68px;
+  }
+  .sc-tiles > ul {
+    gap: 8px;
+  }
+  .sc-rack > ul {
+    padding: 6px;
+  }
+}
