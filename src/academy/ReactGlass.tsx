@@ -7,6 +7,10 @@ const BASE = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta h
 *{box-sizing:border-box}body{margin:0;padding:18px;font:18px/1.5 system-ui;background:#101a2b;color:#eef4ff}h1,h2,h3,p,ul{margin:0 0 10px}ul{padding-left:24px}button{min-height:40px;margin:0 8px 8px 0;padding:0 16px;border:0;border-radius:6px;background:#ffd27a;color:#1a1408;font:600 17px system-ui;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #68ded4;outline-offset:2px}
 input:not([type=checkbox]){display:block;width:100%;max-width:320px;min-height:40px;margin:4px 0 12px;padding:0 10px;border:1px solid #7f93b8;border-radius:6px;background:#0a1220;color:#fff;font:inherit}input[type=checkbox]{width:20px;height:20px;margin-right:8px}img{display:inline-block;min-width:60px;min-height:40px;border-radius:6px;background:#2b4a7a}.falla{color:#ffb4a8}</style></head><body></body></html>`;
 
+/** El marco no pide nada a la red: cualquier foto que se escriba se ve como este barco. */
+const PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><path fill="#17335c" d="M0 0h120v80H0z"/><path fill="#2f74a8" d="M0 56h120v24H0z"/><path fill="#ffd27a" d="M22 50h76L86 66H34z"/><path fill="#eef4ff" d="M58 12v34H32zM64 20v26h22z"/></svg>')}`;
+const drawn = (html: string) => html.replace(/(<img\b[^>]*?\ssrc=")(?!data:)[^"]*/g, `$1${PHOTO}`);
+
 /** Dibuja el componente mientras se escribe y deja tocarlo. El marco no corre scripts: los clics los atiende el intérprete. */
 export function ReactGlass({ code, show, net }: { code: string; show: string; net?: Net }) {
   const frame = useRef<HTMLIFrameElement>(null), [ready, setReady] = useState(false);
@@ -16,7 +20,7 @@ export function ReactGlass({ code, show, net }: { code: string; show: string; ne
     let app: MiniReact | null = null, last = '';
     const say = (e: unknown) => { app = null; const p = doc.createElement('p'); p.className = 'falla'; p.textContent = e instanceof CodeError || e instanceof Thrown ? e.message : 'Todavía no se puede dibujar.'; doc.body.replaceChildren(p); last = ''; };
     const paint = () => {
-      if (!app) return; const html = toHtml(app.tree, true); if (html === last) return; last = html;
+      if (!app) return; const html = drawn(toHtml(app.tree, true)); if (html === last) return; last = html;
       const el = doc.activeElement as HTMLInputElement | null, at = el?.getAttribute?.('data-p'), pos = el?.selectionStart ?? null;
       doc.body.innerHTML = html;
       const back = at ? [...doc.querySelectorAll<HTMLInputElement>('[data-p]')].find((x) => x.getAttribute('data-p') === at) : null;

@@ -10,6 +10,7 @@ import { compareRows, type Row } from '../labs/sqlChallenges';
 import { Code, Editor } from './Editor';
 import { ReactGlass } from './ReactGlass';
 import { Scene, hasScene } from './Scenes';
+import { TryInput } from './TryInput';
 import { checkReal } from './java/check';
 import { JavaStopped, javaIsEasy, runJava } from './java/client';
 import { joined, judgeCode, judgeGap, shuffled, termFits, type Light, type Verdict } from './judge';
@@ -25,9 +26,9 @@ const drafts = new Map<string, string>();
 const small = () => matchMedia('(max-width:900px) and (orientation:portrait),(max-width:600px),(max-height:500px)').matches, fingers = () => matchMedia('(pointer:coarse)').matches;
 const rowText = (r?: Row) => (r ? Object.values(r).map((v) => String(v ?? '—')).join(' · ') : 'nada');
 
-type Props = { district: District; level: Level; played: boolean; onWin: () => void; onNext: () => void; onMap: () => void; last: boolean };
+type Props = { district: District; level: Level; played: boolean; /** Un solo reto para recordar: la explicación empieza cerrada. */ review?: boolean; onWin: (misses: number) => void; onNext: () => void; onMap: () => void; last: boolean };
 /** Un nivel: a un lado el edificio que se enciende, al otro lo que hay que escribir. */
-export function LevelPlayer({ district, level, played, onWin, onNext, onMap, last }: Props) {
+export function LevelPlayer({ district, level, played, review, onWin, onNext, onMap, last }: Props) {
   const [at, setAt] = useState(0), task = level.tasks[at], key = `${level.id}.${at}`;
   const [text, setText] = useState(''), [gaps, setGaps] = useState<string[]>([]), [picked, setPicked] = useState<number[]>([]), [tried, setTried] = useState<number[]>([]), [step, setStep] = useState(0), [log, setLog] = useState<{ cmd: string; out: string; bad?: boolean }[]>([]);
   // El resultado lleva el nombre de su reto: al cambiar de reto, el anterior deja de existir en ese mismo dibujo.
@@ -37,7 +38,7 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
   const focus = useRef<HTMLElement | null>(null), next = useRef<HTMLButtonElement>(null), box = useRef<SqlSandbox | null>(null), frame = useRef<HTMLIFrameElement>(null), top = useRef<HTMLDivElement>(null), scene = useRef<HTMLElement>(null);
   // Java de verdad: segunda opinión cuando el juego dice que no, o cuando se pide. Su respuesta solo vale para el texto que revisó.
   const [java, setJava] = useState<{ key: string; code: string; state: 'busy' | 'ok' | 'no'; say: string } | null>(null), now = useRef({ key, text }); now.current = { key, text };
-  const solved = Boolean(verdict?.ok);
+  const solved = Boolean(verdict?.ok), stumbles = useRef(0);
   const mix = useMemo(() => shuffled(task.k === 'order' ? task.lines.length : task.k === 'pick' ? task.options.length : 1), [task]);
   const fresh = useMemo(() => (task.k === 'code' ? task.start : task.k === 'web' ? (task.edit === 'html' ? task.html : task.css ?? '') : task.k === 'sql' ? task.start ?? '' : ''), [task]);
 
@@ -58,9 +59,9 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
   const settle = useCallback((v: Verdict) => {
     setVerdict(v); setRun((n) => n + 1);
     let lit = 0; v.lights.forEach((l, i) => { if (l.on) playLight(lit++, i * 0.14); });
-    if (!v.ok) { setMisses((m) => m + 1); if (!lit) playCue('tick'); return; }
+    if (!v.ok) { stumbles.current++; setMisses((m) => m + 1); if (!lit) playCue('tick'); return; }
     window.setTimeout(() => [0, 2, 4].forEach((n, i) => playLight(3 + n, i * 0.07)), v.lights.length * 140);
-    if (at + 1 === level.tasks.length) { setDone(true); onWin(); }
+    if (at + 1 === level.tasks.length) { setDone(true); onWin(stumbles.current); }
   }, [at, level, onWin, setVerdict]);
   const flat = (ok: boolean, say: string): Verdict => ({ ok, say, lights: [{ label: 'Tu respuesta', on: ok, got: ok ? 'correcta' : 'otra vez', want: '' }] });
 
@@ -84,7 +85,7 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
     try {
       const v = await checkReal(task, code, runJava); if (!same()) return;
       setJava({ key, code, state: v.ok ? 'ok' : 'no', say: v.ok ? 'Java real lo compiló y da lo que hace falta.' : v.javac ? `javac dice: ${v.javac}` : `Java real: ${v.say}` });
-      if (v.ok && !won) { if (!byHand) setMisses((m) => Math.max(0, m - 1)); settle(v); }
+      if (v.ok && !won) { if (!byHand) { stumbles.current--; setMisses((m) => Math.max(0, m - 1)); } settle(v); }
     } catch (e) { if (same()) setJava(e instanceof JavaStopped && e.why === 'loop' ? { key, code, state: 'no', say: 'Java real lo detuvo: el programa no termina. Revisa el ciclo.' } : byHand ? { key, code, state: 'no', say: 'Java real no pudo abrirse en este equipo. El juego sigue igual sin él.' } : null); }
   };
   const submit = async () => {
@@ -104,7 +105,7 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
     setLog((l) => [...l, { cmd, out: ok ? t.steps[step].out : `Eso no hace lo que buscamos: ${t.steps[step].goal.toLowerCase()}.`, bad: !ok }]);
     const doneNow = step + (ok ? 1 : 0), all = doneNow === t.steps.length;
     settle({ ok: all, say: all ? t.win : ok ? 'Eso es. Sigue con el próximo paso.' : 'Todavía no. Revisa el comando y sus partes.', lights: t.steps.map((_, i) => ({ label: `Paso ${i + 1}`, on: i < doneNow, got: i < doneNow ? 'hecho' : 'pendiente', want: '' })) });
-    if (ok) { setStep(Math.min(doneNow, t.steps.length - 1)); if (!all) setMisses((m) => Math.max(0, m - 1)); }
+    if (ok) { setStep(Math.min(doneNow, t.steps.length - 1)); if (!all) { stumbles.current--; setMisses((m) => Math.max(0, m - 1)); } }
   };
   const answer = task.k === 'term' ? task.steps[step].sample : task.k === 'gap' ? task.gaps.map((g) => String(g[0])).join('   ·   ') : task.k === 'order' ? task.lines.join('\n') : 'ref' in task ? task.ref : '';
   const forward = () => { if (at + 1 < level.tasks.length) setAt(at + 1); else onNext(); };
@@ -134,9 +135,9 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
           {who === 'bit' || who === 'eco' ? <span className={`ac-face ${who}`} style={{ backgroundImage: `url(${who === 'bit' ? pet : eco})` }} aria-hidden="true" /> : <img className="ac-face" src={who === 'nova' ? nova : tia} alt="" />}
           <div><b>{NAMES[who]}</b><p>{level.say}</p></div>
         </div>
-        <details className="ac-learn" open={(at === 0 && !matchMedia('(max-height:500px)').matches) || undefined} key={`${level.id}-${at}`}><summary>Lo que necesitas saber</summary><p>{level.learn.text}</p><pre><Code code={level.learn.code} lang={learnLang} /></pre></details>
+        <details className="ac-learn" open={(at === 0 && !review && !matchMedia('(max-height:500px)').matches) || undefined} key={`${level.id}-${at}`}><summary>Lo que necesitas saber</summary><p>{level.learn.text}</p><pre><Code code={level.learn.code} lang={learnLang} /></pre></details>
         <div className="ac-task">
-          <small>Reto {at + 1} de {level.tasks.length}</small>
+          <small>{review ? 'Repaso: intenta recordarlo antes de abrir la explicación' : `Reto ${at + 1} de ${level.tasks.length}`}</small>
           <h3>{task.task}</h3>
           {task.k === 'sql' && <div className="ac-tables">{Object.entries(tables).map(([name, rows]) => <div className="ac-table" key={name} tabIndex={0} role="region" aria-label={`Tabla ${name}`}><table><caption>{name}</caption><thead><tr>{Object.keys(rows[0] ?? {}).map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{Object.values(r).map((v, j) => <td key={j}>{String(v)}</td>)}</tr>)}</tbody></table></div>)}</div>}
           {(task.k === 'code' && task.before) && <pre className="ac-given" aria-label="Ya está escrito"><Code code={task.before} lang={task.lang} /></pre>}
@@ -144,6 +145,7 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
           {(task.k === 'code' || task.k === 'sql' || task.k === 'web') && <Editor value={text} lang={task.k === 'web' ? task.edit : lang} bad={verdict && !verdict.ok ? verdict.line : undefined} disabled={solved} onChange={write} onRun={() => void submit()} inputRef={(el) => { focus.current = el; }} />}
           {task.k === 'code' && task.lang === 'java' && text.trim() && <button className="ac-javac" data-testid="ac-javac" disabled={opinion?.state === 'busy'} onClick={() => void askJava(true, solved)}>Compilar con Java real</button>}
           {opinion && <p className={`ac-java ${opinion.state}`} role="status" data-testid="ac-java">{opinion.say}</p>}
+          {task.k === 'code' && task.lang === 'java' && /System\s*\.\s*in\b/.test(joined(task, task.ref)) && <TryInput key={key} task={task} code={text} />}
           {task.k === 'gap' && <form className="ac-gaps" onSubmit={(e) => { e.preventDefault(); void submit(); }}><pre>{task.code.split('___').map((part, i) => <span key={i}><Code code={part} lang={task.lang} />{i < task.gaps.length && <input ref={i ? undefined : (el) => { focus.current = el; }} data-testid={`ac-gap-${i}`} aria-label={`Hueco ${i + 1}`} className={verdict ? (verdict.lights[i].on ? 'ok' : 'no') : undefined} readOnly={solved} style={{ width: `${Math.max(6, (gaps[i] ?? '').length + 2)}ch` }} value={gaps[i] ?? ''} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" maxLength={60} onChange={(e) => { const v = e.target.value; setGaps((g) => g.map((x, j) => (j === i ? v : x))); if (verdict && !verdict.ok) setVerdict(null); }} />}</span>)}</pre><button type="submit" hidden /></form>}
           {task.k === 'pick' && <>{task.code && <pre className="ac-given"><Code code={task.code} lang={lang} /></pre>}<div className="ac-options" role="group" aria-label="Opciones">{mix.map((i, n) => <button key={i} ref={n ? undefined : (el) => { focus.current = el; }} data-testid={`ac-option-${i}`} className={solved && i === task.ok ? 'ok' : tried.includes(i) ? 'no' : undefined} disabled={solved || tried.includes(i)} onClick={() => choose(i)}>{task.options[i][0]}</button>)}</div></>}
           {task.k === 'bug' && <div className="ac-bug" role="group" aria-label="Líneas de código">{task.lines.map((l, i) => (l.trim() ? <button key={i} ref={i ? undefined : (el) => { focus.current = el; }} data-testid={`ac-line-${i}`} className={solved && i === task.bad ? 'ok' : tried.includes(i) ? 'no' : undefined} disabled={solved || tried.includes(i)} onClick={() => touch(i)}><i>{i + 1}</i><Code code={l} lang={task.lang} /></button> : <br key={i} />))}</div>}
@@ -154,10 +156,10 @@ export function LevelPlayer({ district, level, played, onWin, onNext, onMap, las
         </div>
         <footer className="ac-actions">
           {verdict && <p className={`ac-verdict ${solved ? 'ok' : 'no'}`} role="status" data-testid="ac-say">{verdict.say}</p>}
-          {solved ? <button ref={next} className="main" data-testid="ac-next" onClick={forward}>{at + 1 < level.tasks.length ? 'Siguiente reto' : last ? 'Ver la ciudad' : 'Siguiente nivel'}</button>
+          {solved ? <button ref={next} className="main" data-testid="ac-next" onClick={forward}>{at + 1 < level.tasks.length ? 'Siguiente reto' : last ? 'Ver la ciudad' : review ? 'Siguiente repaso' : 'Siguiente nivel'}</button>
             : (task.k === 'code' || task.k === 'sql' || task.k === 'web' || task.k === 'gap' || task.k === 'order') && <button className="main" data-testid="ac-run" disabled={busy || (task.k === 'order' && picked.length < task.lines.length) || (task.k === 'gap' && !gaps.some((g) => g.trim()))} onClick={() => void submit()}>{busy ? 'Pensando…' : 'Encender'}</button>}
           {!solved && task.hints && hints < task.hints.length && <button data-testid="ac-hint" onClick={() => setHints(hints + 1)}>{hints ? 'Otra pista' : 'Pista'}</button>}
-          {!solved && answer && misses >= 3 && !shown && <button data-testid="ac-show" onClick={() => setShown(true)}>Enséñame cómo</button>}
+          {!solved && answer && misses >= 3 && !shown && <button data-testid="ac-show" onClick={() => { stumbles.current += 3; setShown(true); }}>Enséñame cómo</button>}
           {!solved && (task.k === 'code' || task.k === 'web') && text !== fresh && <button onClick={() => write(fresh)}>Empezar de nuevo</button>}
           {done && !last && <button onClick={onMap}>Ver la ciudad</button>}
         </footer>

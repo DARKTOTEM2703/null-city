@@ -1,12 +1,12 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -82,6 +82,8 @@ func validNotebookPayload(p notebookPayload) bool {
 	return true
 }
 
+const notebookUsage = `SELECT count(*),coalesce(sum(octet_length(title)+octet_length(body)),0) FROM notebook_entries WHERE owner_id=$1 AND id<>$2`
+
 func (h *hub) notebook(w http.ResponseWriter, r *http.Request) {
 	player, ok := requireUser(w, r, h.db)
 	if !ok {
@@ -89,111 +91,16 @@ func (h *hub) notebook(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.Method {
 	case http.MethodGet:
-		room := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("room")))
-		if room != "" {
-			if !validRoom.MatchString(room) {
-				http.Error(w, "invalid room", http.StatusBadRequest)
-				return
-			}
-			member, err := h.roomMember(r.Context(), room, player)
-			if err != nil {
-				http.Error(w, "database error", 500)
-				return
-			}
-			if !member {
-				http.Error(w, "room access denied", 403)
-				return
-			}
-		}
-		rows, err := h.db.QueryContext(r.Context(), `SELECT id,owner_id,category,title,tags,concept,district,level,language,body,review_on,visibility,created_at,updated_at FROM notebook_entries WHERE (owner_id=$1 AND visibility='private') OR (visibility='shared' AND room_id=$2) ORDER BY updated_at DESC,id DESC LIMIT 100`, player, room)
+		entries, err := h.listNotes(r, player)
 		if err != nil {
-			http.Error(w, "database error", 500)
+			respondError(w, err)
 			return
 		}
-		defer rows.Close()
-		entries := []notebookEntry{}
-		for rows.Next() {
-			var entry notebookEntry
-			var tags []byte
-			var district, level sql.NullInt64
-			var review sql.NullTime
-			if err := rows.Scan(&entry.ID, &entry.OwnerID, &entry.Category, &entry.Title, &tags, &entry.Concept, &district, &level, &entry.Language, &entry.Body, &review, &entry.Visibility, &entry.CreatedAt, &entry.UpdatedAt); err != nil {
-				http.Error(w, "database error", 500)
-				return
-			}
-			_ = json.Unmarshal(tags, &entry.Tags)
-			if district.Valid {
-				value := int(district.Int64)
-				entry.District = &value
-			}
-			if level.Valid {
-				value := int(level.Int64)
-				entry.Level = &value
-			}
-			if review.Valid {
-				entry.ReviewOn = review.Time.Format("2006-01-02")
-			}
-			entry.Shared = entry.Visibility == "shared"
-			entries = append(entries, entry)
-		}
-		jsonOut(w, 200, entries)
+		jsonOut(w, http.StatusOK, entries)
 	case http.MethodPost:
-		var payload notebookPayload
-		if !body(w, r, &payload) {
-			return
+		if id, ok := h.saveNote(w, r, player, 0); ok {
+			jsonOut(w, http.StatusCreated, map[string]int64{"id": id})
 		}
-		if !validNotebookPayload(payload) {
-			http.Error(w, "invalid notebook entry", 400)
-			return
-		}
-		room := strings.ToUpper(strings.TrimSpace(payload.Room))
-		var roomValue any
-		if payload.Visibility == "shared" {
-			member, err := h.roomMember(r.Context(), room, player)
-			if err != nil {
-				http.Error(w, "database error", 500)
-				return
-			}
-			if !member {
-				http.Error(w, "room access denied", 403)
-				return
-			}
-			roomValue = room
-		}
-		tags, _ := json.Marshal(payload.Tags)
-		var review any
-		if payload.ReviewOn != "" {
-			review = payload.ReviewOn
-		}
-		tx, err := h.db.BeginTx(r.Context(), nil)
-		if err != nil {
-			http.Error(w, "database error", 500)
-			return
-		}
-		defer tx.Rollback()
-		if _, err = tx.ExecContext(r.Context(), `SELECT pg_advisory_xact_lock(hashtext($1))`, player); err != nil {
-			http.Error(w, "database error", 500)
-			return
-		}
-		var count, used int
-		if err = tx.QueryRowContext(r.Context(), `SELECT count(*),coalesce(sum(octet_length(title)+octet_length(body)),0) FROM notebook_entries WHERE owner_id=$1`, player).Scan(&count, &used); err != nil {
-			http.Error(w, "database error", 500)
-			return
-		}
-		if count >= 100 || used+len(payload.Title)+len(payload.Body) > 524288 {
-			http.Error(w, "notebook storage limit reached", http.StatusInsufficientStorage)
-			return
-		}
-		var id int64
-		if err = tx.QueryRowContext(r.Context(), `INSERT INTO notebook_entries(owner_id,room_id,visibility,category,title,tags,concept,district,level,language,body,review_on) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12) RETURNING id`, player, roomValue, payload.Visibility, payload.Category, strings.TrimSpace(payload.Title), string(tags), strings.TrimSpace(payload.Concept), payload.District, payload.Level, payload.Language, payload.Body, review).Scan(&id); err != nil {
-			http.Error(w, "database error", 500)
-			return
-		}
-		if err = tx.Commit(); err != nil {
-			http.Error(w, "database error", 500)
-			return
-		}
-		jsonOut(w, 201, map[string]any{"id": id})
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
@@ -204,98 +111,84 @@ func (h *hub) notebookItem(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, err := strconv.ParseInt(strings.TrimPrefix(r.URL.Path, "/api/notebook/"), 10, 64)
-	if err != nil || id <= 0 {
-		http.Error(w, "invalid notebook id", 400)
+	id, ok := pathID(w, r, "/api/notebook/")
+	if !ok {
 		return
 	}
-	if r.Method == http.MethodDelete {
-		result, err := h.db.ExecContext(r.Context(), `DELETE FROM notebook_entries WHERE id=$1 AND owner_id=$2`, id, player)
-		if err != nil {
-			http.Error(w, "database error", 500)
-			return
+	switch r.Method {
+	case http.MethodDelete:
+		h.deleteOwned(w, r, `DELETE FROM notebook_entries WHERE id=$1 AND owner_id=$2`, id, player)
+	case http.MethodPut:
+		if _, ok := h.saveNote(w, r, player, id); ok {
+			w.WriteHeader(http.StatusNoContent)
 		}
-		count, _ := result.RowsAffected()
-		if count == 0 {
-			http.Error(w, "notebook entry not found", 404)
-			return
-		}
-		w.WriteHeader(http.StatusNoContent)
-		return
-	}
-	if r.Method != http.MethodPut {
+	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
 	}
-	var payload notebookPayload
-	if !body(w, r, &payload) {
-		return
-	}
-	if !validNotebookPayload(payload) {
-		http.Error(w, "invalid notebook entry", 400)
-		return
-	}
-	room := strings.ToUpper(strings.TrimSpace(payload.Room))
-	var roomValue any
-	if payload.Visibility == "shared" {
-		member, err := h.roomMember(r.Context(), room, player)
-		if err != nil {
-			http.Error(w, "database error", 500)
-			return
-		}
-		if !member {
-			http.Error(w, "room access denied", 403)
-			return
-		}
-		roomValue = room
-	}
-	tags, _ := json.Marshal(payload.Tags)
-	var review any
-	if payload.ReviewOn != "" {
-		review = payload.ReviewOn
-	}
-	tx, err := h.db.BeginTx(r.Context(), nil)
+}
+
+// listNotes devuelve las propias y las compartidas en la sala pedida.
+func (h *hub) listNotes(r *http.Request, player string) ([]notebookEntry, error) {
+	room, err := h.requestedRoom(r, player)
 	if err != nil {
-		http.Error(w, "database error", 500)
-		return
+		return nil, err
 	}
-	defer tx.Rollback()
-	if _, err = tx.ExecContext(r.Context(), `SELECT pg_advisory_xact_lock(hashtext($1))`, player); err != nil {
-		http.Error(w, "database error", 500)
-		return
-	}
-	var owned bool
-	if err = tx.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM notebook_entries WHERE id=$1 AND owner_id=$2)`, id, player).Scan(&owned); err != nil {
-		http.Error(w, "database error", 500)
-		return
-	}
-	if !owned {
-		http.Error(w, "notebook entry not found", 404)
-		return
-	}
-	var used int
-	if err = tx.QueryRowContext(r.Context(), `SELECT coalesce(sum(octet_length(title)+octet_length(body)),0) FROM notebook_entries WHERE owner_id=$1 AND id<>$2`, player, id).Scan(&used); err != nil {
-		http.Error(w, "database error", 500)
-		return
-	}
-	if used+len(payload.Title)+len(payload.Body) > 524288 {
-		http.Error(w, "notebook storage limit reached", http.StatusInsufficientStorage)
-		return
-	}
-	result, err := tx.ExecContext(r.Context(), `UPDATE notebook_entries SET room_id=$3,visibility=$4,category=$5,title=$6,tags=$7::jsonb,concept=$8,district=$9,level=$10,language=$11,body=$12,review_on=$13,updated_at=now() WHERE id=$1 AND owner_id=$2`, id, player, roomValue, payload.Visibility, payload.Category, strings.TrimSpace(payload.Title), string(tags), strings.TrimSpace(payload.Concept), payload.District, payload.Level, payload.Language, payload.Body, review)
+	rows, err := h.db.QueryContext(r.Context(), `SELECT id,owner_id,category,title,tags,concept,district,level,language,body,review_on,visibility,created_at,updated_at FROM notebook_entries WHERE (owner_id=$1 AND visibility='private') OR (visibility='shared' AND room_id=$2) ORDER BY updated_at DESC,id DESC LIMIT 100`, player, room)
 	if err != nil {
-		http.Error(w, "database error", 500)
-		return
+		return nil, err
 	}
-	if count, _ := result.RowsAffected(); count == 0 {
-		http.Error(w, "notebook entry not found", 404)
-		return
+	defer rows.Close()
+	entries := []notebookEntry{}
+	for rows.Next() {
+		var entry notebookEntry
+		var tags []byte
+		var review sql.NullTime
+		if err := rows.Scan(&entry.ID, &entry.OwnerID, &entry.Category, &entry.Title, &tags, &entry.Concept, &entry.District, &entry.Level, &entry.Language, &entry.Body, &review, &entry.Visibility, &entry.CreatedAt, &entry.UpdatedAt); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(tags, &entry.Tags); err != nil {
+			return nil, err
+		}
+		if review.Valid {
+			entry.ReviewOn = review.Time.Format("2006-01-02")
+		}
+		entry.Shared = entry.Visibility == "shared"
+		entries = append(entries, entry)
 	}
-	if err = tx.Commit(); err != nil {
-		http.Error(w, "database error", 500)
-		return
+	return entries, rows.Err()
+}
+
+// saveNote crea (id 0) o cambia una nota propia.
+func (h *hub) saveNote(w http.ResponseWriter, r *http.Request, player string, id int64) (int64, bool) {
+	var p notebookPayload
+	if !body(w, r, &p) {
+		return 0, false
 	}
-	w.WriteHeader(http.StatusNoContent)
+	if !validNotebookPayload(p) {
+		http.Error(w, "invalid notebook entry", http.StatusBadRequest)
+		return 0, false
+	}
+	room, err := h.sharedWith(r.Context(), p.Visibility, p.Room, player)
+	if err != nil {
+		respondError(w, err)
+		return 0, false
+	}
+	tags, _ := json.Marshal(p.Tags)
+	ok := h.inTx(w, r, func(ctx context.Context, tx *sql.Tx) error {
+		if err := lockKey(ctx, tx, player); err != nil {
+			return err
+		}
+		if err := roomToStore(ctx, tx, notebookUsage, player, id, len(p.Title)+len(p.Body), "notebook storage limit reached"); err != nil {
+			return err
+		}
+		fields := []any{player, room, p.Visibility, p.Category, strings.TrimSpace(p.Title), string(tags), strings.TrimSpace(p.Concept), p.District, p.Level, p.Language, p.Body, optional(p.ReviewOn)}
+		if id == 0 {
+			return tx.QueryRowContext(ctx, `INSERT INTO notebook_entries(owner_id,room_id,visibility,category,title,tags,concept,district,level,language,body,review_on) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12) RETURNING id`, fields...).Scan(&id)
+		}
+		result, err := tx.ExecContext(ctx, `UPDATE notebook_entries SET room_id=$2,visibility=$3,category=$4,title=$5,tags=$6::jsonb,concept=$7,district=$8,level=$9,language=$10,body=$11,review_on=$12,updated_at=now() WHERE owner_id=$1 AND id=$13`, append(fields, id)...)
+		return mustAffect(result, err, refuse(http.StatusNotFound, "not found"))
+	})
+	return id, ok
 }
 
 func (h *hub) notebookPractice(w http.ResponseWriter, r *http.Request) {
@@ -306,7 +199,7 @@ func (h *hub) notebookPractice(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		rows, err := h.db.QueryContext(r.Context(), `SELECT district,level,activity,concept,hints_used,result,created_at FROM notebook_practice_events WHERE player_id=$1 ORDER BY created_at DESC LIMIT 100`, player)
 		if err != nil {
-			http.Error(w, "database error", 500)
+			databaseError(w, err)
 			return
 		}
 		defer rows.Close()
@@ -335,34 +228,22 @@ func (h *hub) notebookPractice(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid practice event", 400)
 		return
 	}
-	tx, err := h.db.BeginTx(r.Context(), nil)
-	if err != nil {
-		http.Error(w, "database error", 500)
-		return
+	if h.inTx(w, r, func(ctx context.Context, tx *sql.Tx) error {
+		if err := lockKey(ctx, tx, player); err != nil {
+			return err
+		}
+		var count int
+		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM notebook_practice_events WHERE player_id=$1`, player).Scan(&count); err != nil {
+			return err
+		}
+		if count >= 10000 {
+			return refuse(http.StatusInsufficientStorage, "practice history limit reached")
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO notebook_practice_events(player_id,district,level,activity,concept,hints_used) VALUES($1,$2,$3,$4,$5,$6)`, player, event.District, event.Level, event.Activity, event.Concept, event.Hints)
+		return err
+	}) {
+		jsonOut(w, http.StatusCreated, map[string]string{"result": "not-evaluated"})
 	}
-	defer tx.Rollback()
-	if _, err = tx.ExecContext(r.Context(), `SELECT pg_advisory_xact_lock(hashtext($1))`, player); err != nil {
-		http.Error(w, "database error", 500)
-		return
-	}
-	var count int
-	if err = tx.QueryRowContext(r.Context(), `SELECT count(*) FROM notebook_practice_events WHERE player_id=$1`, player).Scan(&count); err != nil {
-		http.Error(w, "database error", 500)
-		return
-	}
-	if count >= 10000 {
-		http.Error(w, "practice history limit reached", http.StatusInsufficientStorage)
-		return
-	}
-	if _, err = tx.ExecContext(r.Context(), `INSERT INTO notebook_practice_events(player_id,district,level,activity,concept,hints_used) VALUES($1,$2,$3,$4,$5,$6)`, player, event.District, event.Level, event.Activity, event.Concept, event.Hints); err != nil {
-		http.Error(w, "database error", 500)
-		return
-	}
-	if err = tx.Commit(); err != nil {
-		http.Error(w, "database error", 500)
-		return
-	}
-	jsonOut(w, 201, map[string]string{"result": "not-evaluated"})
 }
 
 type playerPreferences struct {
@@ -462,7 +343,7 @@ func (h *hub) preferences(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err != nil {
-			http.Error(w, "database error", 500)
+			databaseError(w, err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -487,7 +368,7 @@ func (h *hub) preferences(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err = h.db.ExecContext(r.Context(), `INSERT INTO player_preferences(player_id,preferences) VALUES($1,$2::jsonb) ON CONFLICT(player_id) DO UPDATE SET preferences=EXCLUDED.preferences,updated_at=now()`, player, string(data)); err != nil {
-		http.Error(w, "database error", 500)
+		databaseError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

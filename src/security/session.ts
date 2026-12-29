@@ -1,7 +1,6 @@
 // «La sesión abierta»: primera parada de ciberseguridad. Datos y reglas puras, sin React ni Phaser.
 // La idea central: una sesión es una puerta que ya abriste. Todas las del jugador se ven en el piso de su casa.
 import { mulberry32 } from '../datavault/datasets';
-import type { Lesson } from '../datavault/quest';
 import type { Row } from '../labs/sqlChallenges';
 import { checkRows, litRows, noteOf, progressStore, quoted as text, type DoorStop, type SqlStep, type Step } from './stop';
 import type { Line } from '../story/chapter1';

@@ -198,7 +198,9 @@ func TestUntrustedForwardedForDoesNotCreateRateLimitBuckets(t *testing.T) {
 	second := httptest.NewRequest(http.MethodGet, "https://example.run.app/", nil)
 	first.Header.Set("X-Forwarded-For", "198.51.100.1")
 	second.Header.Set("X-Forwarded-For", "203.0.113.9, 192.0.2.5")
-	if requestRateKey(first, nil) != "anonymous" || requestRateKey(second, nil) != "anonymous" {
+	l := &requestLimiter{}
+	h := &hub{}
+	if !h.requestAllowed(l, first, time.Now()) || !h.requestAllowed(l, second, time.Now()) || len(l.entries) != 1 {
 		t.Fatal("caller-controlled forwarding header changed the unauthenticated rate bucket")
 	}
 }
@@ -411,13 +413,8 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	saves("PUT", s1, put(2, "Nova; DROP"), 400)
 	saves("PUT", s1, map[string]any{"base": 2, "save": map[string]any{"story": "done", "place": "home"}}, 400)
 	saves("PUT", s1, map[string]any{"base": 2, "player": p2, "save": map[string]any{}}, 400)
-	if r := req("GET", "/api/profile", "", nil); r.StatusCode != 401 {
+	if r := req("GET", "/api/session", "", nil); r.StatusCode != 401 {
 		t.Fatalf("unauth profile status %d", r.StatusCode)
-	} else {
-		r.Body.Close()
-	}
-	if r := req("PATCH", "/api/profile", s1, map[string]string{"name": "owner-edited"}); r.StatusCode != 200 {
-		t.Fatalf("own profile update status %d", r.StatusCode)
 	} else {
 		r.Body.Close()
 	}
@@ -444,21 +441,6 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 		r.Body.Close()
 		if len(got) != 0 {
 			t.Fatal("player B read player A progress")
-		}
-	}
-	if r := req("POST", "/api/inventory", s1, map[string]any{"itemId": "sofa-neon", "quantity": 999}); r.StatusCode != http.StatusMethodNotAllowed {
-		t.Fatalf("client forged inventory: status %d", r.StatusCode)
-	} else {
-		r.Body.Close()
-	}
-	if r := req("GET", "/api/inventory", s1, nil); r.StatusCode != 200 {
-		t.Fatalf("inventory get status %d", r.StatusCode)
-	} else {
-		var got []any
-		_ = json.NewDecoder(r.Body).Decode(&got)
-		r.Body.Close()
-		if len(got) != 0 {
-			t.Fatal("forged inventory was persisted")
 		}
 	}
 	created := req("POST", "/api/rooms", s1, nil)
@@ -891,7 +873,7 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	if !closedForRecovery {
 		t.Fatal("account recovery did not revoke the active WebSocket")
 	}
-	if r := req("GET", "/api/profile", s1, nil); r.StatusCode != http.StatusUnauthorized {
+	if r := req("GET", "/api/session", s1, nil); r.StatusCode != http.StatusUnauthorized {
 		r.Body.Close()
 		t.Fatal("recovery did not revoke prior sessions")
 	} else {
@@ -903,7 +885,7 @@ func TestAuthAndRoomIsolation(t *testing.T) {
 	} else {
 		r.Body.Close()
 	}
-	if r := req("GET", "/api/profile", recoveredSession.Session, nil); r.StatusCode != http.StatusOK {
+	if r := req("GET", "/api/session", recoveredSession.Session, nil); r.StatusCode != http.StatusOK {
 		r.Body.Close()
 		t.Fatal("rotated recovery session was not authenticated")
 	} else {

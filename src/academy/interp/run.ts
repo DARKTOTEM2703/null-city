@@ -298,7 +298,7 @@ export class Machine {
     if (l.k === 'id') {
       const x = env.find(l.name);
       if (x) { if (x.final && x.set) this.fail(this.java ? `${l.name} es final: ya no puede cambiar.` : `${l.name} es const: ya no puede cambiar. Usa let.`, line); x.v = this.fit(v, x.type, line); x.set = true; return x.v; }
-      if (self && this.field(self, l.name, cls)) return this.setField(self, l.name, v, cls, line);
+      if (self && this.field(self, l.name, cls)) return this.setField(self, l.name, v, line);
       for (let c: Cls | null | undefined = cls; c; c = this.classes.get(c.ext ?? '')) if (c.statics.has(l.name)) { const f = c.node.fields.find((q) => q.name === l.name)!; if (f?.mods.has('final')) this.fail(`${l.name} es final: ya no puede cambiar.`, line); const w = this.fit(v, f?.type, line); c.statics.set(l.name, w); return w; }
       return this.fail(`No existe ninguna variable llamada ${l.name}. ¿La declaraste antes?`, line);
     }
@@ -306,14 +306,14 @@ export class Machine {
       if (l.e.k === 'id' && this.classes.has(l.e.name) && !env.find(l.e.name)) { const c = this.classes.get(l.e.name)!; c.statics.set(l.name, v); return v; }
       const o = this.ev(l.e, env, self, cls); if (o === null || o === undefined) this.java ? this.toss('NullPointerException', `${l.name} de algo que es null`) : this.toss('TypeError', `No se puede escribir «${l.name}» en ${o}`);
       if (!(o instanceof Obj)) return this.fail(`${this.typeName(o)} no tiene un campo ${l.name} que se pueda cambiar.`, line);
-      if (this.java && !this.field(o, l.name, cls)) this.fail(`${o.cls} no tiene un campo ${l.name}.`, line); return this.setField(o, l.name, v, cls, line);
+      if (this.java && !this.field(o, l.name, cls)) this.fail(`${o.cls} no tiene un campo ${l.name}.`, line); return this.setField(o, l.name, v, line);
     }
     const a = this.ev(l.e, env, self, cls), i = this.ev(l.i, env, self, cls);
     if (a instanceof Arr) { const k = this.num(i); if (this.java && (k < 0 || k >= a.a.length)) this.toss('ArrayIndexOutOfBoundsException', `Index ${k} out of bounds for length ${a.a.length}`); const w = this.fit(v, a.type, line); a.a[k] = w; return w; }
     if (!this.java && a instanceof Obj) { a.f.set(this.str(i), v); return v; }
     if (a === null) this.toss('NullPointerException', null); return this.fail('Los corchetes [ ] son para arreglos. En una lista usa get y set.', line);
   }
-  private setField(o: Obj, name: string, v: unknown, cls: Cls | null, line: number) {
+  private setField(o: Obj, name: string, v: unknown, line: number) {
     let t: TypeRef | undefined;
     if (this.java) for (let c: Cls | undefined = o.def ?? undefined; c; c = this.classes.get(c.ext ?? '')) { if (c.node.comps?.some((x) => x.name === name)) this.fail(`Un record no cambia: crea otro con el valor nuevo.`, line); const f = c.node.fields.find((x) => x.name === name); if (f) { if (f.mods.has('final') && (f.init || o.f.has(`$set:${name}`))) this.fail(`${name} es final: ya no puede cambiar.`, line); t = f.type; if (f.mods.has('final')) o.f.set(`$set:${name}`, true); break; } }
     if (!this.java && o.f.get('$frozen')) this.toss('TypeError', `No se puede cambiar «${name}»: el objeto está congelado`);

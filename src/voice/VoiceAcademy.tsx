@@ -1,4 +1,4 @@
-import React,{useMemo,useState}from'react';
+import {useMemo,useState}from'react';
 import{API_BASE}from'../api';
 import{assessVoiceReply,type Scene}from'./voiceRules';
 import{SCENES as scenes}from'./scenes';
@@ -17,7 +17,7 @@ function loadReview(id:string):Record<string,Review>{try{return JSON.parse(local
 function nextDay(days:number){const date=new Date();date.setDate(date.getDate()+days);return date.toISOString().slice(0,10)}
 
 
-export function VoiceAcademy({session,room,onClose,initialScene='nova'}:{session:Session;room?:string;onClose:()=>void;initialScene?:Scene}){
+export function VoiceAcademy({session,onClose,initialScene='nova'}:{session:Session;onClose:()=>void;initialScene?:Scene}){
  const[scene,setScene]=useState<Scene>(initialScene),[level,setLevel]=useState<'A1'|'A2'>(()=>localStorage.getItem(`nullvoice-level-v1:${session.playerId}`)==='A2'?'A2':'A1'),[draft,setDraft]=useState(''),[showTranslation,setShowTranslation]=useState(true),[rate,setRate]=useState(0.9),[message,setMessage]=useState(''),[result,setResult]=useState<ReturnType<typeof assessVoiceReply>|null>(null),[allowBrowserVoice,setAllowBrowserVoice]=useState(false),[listening,setListening]=useState(false),[review,setReview]=useState(()=>loadReview(session.playerId)),[history,setHistory]=useState(()=>loadHistory(session.playerId)),[saved,setSaved]=useState(false);
  const base=scenes[scene],prompt=level==='A1'?{...base,...base.a1}:base,speech=window as Transcript,Recognition=speech.SpeechRecognition||speech.webkitSpeechRecognition;
  const due=useMemo(()=>Object.values(review).filter(item=>item.due<=new Date().toISOString().slice(0,10)).length,[review]);

@@ -1,4 +1,4 @@
-import React,{useEffect,useState}from'react';
+import {useEffect,useState}from'react';
 import './settings-panel.css';
 import {deviceSignals,qualityPreset} from './graphicsQuality';
 export type Preferences={graphicsQuality:'auto'|'low'|'medium'|'high';renderer:'auto'|'canvas';internalResolution:number;diagnostics:boolean;uiScale:number;fpsLimit:number;cameraZoom:number;lighting:boolean;particles:boolean;rain:boolean;shadows:boolean;masterVolume:number;musicVolume:number;effectsVolume:number;ambientVolume:number;interfaceVolume:number;language:'es'|'en';englishBand:number;translations:boolean;reducedMotion:boolean;reduceFlashes:boolean;highContrast:boolean;sensitivity:number;deadzone:number;keys:Record<string,string>;gamepadButtons:Record<string,number>};

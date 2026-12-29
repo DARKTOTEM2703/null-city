@@ -42,7 +42,7 @@ type WorldMove={playerId:string;x:number;y:number;place?:string;sequence:number}
 type Place='home'|'cafe'|'roof'|'balcony';
 type SceneHandle={apply:(state:ApartmentState|null)=>void;react:(action:string,sourceIsOwner:boolean)=>void;movePeer:(x:number,y:number)=>void;setPeerConnected:(connected:boolean)=>void;travel:(place:Place)=>void;cameraZoom:(zoom:number)=>void;photo:()=>string};
 
-export function Apartment({party,playerId,playerName,peerConnected,peerAvatar,socialEvent,worldMove,onLeave,onStudy,onOpenVault,vaultDone=false,preferences,paused=false,initialPlace='home',guided=false,guideTarget='',onPlace,onZone,quest=null,doors=null,onDesk,musicOn=false,onMusic}:{musicOn?:boolean;onMusic?:()=>void;party:Party;playerId:string;playerName:string;peerConnected:boolean;peerAvatar:AvatarChoice;socialEvent:SocialEvent;worldMove:WorldMove;onLeave:()=>void;onStudy:(pair:boolean)=>void;onOpenVault?:()=>void;vaultDone?:boolean;preferences?:Preferences;paused?:boolean;initialPlace?:Place;guided?:boolean;guideTarget?:string;onPlace?:(place:Place)=>void;onZone?:(zone:string)=>boolean;quest?:QuestView|null;doors?:DoorView|null;onDesk?:()=>void}){
+export function Apartment({party,playerId,peerConnected,peerAvatar,socialEvent,worldMove,onLeave,onStudy,onOpenVault,vaultDone=false,preferences,paused=false,initialPlace='home',guided=false,guideTarget='',onPlace,onZone,quest=null,doors=null,onDesk,musicOn=false,onMusic}:{musicOn?:boolean;onMusic?:()=>void;party:Party;playerId:string;peerConnected:boolean;peerAvatar:AvatarChoice;socialEvent:SocialEvent;worldMove:WorldMove;onLeave:()=>void;onStudy:(pair:boolean)=>void;onOpenVault?:()=>void;vaultDone?:boolean;preferences?:Preferences;paused?:boolean;initialPlace?:Place;guided?:boolean;guideTarget?:string;onPlace?:(place:Place)=>void;onZone?:(zone:string)=>boolean;quest?:QuestView|null;doors?:DoorView|null;onDesk?:()=>void}){
  const questRef=useRef<QuestView|null>(quest),zoneRef=useRef(onZone);questRef.current=quest;const doorsRef=useRef<DoorView|null>(doors);doorsRef.current=doors;zoneRef.current=onZone;
  const mountedAt=useRef(Date.now()),peerAwayRef=useRef(false),guideRef=useRef(guideTarget);guideRef.current=guideTarget;
  const mount=useRef<HTMLDivElement>(null),scene=useRef<SceneHandle|null>(null),preferencesRef=useRef(preferences),pausedRef=useRef(paused),peerConnectedRef=useRef(peerConnected),onStudyRef=useRef(onStudy),contextActionRef=useRef<(target:string)=>void>(()=>{}),heldKeys=useRef(new Set<string>()),touchInteract=useRef(false),gameRef=useRef<Phaser.Game|null>(null),touch=useRef<TouchVector>({x:0,y:0});
@@ -64,7 +64,7 @@ export function Apartment({party,playerId,playerName,peerConnected,peerAvatar,so
     const pref=preferencesRef.current,internalRes=pref?.internalResolution??1;
     this.add.image(450,250,'apartment-background').setDisplaySize(900,500);
     // Lighting remains a low-cost overlay above the authored pixel-art background.
-    const shade=this.add.rectangle(450,250,900,500,0x101128,pref?.lighting===false?.22:.12).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    this.add.rectangle(450,250,900,500,0x101128,pref?.lighting===false?.22:.12).setBlendMode(Phaser.BlendModes.MULTIPLY);
     this.lamp=softGlow(this,50,178,300,260,0xf1ad75,.22);
     this.sofaGlow=softGlow(this,65,300,190,280,0x563452,.2);
     softGlow(this,180,130,380,200,0x48d8dd,.12);this.interactionMarker=this.add.graphics().setDepth(40);

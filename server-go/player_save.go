@@ -54,7 +54,7 @@ func (h *hub) playerSave(w http.ResponseWriter, r *http.Request) {
 	current := func(status int) {
 		rev, save := 0, json.RawMessage("null")
 		if err := h.db.QueryRowContext(r.Context(), `SELECT rev,save FROM player_saves WHERE player_id=$1`, player).Scan(&rev, &save); err != nil && !errors.Is(err, sql.ErrNoRows) {
-			http.Error(w, "database error", http.StatusInternalServerError)
+			databaseError(w, err)
 			return
 		}
 		jsonOut(w, status, map[string]any{"rev": rev, "save": save})
@@ -91,7 +91,7 @@ func (h *hub) playerSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		http.Error(w, "database error", http.StatusInternalServerError)
+		databaseError(w, err)
 		return
 	}
 	jsonOut(w, http.StatusOK, map[string]int{"rev": rev})

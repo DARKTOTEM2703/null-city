@@ -361,3 +361,9 @@ CLOUDSDK_CORE_ACCOUNT=correo@example.com gcloud run services update-traffic null
 
 - Solo frontend: Vercel `dpl_BJ3qpDFEGDhjHV2uLMmgcQNkm2qA` READY, del commit `cfb36f3`. Cloud Run y Neon sin cambios. Rollback del frontend: `dpl_3qszMHqrmieegPRydWU94MYLqDJL`.
 - Comprobado en público: backend, contenido nuevo en el bundle y dos pruebas `@cloud`, sin usar invitaciones. No probado con cuentas reales.
+
+## Java real en el navegador (29-dic-2026)
+
+- Solo frontend: Vercel `dpl_6uxuheghWAxxdssGPEVXfV1mrwWn` READY, del commit `1741071`. Cloud Run y Neon sin cambios. Rollback del frontend: `dpl_BJ3qpDFEGDhjHV2uLMmgcQNkm2qA`.
+- Comprobado en la URL pública: los archivos de `/java/v1/` responden 200, con su propia CSP e inmutables; la portada no lleva `'unsafe-eval'`; un Chromium limpio abrió Java en 0.8 s y terminó su primer programa en 3.5 s. Pruebas `@cloud` 2/2, sin usar invitaciones.
+- En los primeros segundos tras publicar, `/java/v1/` respondió 404 y luego 200: esperar un momento antes de comprobar.

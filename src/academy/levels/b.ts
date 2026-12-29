@@ -1,5 +1,5 @@
 // Distritos 5 a 8: objetos, contratos y colecciones, Java moderno y algoritmos.
-import { bug, district, gap, java, level, order, pick } from './make';
+import { bug, district, gap, java, level, pick } from './make';
 
 export const D5 = district(5, 'Object Syndicate', 'Objetos', 22, 'nova', 'El taller donde se arman los robots de la ciudad. Los planos están, pero nadie los sigue.', [
   level('El plano y el robot', 'Tenemos el plano de un robot, pero ningún robot. El plano es la clase; el robot, el objeto.', 'Una clase describe qué datos tiene algo y qué sabe hacer. Con new se construye un objeto a partir de ella.', 'class Foco {\n  int watts;\n  boolean fuerte() { return watts > 50; }\n}\nFoco f = new Foco();\nf.watts = 60;',

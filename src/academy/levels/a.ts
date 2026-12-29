@@ -1,5 +1,5 @@
 // Distritos 1 a 4: Java desde la primera línea hasta partir un problema en métodos.
-import { bug, district, gap, java, level, order, pick, prints } from './make';
+import { bug, district, java, level, order, pick, prints } from './make';
 
 export const D1 = district(1, 'Boot Sequence', 'Java desde cero', 172, 'nova', 'Aquí empezó el apagón. Las terminales siguen vivas, pero esperan que alguien les hable en Java.', [
   level('La terminal contesta', 'Esta terminal solo entiende Java. Haz que diga algo y sabré que no estamos solos.', 'println escribe una línea. El texto va entre comillas dobles y la línea termina con punto y coma.', 'System.out.println("Hola");',

@@ -22,3 +22,11 @@ test('sin Java real el juego sigue igual',async({page})=>{
  await page.getByTestId('ac-javac').click();await expect(page.getByTestId('ac-java')).toContainText('no pudo abrirse');
  await code.fill('System.out.println("Ciudad en línea");');await page.getByTestId('ac-run').click();await expect(page.getByTestId('ac-next')).toBeVisible();
 });
+test('probar con datos propios muestra lo que contesta el programa, sin contar como respuesta',async({page})=>{
+ await enter(page,'Datos');await level(page,1,5);const code=page.getByTestId('ac-code'),input=page.getByTestId('ac-try-input'),out=page.getByTestId('ac-try-out');
+ await code.fill('Scanner t = new Scanner(System.in);\nString n = t.nextLine();\nint k = t.nextInt();\nSystem.out.println("Hola " + n + ", " + (k + 1));');
+ await page.getByText('Prueba con tus datos').click();await input.fill('Íñigo\n41');await page.getByTestId('ac-try-run').click();await expect(out).toHaveText('Hola Íñigo, 42');
+ await input.fill('Íñigo\nmuchos');await page.getByTestId('ac-try-run').click();await expect(out).toContainText('esperaba un número');await input.fill('Íñigo');await page.getByTestId('ac-try-run').click();await expect(out).toContainText('ya no había');
+ await expect(page.getByTestId('ac-say')).toHaveCount(0);await expect(page.getByTestId('ac-next')).toHaveCount(0);
+ for(const [w,h] of [[360,640],[1366,768]] as const){await page.setViewportSize({width:w,height:h});await out.scrollIntoViewIfNeeded();expect(await page.getByTestId('academy').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);await page.screenshot({path:`artifacts/academy/datos-${w}.png`})}
+});

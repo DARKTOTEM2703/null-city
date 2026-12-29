@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CodeTask } from '../types';
-import { checkReal, type RealRun } from './check';
+import { checkReal, runWith, type RealRun } from './check';
 import { openJava } from './testkit';
 import { pieces, wrapJava } from './wrap';
 
@@ -24,6 +24,9 @@ describe('javac real', () => {
     const ref = 'Scanner t = new Scanner(System.in);\nString n = t.nextLine();\nint k = t.nextInt();\ndouble d = t.nextDouble();\nSystem.out.println(n + "|" + k + "|" + d);';
     const t = small({ ref, cases: [{ label: 'a', input: ['Tía Ñandú', '7', '2.5'] }] });
     expect(await checkReal(t, `import java.util.Scanner;\n${ref}`, run)).toMatchObject({ ok: true });
+    const reader = 'BufferedReader t = new BufferedReader(new InputStreamReader(System.in, "UTF-8"));\nString n = t.readLine();\nint k = Integer.parseInt(t.readLine());\ndouble d = Double.parseDouble(t.readLine());\nSystem.out.println(n + "|" + k + "|" + d);';
+    expect(await checkReal(t, reader, run)).toMatchObject({ ok: true });
+    expect(await runWith(t, ref, ['Ana', '3', '1.5'], run)).toEqual({ text: 'Ana|3|1.5' }); expect(await runWith(t, ref, ['Ana', 'tres'], run)).toMatchObject({ bad: true, text: expect.stringContaining('esperaba un número') });
     const r = await run(wrapJava('Scanner t = new Scanner(System.in);\nint k = t.nextInt();', [{ input: ['hola'] }]).source, 1);
     expect(r).toMatchObject({ ok: true, outs: ['\u0002InputMismatchException'] });
   }, 30000);

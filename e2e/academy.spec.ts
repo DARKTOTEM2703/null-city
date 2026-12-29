@@ -1,6 +1,7 @@
 import {test,expect,type Page}from'@playwright/test';
 import {mkdirSync}from'node:fs';
 import {DISTRICTS}from'../src/academy/levels';
+import {joined}from'../src/academy/judge';
 import type {Task}from'../src/academy/types';
 import {openTool}from'./gameplay-helpers';
 
@@ -55,6 +56,9 @@ test('el cristal de React se dibuja al escribir, se puede tocar y explica lo que
  await code.fill('function Tablero() { return <p>hola</b>; }');await expect(glass.getByText('Se abrió <p> pero se cierra </b>.')).toBeVisible();
  await code.fill(a.ref);await page.getByTestId('ac-run').click();await page.getByTestId('ac-next').click();await code.fill(b.ref);
  await glass.getByLabel('Tarea').fill('Pintar');await glass.getByLabel('Tarea').press('Enter');await expect(glass.getByText('Faltan 1 de 1')).toBeVisible();await glass.getByLabel('Pintar').click();await expect(glass.getByText('Faltan 0 de 1')).toBeVisible();await expect(glass.getByLabel('Pintar')).toBeChecked();await page.screenshot({path:`${OUT}/cristal.png`});
+ // Una foto escrita por quien juega se ve dibujada: el marco nunca sale a la red.
+ const [d,n,photo]=DISTRICTS.slice(20).flatMap(d=>d.levels.flatMap((l,n)=>l.tasks.slice(0,1).flatMap(t=>t.k==='code'&&joined(t,t.ref).includes('barco.png')?[[d.n,n+1,t.ref] as const]:[])))[0];
+ await page.getByTestId('ac-back').click();await page.getByTestId(`ac-d${d}`).click();await page.getByTestId(`ac-l${n}`).click();await code.fill(photo);await expect(glass.locator('img')).toHaveAttribute('src',/^data:image/);
  // Un reloj de verdad, vivo en el cristal.
  await page.getByTestId('ac-back').click();await page.getByTestId('ac-d21').click();await page.getByTestId('ac-l5').click();const r=DISTRICTS[20].levels[4].tasks[0];if(r.k!=='code')throw new Error();await code.fill(r.ref);await expect(glass.getByText('2 s')).toBeVisible({timeout:8000});
  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);expect(await page.getByTestId('academy').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);const f=(await page.getByTestId('ac-glass').boundingBox())!;expect(f.height).toBeGreaterThan(150);expect(f.width).toBeGreaterThan(250);await page.getByTestId('academy').locator('.ac-level').evaluate(e=>e.scrollTo(0,0));await page.screenshot({path:`${OUT}/movil-react.png`});

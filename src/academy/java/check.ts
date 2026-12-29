@@ -21,3 +21,12 @@ export async function checkReal(t: CodeTask, code: string, run: RealRun): Promis
   const off = lights.find((l) => !l.on); if (off) return { ok: false, say: `Compila, pero en «${off.label}» salió ${off.got} y se esperaba ${off.want}.`, lights };
   const miss = rules(t, code); return miss ? { ok: false, say: miss, lights } : { ok: true, say: t.win, lights };
 }
+
+/** Lo que pasa al teclear algo que el programa no esperaba, dicho para quien empieza. */
+export const checkErrors: Record<string, string> = { InputMismatchException: 'El programa esperaba un número y recibió otra cosa.', NoSuchElementException: 'El programa pidió otro dato y ya no había. ¿Falta una línea?', NumberFormatException: 'Ese texto no se puede convertir en número.' };
+/** Corre el programa con datos propios. Sin compilar no hay nada que mostrar. */
+export async function runWith(t: CodeTask, code: string, input: string[], run: RealRun): Promise<{ text: string; bad?: boolean } | null> {
+  const r = await run(wrapJava(joined(t, code), [{ input }]).source, 1); if (!r.ok) return null;
+  const got = readOut(r.outs[0]), said = r.outs[0].split('\u0002')[0].trimEnd();
+  return got.thrown ? { text: [said, checkErrors[got.thrown] ?? `Se lanzó ${got.thrown} y nadie la atrapó.`].filter(Boolean).join('\n'), bad: true } : { text: said || 'El programa terminó sin escribir nada.' };
+}

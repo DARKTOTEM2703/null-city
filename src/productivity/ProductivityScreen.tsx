@@ -1,4 +1,4 @@
-import React,{useCallback,useEffect,useState}from'react';
+import {useCallback,useEffect,useState}from'react';
 import type {Party}from'../game/sessionTypes';
 import {WorkspacePanel}from'../game/WorkspacePanel';
 import {NotebookPanel}from'../game/NotebookPanel';
@@ -28,7 +28,7 @@ export function ProductivityScreen({session,party,onReturn}:{session:Session;par
    {area==='shared'&&party&&<WorkspacePanel token={session.token} room={party.room} playerId={session.playerId} onClose={()=>setArea('agenda')} embedded initialFilter="shared"/>}
    {area==='notebook'&&party&&<NotebookPanel token={session.token} room={party.room} onClose={()=>setArea('agenda')}/>}
    {area==='editor'&&<div className="productivity-card productivity-editor"><small>PRÁCTICA LOCAL · SIN EJECUTAR CÓDIGO EN EL SERVIDOR</small><h2>Editor y laboratorio</h2><p>Plantillas y práctica manual existentes. La ejecución arbitraria de Java permanece deshabilitada.</p><LabWorkbench playerId={session.playerId}/><ManualTraining playerId={session.playerId}/></div>}
-   {area==='voice'&&<VoiceAcademy session={session} room={party?.room} onClose={()=>setArea('agenda')}/>}
+   {area==='voice'&&<VoiceAcademy session={session} onClose={()=>setArea('agenda')}/>}
    {area==='review'&&party&&<div className="productivity-card"><small>RECUPERACIÓN ACTIVA · INGLÉS PROGRESIVO</small><h2>Repasa a tu ritmo</h2><p>Las actividades y vocabulario de Boot Sequence conservan su nivel de inglés independiente. El repaso no cambia monedas ni rachas.</p><BootSequence playerId={session.playerId} token={session.token} roleSlot={party.roleSlot} peerConnected={false} maxLevels={6}/></div>}
    {error&&<p role="alert" className="productivity-error">{error}</p>}
    {!party&&<div className="productivity-card"><h2>Vincula tu partida</h2><p>Entra a la sala privada desde el menú para acceder a tareas compartidas y progreso autenticado.</p></div>}

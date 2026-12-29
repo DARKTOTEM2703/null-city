@@ -3,7 +3,8 @@ import { playLight } from '../game/soundtrack';
 import { DISTRICTS } from './levels';
 import { LevelPlayer } from './LevelPlayer';
 import { CITY, across, addPlayed, loadPlayed, savePlayed, total } from './progress';
-import type { District } from './types';
+import { SESSION, dueNow, loadMarks, mark, saveMarks, taskFor, type Ref } from './review';
+import type { District, Level } from './types';
 import './academy.css';
 
 const HEIGHTS = [7, 9, 6, 8, 10, 7, 9, 11, 8, 6, 12, 8, 7, 9, 8, 13, 9, 7, 10, 14];
@@ -13,15 +14,19 @@ export const nextUp = (played: Record<number, number[]>, river = false) => { for
 /** «La ciudad entera»: 20 distritos, seis niveles cada uno. Cada nivel jugado enciende un piso, y con la ciudad encendida amanece. */
 export function Academy({ playerId, onChanged, onClose }: { playerId: string; onChanged: () => void; onClose: () => void }) {
   const [played, setPlayed] = useState(() => loadPlayed(playerId)), [open, setOpen] = useState<{ d: number; i: number } | null>(null), [pick, setPick] = useState(() => nextUp(loadPlayed(playerId))?.d ?? 1), [party, setParty] = useState(0);
+  const [marks, setMarks] = useState(() => loadMarks(playerId)), [round, setRound] = useState<{ refs: Ref[]; at: number; level: Level } | null>(null), [rested, setRested] = useState(false);
+  const due = dueNow(played, marks, Date.now()), now = round?.refs[round.at];
   const dialog = useRef<HTMLDialogElement>(null), go = useRef<HTMLButtonElement>(null);
   const lit = total(played), district = DISTRICTS[pick - 1], level = open && DISTRICTS[open.d - 1].levels[open.i - 1], next = nextUp(played, pick > CITY);
   // Un <dialog> modal deja lo de atrás inerte, encierra el foco y lo devuelve al cerrar.
   useEffect(() => { const el = dialog.current!; if (!el.open) el.showModal(); return () => el.close(); }, []);
-  useEffect(() => { if (!open) go.current?.focus({ preventScroll: true }); }, [open, pick]);
-  const win = useCallback(() => {
-    if (!open) return; const now = addPlayed(loadPlayed(playerId), open.d, open.i); savePlayed(playerId, now); setPlayed(now); onChanged();
+  useEffect(() => { if (!open && !round) go.current?.focus({ preventScroll: true }); }, [open, round, pick]);
+  const keep = useCallback((r: Ref, misses: number) => { const m = mark(loadMarks(playerId), r, misses, Date.now()); saveMarks(playerId, m); setMarks(m); }, [playerId]);
+  const deal = (refs: Ref[], at: number) => { const r = refs[at], l = DISTRICTS[r.d - 1].levels[r.i - 1]; setRested(false); setRound({ refs, at, level: { ...l, id: `repaso-${l.id}-${Date.now()}`, tasks: [l.tasks[taskFor(marks, r, l.tasks.length)]] } }); };
+  const win = useCallback((misses: number) => {
+    if (!open) return; keep(open, misses); const now = addPlayed(loadPlayed(playerId), open.d, open.i); savePlayed(playerId, now); setPlayed(now); onChanged();
     if (now[open.d]?.length === 6 && played[open.d]?.length !== 6) setParty(open.d);
-  }, [open, playerId, onChanged, played]);
+  }, [open, playerId, onChanged, played, keep]);
   const back = () => { setOpen(null); if (party) { setPick(party); for (let i = 0; i < 6; i++) playLight(i, i * 0.09); } };
   const forward = () => {
     if (!open || party) return back(); // al completar un distrito se vuelve a ver la ciudad
@@ -29,7 +34,7 @@ export function Academy({ playerId, onChanged, onClose }: { playerId: string; on
     if (after) setOpen({ d: open.d, i: after }); else if (open.i < 6) setOpen({ d: open.d, i: open.i + 1 }); else back();
   };
   // Escape sube un paso, aunque el foco se haya perdido al cambiar de vista; y el juego de atrás no oye ninguna tecla.
-  const up = useRef(() => {}); up.current = () => (open ? back() : onClose());
+  const up = useRef(() => {}); up.current = () => (open ? back() : round ? setRound(null) : onClose());
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) up.current(); }
@@ -41,12 +46,15 @@ export function Academy({ playerId, onChanged, onClose }: { playerId: string; on
   return (
     <dialog ref={dialog} className="ac" aria-label="La ciudad entera" data-testid="academy" style={{ '--dawn': lit / 120 } as React.CSSProperties} onCancel={(e) => { e.preventDefault(); up.current(); }} onKeyDown={(e) => e.stopPropagation()}>
       <header className="ac-head">
-        {open ? <button data-testid="ac-back" aria-label="Volver a la ciudad" onClick={back}>←<span> Ciudad</span></button> : <h2>La ciudad entera</h2>}
-        {open ? <nav aria-label={`Niveles de ${district.name}`}><b>{DISTRICTS[open.d - 1].name}</b>{DISTRICTS[open.d - 1].levels.map((l, i) => <button key={l.id} aria-current={open.i === i + 1 ? 'step' : undefined} className={played[open.d]?.includes(i + 1) ? 'lit' : undefined} aria-label={`Nivel ${i + 1}: ${l.name}`} onClick={() => setOpen({ d: open.d, i: i + 1 })}>{i + 1}</button>)}</nav>
+        {round ? <button data-testid="ac-back" aria-label="Volver a la ciudad" onClick={() => setRound(null)}>←<span> Ciudad</span></button> : open ? <button data-testid="ac-back" aria-label="Volver a la ciudad" onClick={back}>←<span> Ciudad</span></button> : <h2>La ciudad entera</h2>}
+        {round ? <p data-testid="ac-round">Repaso <b>{round.at + 1}</b> de {round.refs.length}</p> : open ? <nav aria-label={`Niveles de ${district.name}`}><b>{DISTRICTS[open.d - 1].name}</b>{DISTRICTS[open.d - 1].levels.map((l, i) => <button key={l.id} aria-current={open.i === i + 1 ? 'step' : undefined} className={played[open.d]?.includes(i + 1) ? 'lit' : undefined} aria-label={`Nivel ${i + 1}: ${l.name}`} onClick={() => setOpen({ d: open.d, i: i + 1 })}>{i + 1}</button>)}</nav>
           : <p data-testid="ac-count"><b>{lit}</b> de 120 luces encendidas</p>}
         <button onClick={onClose} data-testid="ac-close">Cerrar</button>
       </header>
-      {open && level ? (
+      {round && now ? (
+        <LevelPlayer key={round.level.id} review district={DISTRICTS[now.d - 1]} level={round.level} played onWin={(misses) => keep(now, misses)} onMap={() => setRound(null)} last={round.at + 1 === round.refs.length}
+          onNext={() => { if (round.at + 1 < round.refs.length) deal(round.refs, round.at + 1); else { setRound(null); setRested(true); } }} />
+      ) : open && level ? (
         <LevelPlayer key={level.id} district={DISTRICTS[open.d - 1]} level={level} played={Boolean(played[open.d]?.includes(open.i))} onWin={win} onNext={forward} onMap={back} last={Boolean(party) || (open.i === 6 && played[open.d]?.length === 6)} />
       ) : (
         <div className="ac-city">
@@ -69,6 +77,8 @@ export function Academy({ playerId, onChanged, onClose }: { playerId: string; on
               <h3>{district.name}<small>{district.topic}</small></h3>
               <p>{party === district.n ? `${district.name} está encendido por completo. Se ve desde tu azotea.` : lit === 120 && pick <= CITY ? 'La ciudad entera está encendida. Amaneció.' : district.place}</p>
               <button ref={go} className="main" data-testid="ac-go" onClick={() => { const i = first(district); setParty(0); setOpen({ d: district.n, i: i < 0 ? 1 : i + 1 }); }}>{first(district) < 0 ? 'Volver a jugarlo' : played[district.n] ? 'Seguir encendiendo' : 'Entrar'}</button>
+              {due.length > 0 && <button data-testid="ac-review" onClick={() => deal(due.slice(0, SESSION), 0)}>Repasar {Math.min(due.length, SESSION) === 1 ? 'un reto' : `${Math.min(due.length, SESSION)} retos`}</button>}
+              {rested && <p role="status" data-testid="ac-rested">Repaso terminado. Lo que salió bien volverá más adelante; lo que costó, antes.</p>}
               {party === district.n && next && <button data-testid="ac-following" onClick={() => { setPick(next.d); setParty(0); }}>Ir a {DISTRICTS[next.d - 1].name}</button>}
             </div>
             <ol>{district.levels.map((l, i) => <li key={l.id}><button className={played[district.n]?.includes(i + 1) ? 'lit' : undefined} data-testid={`ac-l${i + 1}`} onClick={() => { setParty(0); setOpen({ d: district.n, i: i + 1 }); }}><i aria-hidden="true" />{l.name}</button></li>)}</ol>

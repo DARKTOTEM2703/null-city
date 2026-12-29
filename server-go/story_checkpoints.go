@@ -23,7 +23,7 @@ func (h *hub) storyCheckpoint(w http.ResponseWriter, r *http.Request) {
 		checkpoint := "wake"
 		err := h.db.QueryRowContext(r.Context(), `SELECT checkpoint FROM player_story_checkpoints WHERE player_id=$1`, player).Scan(&checkpoint)
 		if err != nil && err != sql.ErrNoRows {
-			http.Error(w, "database error", http.StatusInternalServerError)
+			databaseError(w, err)
 			return
 		}
 		jsonOut(w, http.StatusOK, map[string]string{"checkpoint": checkpoint})
@@ -44,7 +44,7 @@ func (h *hub) storyCheckpoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := h.db.ExecContext(r.Context(), `INSERT INTO player_story_checkpoints(player_id,checkpoint) VALUES($1,$2) ON CONFLICT(player_id) DO UPDATE SET checkpoint=EXCLUDED.checkpoint,updated_at=now()`, player, in.Checkpoint); err != nil {
-		http.Error(w, "database error", http.StatusInternalServerError)
+		databaseError(w, err)
 		return
 	}
 	jsonOut(w, http.StatusOK, map[string]string{"checkpoint": in.Checkpoint})

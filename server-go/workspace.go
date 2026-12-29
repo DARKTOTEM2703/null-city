@@ -1,9 +1,9 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -53,12 +53,7 @@ func validWorkspaceTask(p workspaceTaskPayload) bool {
 	return true
 }
 
-func nullableRoom(p workspaceTaskPayload) any {
-	if p.Visibility == "shared" {
-		return strings.ToUpper(strings.TrimSpace(p.Room))
-	}
-	return nil
-}
+const workspaceUsage = `SELECT count(*),coalesce(sum(octet_length(title)+octet_length(details)),0) FROM workspace_tasks WHERE owner_id=$1 AND id<>$2`
 
 func (h *hub) workspaceTasks(w http.ResponseWriter, r *http.Request) {
 	player, ok := requireUser(w, r, h.db)
@@ -67,94 +62,16 @@ func (h *hub) workspaceTasks(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.Method {
 	case http.MethodGet:
-		room := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("room")))
-		if room != "" {
-			if !validRoom.MatchString(room) {
-				http.Error(w, "invalid room", http.StatusBadRequest)
-				return
-			}
-			member, err := h.roomMember(r.Context(), room, player)
-			if err != nil {
-				http.Error(w, "database error", http.StatusInternalServerError)
-				return
-			}
-			if !member {
-				http.Error(w, "room access denied", http.StatusForbidden)
-				return
-			}
-		}
-		rows, err := h.db.QueryContext(r.Context(), `SELECT id,owner_id,title,details,status,priority,due_on,visibility,created_at,updated_at FROM workspace_tasks WHERE owner_id=$1 OR (visibility='shared' AND room_id=$2) ORDER BY CASE status WHEN 'todo' THEN 1 WHEN 'doing' THEN 2 ELSE 3 END,updated_at DESC LIMIT 200`, player, room)
+		tasks, err := h.listTasks(r, player)
 		if err != nil {
-			http.Error(w, "database error", http.StatusInternalServerError)
+			respondError(w, err)
 			return
 		}
-		defer rows.Close()
-		out := []workspaceTask{}
-		for rows.Next() {
-			var task workspaceTask
-			var due sql.NullTime
-			if err := rows.Scan(&task.ID, &task.OwnerID, &task.Title, &task.Details, &task.Status, &task.Priority, &due, &task.Visibility, &task.CreatedAt, &task.UpdatedAt); err != nil {
-				http.Error(w, "database error", http.StatusInternalServerError)
-				return
-			}
-			if due.Valid {
-				task.DueOn = due.Time.Format("2006-01-02")
-			}
-			task.CanEdit = task.OwnerID == player
-			out = append(out, task)
-		}
-		jsonOut(w, http.StatusOK, out)
+		jsonOut(w, http.StatusOK, tasks)
 	case http.MethodPost:
-		var payload workspaceTaskPayload
-		if !body(w, r, &payload) {
-			return
+		if id, ok := h.saveTask(w, r, player, 0); ok {
+			jsonOut(w, http.StatusCreated, map[string]int64{"id": id})
 		}
-		if !validWorkspaceTask(payload) {
-			http.Error(w, "invalid workspace task", http.StatusBadRequest)
-			return
-		}
-		room := strings.ToUpper(strings.TrimSpace(payload.Room))
-		if payload.Visibility == "shared" {
-			member, err := h.roomMember(r.Context(), room, player)
-			if err != nil || !member {
-				http.Error(w, "room access denied", http.StatusForbidden)
-				return
-			}
-		}
-		var due any
-		if payload.DueOn != "" {
-			due = payload.DueOn
-		}
-		tx, err := h.db.BeginTx(r.Context(), nil)
-		if err != nil {
-			http.Error(w, "database error", http.StatusServiceUnavailable)
-			return
-		}
-		defer tx.Rollback()
-		if _, err = tx.ExecContext(r.Context(), `SELECT pg_advisory_xact_lock(hashtext($1))`, "workspace:"+player); err != nil {
-			http.Error(w, "database error", http.StatusInternalServerError)
-			return
-		}
-		var count, used int
-		if err = tx.QueryRowContext(r.Context(), `SELECT count(*),coalesce(sum(octet_length(title)+octet_length(details)),0) FROM workspace_tasks WHERE owner_id=$1`, player).Scan(&count, &used); err != nil {
-			http.Error(w, "database error", http.StatusInternalServerError)
-			return
-		}
-		if count >= 100 || used+len(payload.Title)+len(payload.Details) > 524288 {
-			http.Error(w, "workspace storage limit reached", http.StatusInsufficientStorage)
-			return
-		}
-		var id int64
-		err = tx.QueryRowContext(r.Context(), `INSERT INTO workspace_tasks(owner_id,room_id,visibility,title,details,status,priority,due_on) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, player, nullableRoom(payload), payload.Visibility, strings.TrimSpace(payload.Title), payload.Details, payload.Status, payload.Priority, due).Scan(&id)
-		if err != nil {
-			http.Error(w, "database error", http.StatusInternalServerError)
-			return
-		}
-		if err = tx.Commit(); err != nil {
-			http.Error(w, "database error", http.StatusInternalServerError)
-			return
-		}
-		jsonOut(w, http.StatusCreated, map[string]int64{"id": id})
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
@@ -165,80 +82,77 @@ func (h *hub) workspaceTaskItem(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, err := strconv.ParseInt(strings.TrimPrefix(r.URL.Path, "/api/workspace/tasks/"), 10, 64)
-	if err != nil || id <= 0 {
-		http.Error(w, "invalid task id", http.StatusBadRequest)
+	id, ok := pathID(w, r, "/api/workspace/tasks/")
+	if !ok {
 		return
 	}
-	if r.Method == http.MethodDelete {
-		result, err := h.db.ExecContext(r.Context(), `DELETE FROM workspace_tasks WHERE id=$1 AND owner_id=$2`, id, player)
-		if err != nil {
-			http.Error(w, "database error", http.StatusInternalServerError)
-			return
+	switch r.Method {
+	case http.MethodDelete:
+		h.deleteOwned(w, r, `DELETE FROM workspace_tasks WHERE id=$1 AND owner_id=$2`, id, player)
+	case http.MethodPut:
+		if _, ok := h.saveTask(w, r, player, id); ok {
+			w.WriteHeader(http.StatusNoContent)
 		}
-		count, _ := result.RowsAffected()
-		if count == 0 {
-			http.NotFound(w, r)
-			return
-		}
-		w.WriteHeader(http.StatusNoContent)
-		return
-	}
-	if r.Method != http.MethodPut {
+	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
 	}
-	var payload workspaceTaskPayload
-	if !body(w, r, &payload) {
-		return
+}
+
+// listTasks devuelve las propias y las que la pareja compartió.
+func (h *hub) listTasks(r *http.Request, player string) ([]workspaceTask, error) {
+	room, err := h.requestedRoom(r, player)
+	if err != nil {
+		return nil, err
 	}
-	if !validWorkspaceTask(payload) {
-		http.Error(w, "invalid workspace task", http.StatusBadRequest)
-		return
+	rows, err := h.db.QueryContext(r.Context(), `SELECT id,owner_id,title,details,status,priority,due_on,visibility,created_at,updated_at FROM workspace_tasks WHERE owner_id=$1 OR (visibility='shared' AND room_id=$2) ORDER BY CASE status WHEN 'todo' THEN 1 WHEN 'doing' THEN 2 ELSE 3 END,updated_at DESC LIMIT 200`, player, room)
+	if err != nil {
+		return nil, err
 	}
-	if payload.Visibility == "shared" {
-		member, err := h.roomMember(r.Context(), strings.ToUpper(strings.TrimSpace(payload.Room)), player)
-		if err != nil || !member {
-			http.Error(w, "room access denied", http.StatusForbidden)
-			return
+	defer rows.Close()
+	out := []workspaceTask{}
+	for rows.Next() {
+		var task workspaceTask
+		var due sql.NullTime
+		if err := rows.Scan(&task.ID, &task.OwnerID, &task.Title, &task.Details, &task.Status, &task.Priority, &due, &task.Visibility, &task.CreatedAt, &task.UpdatedAt); err != nil {
+			return nil, err
 		}
+		if due.Valid {
+			task.DueOn = due.Time.Format("2006-01-02")
+		}
+		task.CanEdit = task.OwnerID == player
+		out = append(out, task)
 	}
-	var due any
-	if payload.DueOn != "" {
-		due = payload.DueOn
+	return out, rows.Err()
+}
+
+// saveTask crea (id 0) o cambia una tarea propia.
+func (h *hub) saveTask(w http.ResponseWriter, r *http.Request, player string, id int64) (int64, bool) {
+	var p workspaceTaskPayload
+	if !body(w, r, &p) {
+		return 0, false
 	}
-	tx, err := h.db.BeginTx(r.Context(), nil)
+	if !validWorkspaceTask(p) {
+		http.Error(w, "invalid workspace task", http.StatusBadRequest)
+		return 0, false
+	}
+	room, err := h.sharedWith(r.Context(), p.Visibility, p.Room, player)
 	if err != nil {
-		http.Error(w, "database error", http.StatusServiceUnavailable)
-		return
+		respondError(w, err)
+		return 0, false
 	}
-	defer tx.Rollback()
-	if _, err = tx.ExecContext(r.Context(), `SELECT pg_advisory_xact_lock(hashtext($1))`, "workspace:"+player); err != nil {
-		http.Error(w, "database error", http.StatusInternalServerError)
-		return
-	}
-	var used int
-	if err = tx.QueryRowContext(r.Context(), `SELECT coalesce(sum(octet_length(title)+octet_length(details)),0) FROM workspace_tasks WHERE owner_id=$1 AND id<>$2`, player, id).Scan(&used); err != nil {
-		http.Error(w, "database error", http.StatusInternalServerError)
-		return
-	}
-	if used+len(payload.Title)+len(payload.Details) > 524288 {
-		http.Error(w, "workspace storage limit reached", http.StatusInsufficientStorage)
-		return
-	}
-	result, err := tx.ExecContext(r.Context(), `UPDATE workspace_tasks SET room_id=$3,visibility=$4,title=$5,details=$6,status=$7,priority=$8,due_on=$9,updated_at=now() WHERE id=$1 AND owner_id=$2`, id, player, nullableRoom(payload), payload.Visibility, strings.TrimSpace(payload.Title), payload.Details, payload.Status, payload.Priority, due)
-	if err != nil {
-		http.Error(w, "database error", http.StatusInternalServerError)
-		return
-	}
-	count, _ := result.RowsAffected()
-	if count == 0 {
-		http.NotFound(w, r)
-		return
-	}
-	if err = tx.Commit(); err != nil {
-		http.Error(w, "database error", http.StatusInternalServerError)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	ok := h.inTx(w, r, func(ctx context.Context, tx *sql.Tx) error {
+		if err := lockKey(ctx, tx, "workspace:"+player); err != nil {
+			return err
+		}
+		if err := roomToStore(ctx, tx, workspaceUsage, player, id, len(p.Title)+len(p.Details), "workspace storage limit reached"); err != nil {
+			return err
+		}
+		fields := []any{player, room, p.Visibility, strings.TrimSpace(p.Title), p.Details, p.Status, p.Priority, optional(p.DueOn)}
+		if id == 0 {
+			return tx.QueryRowContext(ctx, `INSERT INTO workspace_tasks(owner_id,room_id,visibility,title,details,status,priority,due_on) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, fields...).Scan(&id)
+		}
+		result, err := tx.ExecContext(ctx, `UPDATE workspace_tasks SET room_id=$2,visibility=$3,title=$4,details=$5,status=$6,priority=$7,due_on=$8,updated_at=now() WHERE owner_id=$1 AND id=$9`, append(fields, id)...)
+		return mustAffect(result, err, refuse(http.StatusNotFound, "not found"))
+	})
+	return id, ok
 }

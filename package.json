@@ -18,21 +18,20 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
-    "@neon/config": "^1.18.1",
-    "@neon/env": "^2.1.30",
-    "@vitejs/plugin-react": "latest",
     "jszip": "^3.10.2",
-    "phaser": "latest",
-    "react": "latest",
-    "react-dom": "latest",
-    "typescript": "latest",
-    "vite": "latest"
+    "phaser": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@neon/config": "^1.18.1",
     "@playwright/test": "^1.66.1",
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
-    "vitest": "latest"
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.29.1"
 }
