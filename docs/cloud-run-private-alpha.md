@@ -391,3 +391,8 @@ CLOUDSDK_CORE_ACCOUNT=correo@example.com gcloud run services update-traffic null
 
 - Solo frontend: Vercel `dpl_BMCZx4zP1txw7wWfb1AsFQDDxU8T` READY, del commit `f5031e4`. Cloud Run sigue en `null-city-00022-dag` y Neon no cambió. Rollback del frontend: `dpl_6Q8FWJpfA6jB5xoot5RGGxybWjF2`.
 - Antes de publicar: 75 de 75 E2E locales y 380 unitarias. En público: pruebas `@cloud` 2/2, Java en el navegador y los retos nuevos en el sitio, sin usar invitaciones.
+
+## Escenas de los distritos 9 a 20 (29-dic-2026)
+
+- Solo frontend: Vercel `dpl_FR7cq9AFCV7NQtLUGBs6cV4GYHCg` READY, del commit `606262a`. Cloud Run sigue en `null-city-00022-dag` y Neon no cambió. Rollback del frontend: `dpl_BMCZx4zP1txw7wWfb1AsFQDDxU8T`.
+- Antes de publicar: 76 de 76 E2E locales y 380 unitarias. En público: pruebas `@cloud` 2/2, Java en el navegador y las doce escenas en los archivos servidos, sin usar invitaciones.
