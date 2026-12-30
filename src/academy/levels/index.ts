@@ -5,6 +5,7 @@ import * as c from './c';
 import * as d from './d';
 import * as e from './e';
 import * as f from './f';
+import { BACKEND } from './backend';
 import { INCIDENTS } from './incidents';
 import type { District } from '../types';
 const BASE: District[] = [
@@ -31,8 +32,11 @@ const BASE: District[] = [
   f.D21,
   f.D22,
 ];
-/** Cada incidente entra como reto final de su nivel: no cambia el catálogo ni el avance guardado. */
+/** Incidentes y Java de trabajo real entran al final de su nivel: no cambian el catálogo ni el avance guardado. */
 export const DISTRICTS: District[] = BASE.map((d) => ({
   ...d,
-  levels: d.levels.map((l) => (INCIDENTS[l.id] ? { ...l, tasks: [...l.tasks, INCIDENTS[l.id]] } : l)),
+  levels: d.levels.map((l) => {
+    const extra = [...(INCIDENTS[l.id] ? [INCIDENTS[l.id]] : []), ...(BACKEND[l.id] ?? [])];
+    return extra.length ? { ...l, tasks: [...l.tasks, ...extra] } : l;
+  }),
 }));

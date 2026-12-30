@@ -4,6 +4,7 @@ import campaign from '../content/campaign.json';
 import { validateAcross } from '../datavault/sandbox';
 import { gapFits, joined, judgeCode, judgeTrace, shuffled, termFits, traceAnswers } from './judge';
 import { DISTRICTS } from './levels';
+import { BACKEND } from './levels/backend';
 import { INCIDENTS } from './levels/incidents';
 import { CITY, DISTRICTS as COUNT } from './progress';
 import type { Task } from './types';
@@ -153,7 +154,7 @@ describe('niveles de los distritos', () => {
   it('incidentes: todos entran a un nivel y explican cada fallo', () => {
     const levels = new Map(DISTRICTS.flatMap((d) => d.levels.map((l) => [l.id, l] as const)));
     for (const [id, t] of Object.entries(INCIDENTS)) {
-      expect(levels.get(id)?.tasks.at(-1), id).toBe(t);
+      expect(levels.get(id)?.tasks, id).toContain(t);
       if (t.k === 'code') expect(t.hints?.length, id).toBeGreaterThan(0);
       else expect(['pick', 'bug'], id).toContain(t.k);
     }
@@ -175,5 +176,35 @@ describe('niveles de los distritos', () => {
   return true;
 }`;
     for (const code of [merge, discount]) expect(judgeCode(t, code).ok, code).toBe(true);
+  });
+  it('Java de trabajo: cada reto entra a su nivel, el código da pistas y acepta otra forma de resolverlo', () => {
+    const levels = new Map(DISTRICTS.flatMap((d) => d.levels.map((l) => [l.id, l] as const)));
+    for (const [id, tasks] of Object.entries(BACKEND))
+      for (const t of tasks) {
+        expect(levels.get(id)?.tasks, id).toContain(t);
+        if (t.k === 'code') expect(t.hints?.length, id).toBeGreaterThan(0);
+      }
+    const solve = (id: string, from: string, to: string) => {
+      const t = BACKEND[id].find((x) => x.k === 'code');
+      if (t?.k !== 'code') throw new Error(`${id} sin código`);
+      const other = t.ref.replace(from, to);
+      expect(other, id).not.toBe(t.ref);
+      expect(judgeCode(t, other).ok, other).toBe(true);
+    };
+    solve(
+      'D10-N2',
+      'if (vistos.add(id)) total += monto;',
+      'if (!vistos.contains(id)) {\n      vistos.add(id);\n      total += monto;\n    }',
+    );
+    solve(
+      'D12-N5',
+      'ahora < vence && versionToken == versionUsuario',
+      '!(ahora >= vence || versionToken != versionUsuario)',
+    );
+    solve(
+      'D19-N5',
+      'int ms = 100;\n  for (int i = 1; i < intento; i++) ms *= 2;',
+      'int ms = 100 * (int) Math.pow(2, intento - 1);',
+    );
   });
 });

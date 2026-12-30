@@ -9,7 +9,7 @@ Juego web para aprender SQL, ciberseguridad básica y programación, a solas o e
 | Parte | Contenido |
 |---|---|
 | Historia | Capítulo 1, seis misiones de ciberseguridad, final y epílogo |
-| La ciudad entera | 20 distritos, 120 niveles y 254 retos de Java, SQL, web y oficio, con una escena animada por distrito |
+| La ciudad entera | 20 distritos, 120 niveles y 272 retos de Java, SQL, web y oficio, con una escena animada por distrito |
 | Del otro lado del río | 12 niveles opcionales de React, 25 retos |
 | En pareja | Sala privada de dos, movimiento y acciones por WebSocket, apartamento compartido y retos cooperativos |
 | Además | Repaso espaciado, inglés A1–A2, bitácora y tablero de tareas; sin rachas ni castigos |
