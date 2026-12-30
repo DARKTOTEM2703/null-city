@@ -91,7 +91,7 @@ cd server-go && TEST_DATABASE_URL="$DATABASE_URL" go test -race ./...   # solo c
 
 CI corre formato, contenido, build, unitarias y las pruebas del servidor. Las de navegador se corren en local.
 
-Verificación del 30-dic-2026: formato, contenido y build correctos, 394/394 unitarias y `go test -race` con PostgreSQL 16 desechable. Las pruebas de navegador no se ejecutaron en esta revisión.
+Verificación del 30-dic-2026: formato, contenido y build correctos, 403/403 unitarias y `go test -race` con PostgreSQL 16 desechable. Las pruebas de navegador no se ejecutaron en esta revisión.
 
 ## Uso de IA y arte
 
