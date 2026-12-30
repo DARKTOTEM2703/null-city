@@ -1,5 +1,5 @@
 # Solo el backend de Go para Cloud Run. El frontend se publica en Vercel (vercel.json).
-FROM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS server-build
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS server-build
 WORKDIR /src
 COPY server-go/go.mod server-go/go.sum ./
 RUN go mod download
