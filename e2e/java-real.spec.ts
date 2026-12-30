@@ -25,7 +25,7 @@ test('Java real corrige al juego, explica errores y corta un ciclo sin fin', asy
     if (/Content Security|Refused/.test(m.text())) errors.push(m.text());
   });
   page.on('request', (r) => {
-    if (r.url().includes('/java/')) files.push(r.url());
+    if (new URL(r.url()).pathname.startsWith('/java/')) files.push(r.url());
   });
   await enter(page, 'Java');
   await level(page, 2, 5);
@@ -64,7 +64,11 @@ test('Java real corrige al juego, explica errores y corta un ciclo sin fin', asy
   expect(errors).toEqual([]);
 });
 test('sin Java real el juego sigue igual', async ({ page }) => {
-  await page.route('**/java/**', (r) => r.abort());
+  // Solo los archivos del compilador: en desarrollo, el código del juego vive en /src/academy/java/.
+  await page.route(
+    (url) => url.pathname.startsWith('/java/'),
+    (r) => r.abort(),
+  );
   await enter(page, 'Sin Java');
   await level(page, 1, 1);
   const code = page.getByTestId('ac-code');
