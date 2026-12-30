@@ -1479,3 +1479,64 @@
 .ac-trace .no {
   border: 2px dashed #ffb35c;
 }
+/* Laboratorio: una sola columna que se lee igual en el teléfono. */
+.ac-lab {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px max(16px, calc(50% - 380px)) 40px;
+  background: #0f101c;
+}
+.ac-lab details {
+  margin: 0 0 10px;
+}
+.ac-lab summary {
+  min-height: 40px;
+  cursor: pointer;
+}
+.ac-lab pre {
+  max-width: 100%;
+  overflow: auto;
+  padding: 10px 12px;
+  background: #1b1c2e;
+  border-radius: 8px;
+}
+.ac-lab fieldset {
+  min-width: 0;
+  margin: 0 0 14px;
+  border: 1px solid #4a4663;
+  border-radius: 8px;
+}
+.ac-lab label {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  min-height: 40px;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.ac-lab label.mono {
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+}
+.ac-lab button:not(.main, .ac-options button, .ac-keys button) {
+  min-height: 46px;
+  margin: 10px 10px 0 0;
+  padding: 0 16px;
+  background: #0f101c;
+  border: 1px solid #5b5775;
+  border-radius: 8px;
+}
+.ac-lab .main {
+  margin: 10px 10px 0 0;
+}
+.ac-lab .ac-hints {
+  white-space: pre-wrap;
+}
+.ac-lab-cases .ok {
+  color: #8df0b0;
+}
+.ac-lab-cases .no {
+  color: #ffb4a8;
+}

@@ -1,0 +1,45 @@
+import { test, expect } from '@playwright/test';
+import * as lab from '../src/academy/lab/pedido';
+import { openTool } from './gameplay-helpers';
+
+test('laboratorio del pedido duplicado: de principio a fin, a 360 px y con teclado', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/?e2e-canvas');
+  await page.getByTestId('new-game-menu').click();
+  await page.getByTestId('player-name').fill('Lab');
+  await page.getByTestId('create-game').click();
+  await page.getByTestId('recovery-dismiss').click({ force: true });
+  await page.getByTestId('intro-continue').click({ force: true });
+  const d = page.getByRole('dialog', { name: 'Invitación privada' });
+  if (await d.count()) await d.getByRole('button', { name: '×' }).click({ force: true });
+  await openTool(page, 'open-city');
+  await page.setViewportSize({ width: 360, height: 740 });
+  const press = (id: string) => page.getByTestId(id).press('Enter');
+  const fits = () =>
+    page.getByTestId('lab').evaluate((el) => el.scrollWidth - el.clientWidth <= 1 || `sobra ${el.scrollWidth}`);
+  await press('ac-lab');
+  await press('lab-next');
+  expect(await fits()).toBe(true);
+  await press('lab-hint');
+  await press('lab-next');
+  await page.getByTestId(`lab-cause-${lab.CAUSA}`).press('Space');
+  await page.getByTestId(`lab-line-${lab.PRUEBA}`).press('Space');
+  await press('lab-check');
+  expect(await fits()).toBe(true);
+  await press('lab-next');
+  await press('lab-run');
+  await page.getByTestId('ac-code').fill(lab.CODIGO.ref);
+  await page.getByTestId('ac-code').press('Control+Enter');
+  await expect(page.getByTestId('lab-say')).toHaveText(lab.CODIGO.win);
+  expect(await fits()).toBe(true);
+  await page.screenshot({ path: 'artifacts/lab/codigo-360.png' });
+  await press('lab-next');
+  await press(`lab-option-${lab.PRODUCCION.ok}`);
+  await press('lab-next');
+  await expect(page.getByTestId('lab-result')).toHaveText('Resuelto con 1 de 5 pistas.');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('ac-go')).toBeVisible();
+  expect(errors).toEqual([]);
+});

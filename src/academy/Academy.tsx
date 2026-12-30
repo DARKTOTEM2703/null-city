@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { playLight } from '../game/soundtrack';
 import { DISTRICTS } from './levels';
 import { LevelPlayer } from './LevelPlayer';
+import { Lab } from './lab/Lab';
 import { CITY, across, addPlayed, loadPlayed, savePlayed, total } from './progress';
 import { SESSION, dueNow, loadMarks, mark, saveMarks, taskFor, type Ref } from './review';
 import type { District, Level } from './types';
@@ -27,7 +28,8 @@ export function Academy({
   const [played, setPlayed] = useState(() => loadPlayed(playerId)),
     [open, setOpen] = useState<{ d: number; i: number } | null>(null),
     [pick, setPick] = useState(() => nextUp(loadPlayed(playerId))?.d ?? 1),
-    [party, setParty] = useState(0);
+    [party, setParty] = useState(0),
+    [lab, setLab] = useState(false);
   const [marks, setMarks] = useState(() => loadMarks(playerId)),
     [round, setRound] = useState<{ refs: Ref[]; at: number; level: Level } | null>(null),
     [rested, setRested] = useState(false);
@@ -46,8 +48,8 @@ export function Academy({
     return () => el.close();
   }, []);
   useEffect(() => {
-    if (!open && !round) go.current?.focus({ preventScroll: true });
-  }, [open, round, pick]);
+    if (!open && !round && !lab) go.current?.focus({ preventScroll: true });
+  }, [open, round, lab, pick]);
   const keep = useCallback(
     (r: Ref, misses: number) => {
       const m = mark(loadMarks(playerId), r, misses, Date.now());
@@ -94,7 +96,7 @@ export function Academy({
   };
   // Escape sube un paso, aunque el foco se haya perdido al cambiar de vista; y el juego de atrás no oye ninguna tecla.
   const up = useRef(() => {});
-  up.current = () => (open ? back() : round ? setRound(null) : onClose());
+  up.current = () => (lab ? setLab(false) : open ? back() : round ? setRound(null) : onClose());
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -121,7 +123,11 @@ export function Academy({
       onKeyDown={(e) => e.stopPropagation()}
     >
       <header className="ac-head">
-        {round ? (
+        {lab ? (
+          <button data-testid="ac-back" aria-label="Volver a la ciudad" onClick={() => setLab(false)}>
+            ←<span> Ciudad</span>
+          </button>
+        ) : round ? (
           <button data-testid="ac-back" aria-label="Volver a la ciudad" onClick={() => setRound(null)}>
             ←<span> Ciudad</span>
           </button>
@@ -132,7 +138,9 @@ export function Academy({
         ) : (
           <h2>La ciudad entera</h2>
         )}
-        {round ? (
+        {lab ? (
+          <p>El pedido que llegó dos veces</p>
+        ) : round ? (
           <p data-testid="ac-round">
             Repaso <b>{round.at + 1}</b> de {round.refs.length}
           </p>
@@ -160,7 +168,9 @@ export function Academy({
           Cerrar
         </button>
       </header>
-      {round && now ? (
+      {lab ? (
+        <Lab />
+      ) : round && now ? (
         <LevelPlayer
           key={round.level.id}
           review
@@ -289,6 +299,9 @@ export function Academy({
                   Repasar {Math.min(due.length, SESSION) === 1 ? 'un reto' : `${Math.min(due.length, SESSION)} retos`}
                 </button>
               )}
+              <button data-testid="ac-lab" onClick={() => setLab(true)}>
+                Laboratorio: pedido duplicado
+              </button>
               {rested && (
                 <p role="status" data-testid="ac-rested">
                   Repaso terminado. Lo que salió bien volverá más adelante; lo que costó, antes.

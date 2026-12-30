@@ -180,7 +180,7 @@ const PLACES: [Where, string][] = [
 ];
 const TOGETHER: [action: string, name: string][] = [
   ['sit', 'Sentarse juntos'],
-  ['hug-invite', 'Invitar a un abrazo'],
+  ['hug-request', 'Invitar a un abrazo'],
   ['dance', 'Bailar'],
   ['study-pair', 'Estudiar en pareja'],
 ];
