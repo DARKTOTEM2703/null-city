@@ -7,7 +7,7 @@ Este resumen manda. El detalle de cada entrega está en [docs/HISTORIAL.md](docs
 **Se juega y está publicado**
 
 - [x] Capítulo 1, seis misiones de ciberseguridad, final con Eco, epílogo y «Avisos de Eco».
-- [x] La ciudad entera: 20 distritos, 120 niveles y 241 retos.
+- [x] La ciudad entera: 20 distritos, 120 niveles y 254 retos, entre ellos 13 incidentes de ingeniería (pagos repetidos, aislamiento entre empresas, secretos en el historial y agentes de IA, entre otros).
 - [x] Del otro lado del río: 12 niveles opcionales de React y 25 retos.
 - [x] Avance en la cuenta, mapa, inventario, música por lugar y distritos adaptados a teléfono y pantalla grande.
 - [x] Java real en el navegador (javac en WebAssembly, gratis y sin servidor) como segunda opinión en los 78 retos de Java. Todas las referencias dan lo mismo que en el juego. Probado en Chromium de escritorio; falta un teléfono físico, por memoria y descarga (unos 4.5 MB la primera vez).

@@ -4,6 +4,7 @@ import campaign from '../content/campaign.json';
 import { validateAcross } from '../datavault/sandbox';
 import { gapFits, joined, judgeCode, judgeTrace, shuffled, termFits, traceAnswers } from './judge';
 import { DISTRICTS } from './levels';
+import { INCIDENTS } from './levels/incidents';
 import { CITY, DISTRICTS as COUNT } from './progress';
 import type { Task } from './types';
 
@@ -148,5 +149,31 @@ describe('niveles de los distritos', () => {
       expect(t.lines[t.bad]?.trim(), where).toBeTruthy();
       expect(t.miss.length, where).toBeGreaterThan(15);
     }
+  });
+  it('incidentes: todos entran a un nivel y explican cada fallo', () => {
+    const levels = new Map(DISTRICTS.flatMap((d) => d.levels.map((l) => [l.id, l] as const)));
+    for (const [id, t] of Object.entries(INCIDENTS)) {
+      expect(levels.get(id)?.tasks.at(-1), id).toBe(t);
+      if (t.k === 'code') expect(t.hints?.length, id).toBeGreaterThan(0);
+      else expect(['pick', 'bug'], id).toContain(t.k);
+    }
+  });
+  it('el préstamo repetido: sumar por material sirve de varias formas; revisar renglón por renglón, no', () => {
+    const t = INCIDENTS['D12-N3'];
+    if (t.k !== 'code') throw new Error('se esperaba código');
+    const bad = judgeCode(t, t.start);
+    expect(bad.say).toContain('repetido 3 y 3');
+    const merge = t.start
+      .replace('for (', 'Map<String, Integer> van = new HashMap<>();\n  for (')
+      .replace('if (cuantas[i] >', 'van.merge(pieza[i], cuantas[i], (a, b) -> a + b);\n    if (van.get(pieza[i]) >');
+    const discount = `boolean alcanza(String[] pieza, int[] cuantas, Map<String, Integer> hay) {
+  for (int i = 0; i < pieza.length; i++) {
+    int queda = hay.getOrDefault(pieza[i], 0) - cuantas[i];
+    if (queda < 0) return false;
+    hay.put(pieza[i], queda);
+  }
+  return true;
+}`;
+    for (const code of [merge, discount]) expect(judgeCode(t, code).ok, code).toBe(true);
   });
 });
