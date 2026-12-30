@@ -16,6 +16,26 @@ Juego web para aprender SQL, ciberseguridad básica y programación, a solas o e
 
 ![Un reto de Java con su escena](docs/img/reto-java.png)
 
+## El problema
+
+Aprender a programar y asegurar sistemas suele quedarse en leer o ver videos. Aquí cada respuesta tiene una consecuencia visible en una ciudad, y se puede jugar en pareja.
+
+**Estado:** alfa privada desplegada (crear cuenta exige invitación); en desarrollo; sin validación con estudiantes. Detalle por módulo en la [matriz de funciones](docs/FEATURE_MATRIX.md).
+
+## Qué se evalúa de verdad y qué es ejercicio educativo
+
+| Contenido | Cómo se comprueba | ¿Ejecuta la tecnología real? |
+|---|---|---|
+| SQL | PGlite (PostgreSQL en WebAssembly) en el navegador | Sí |
+| Java de los niveles | Intérprete propio; `javac` en WebAssembly como segunda opinión | Parcial: el intérprete no es `javac` |
+| JavaScript y React de los niveles | Intérprete y React pequeños, propios | No son Node ni la librería React |
+| Spring, JPA, Angular, Docker, CI | Completar y elegir código | No se ejecutan |
+| Práctica escrita de Boot Sequence | Sin calificar | No |
+| Proyectos Java del laboratorio | Se descargan | El juego no los ejecuta |
+| Evaluador Java 21 en servidor (`evaluator-java/`) | Ejemplos confiables en local | Desactivado y sin conectar al juego hasta probar su aislamiento |
+
+Terminar un nivel es avance de juego, no certifica dominio.
+
 ## Cómo está hecho
 
 ```mermaid
@@ -70,6 +90,16 @@ cd server-go && TEST_DATABASE_URL="$DATABASE_URL" go test -race ./...   # solo c
 ```
 
 CI corre formato, contenido, build, unitarias y las pruebas del servidor. Las de navegador se corren en local.
+
+Verificación del 30-dic-2026: formato, contenido y build correctos, 394/394 unitarias y `go test -race` con PostgreSQL 16 desechable. Las pruebas de navegador no se ejecutaron en esta revisión.
+
+## Uso de IA y arte
+
+El desarrollo se hizo en gran parte con agentes de IA: 70 de los 79 commits previos a esta documentación llevan marca de coautoría. Las comprobaciones de arriba (pruebas, referencias ejecutadas y comparación con `javac` y Node) son las que sostienen el resultado.
+
+## English summary
+
+A web game for one or two players to learn SQL, basic cybersecurity and programming. React + Phaser client, Go + PostgreSQL authoritative server over WebSockets; learner code runs only in the browser. Private alpha.
 
 ## Límites conocidos
 
