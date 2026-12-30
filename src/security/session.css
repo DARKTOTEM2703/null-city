@@ -179,6 +179,9 @@
     600 15px/1.4 system-ui,
     sans-serif;
 }
+.duo-invite.hug-banner {
+  bottom: calc(150px + env(safe-area-inset-bottom));
+}
 @media (max-width: 680px), (max-height: 520px) {
   .duo-panel {
     top: calc(58px + env(safe-area-inset-top));

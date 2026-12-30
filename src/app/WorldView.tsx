@@ -1,7 +1,8 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { VaultQuest } from '../datavault/VaultQuest';
 import { missionDone } from '../datavault/progress';
 import { AdventureFlow } from '../game/AdventureFlow';
+import { HugBanner } from '../game/HugBanner';
 import { sendWorldAction, type LinkStatus, type Party } from '../game/sessionTypes';
 import type { Preferences } from '../game/SettingsPanel';
 import { LabWorkbench } from '../labs/LabWorkbench';
@@ -65,6 +66,9 @@ export function WorldView({
     lab = panels.has('lab'),
     busy = Boolean(world.talk) || world.endOpen || world.consoleOpen,
     { duo } = world;
+  useEffect(() => {
+    if (!peer) world.dismissHug();
+  }, [peer, world.dismissHug]);
   /** Lo que toda misión en pareja necesita. */
   const shared = {
     roleSlot: party.roleSlot,
@@ -154,6 +158,7 @@ export function WorldView({
           onDone={world.finishStop}
         />
       )}
+      <HugBanner hug={world.hug} onAnswer={world.answerHug} />
       {duo.active && <DuoQuest {...shared} peer={duo.peer} onView={world.setDoorView} onDone={world.finishDuo} />}
       {duo.peer && !duo.active && !duo.snoozed && !world.guided && (
         <div className="duo-invite" role="status" data-testid="duo-invite">
