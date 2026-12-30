@@ -212,6 +212,8 @@ test('en cualquier pantalla se lee, se escribe y se ven las luces, sin nada enci
 });
 
 test('los 20 distritos tienen cada uno su escena, y muestra qué falló', async ({ page }) => {
+  // Sesenta aperturas en tres tamaños: con la máquina ocupada pasa de los 45 s de base.
+  test.setTimeout(120000);
   await page.setViewportSize({ width: 1366, height: 768 });
   await enter(page, 'Nico');
   await openTool(page, 'open-city');
