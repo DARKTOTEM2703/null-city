@@ -65,7 +65,6 @@ export function Apartment(props: Props) {
     pausedRef = useLatest(paused);
   const [place, setPlace] = useState<Place>(props.initialPlace),
     [social, setSocial] = useState(''),
-    [hugInvite, setHugInvite] = useState(false),
     [tiaTalk, setTiaTalk] = useState(false);
   const { nearby, step, finish } = useOnboarding(playerId, mount);
   const home = useHomeState(party, () => signal('apartment-changed'));
@@ -154,7 +153,6 @@ export function Apartment(props: Props) {
     scene,
     go,
     setSocial,
-    setHugInvite,
     refresh: home.refresh,
   });
 
@@ -237,8 +235,6 @@ export function Apartment(props: Props) {
           photoKey={`nullcity-home-photo:${party.room}`}
           peerConnected={peerConnected}
           social={social}
-          hugInvite={hugInvite}
-          setHugInvite={setHugInvite}
           signal={signal}
           shoot={() => scene.current?.takePhoto()}
           startStudy={study}
@@ -272,11 +268,10 @@ type SocialLinks = {
   scene: RefObject<HomeScene | null>;
   go: (place: Place) => void;
   setSocial: (text: string) => void;
-  setHugInvite: (open: boolean) => void;
   refresh: () => void;
 };
 /** Lo que hace la pareja, contado y mostrado. */
-function useSocialEvents({ event, playerId, guided, scene, go, setSocial, setHugInvite, refresh }: SocialLinks) {
+function useSocialEvents({ event, playerId, guided, scene, go, setSocial, refresh }: SocialLinks) {
   const mountedAt = useRef(Date.now());
   useEffect(() => {
     if (!event) return;
@@ -284,14 +279,12 @@ function useSocialEvents({ event, playerId, guided, scene, go, setSocial, setHug
       next = placeOf(event.action),
       pose = POSES[event.action];
     if (event.action === 'hug-invite') {
-      setHugInvite(!own);
       setSocial(
         own
           ? 'Invitación enviada; tu pareja decide si aceptar.'
           : 'Tu pareja te invita a un abrazo. Tú decides si aceptar.',
       );
     } else if (event.action === 'hug-decline') {
-      setHugInvite(false);
       setSocial('Invitación declinada; pueden seguir su paseo con calma.');
     } else if (next) {
       if (guided || event.sequence < mountedAt.current) return;
@@ -301,7 +294,6 @@ function useSocialEvents({ event, playerId, guided, scene, go, setSocial, setHug
       );
     } else if (event.action === 'apartment-changed' || event.action === 'cooperative-reward') refresh();
     else if (pose) {
-      setHugInvite(false);
       scene.current?.react(event.action, own);
       setSocial(own ? `Te pusiste a ${pose[0]}.` : `Tu pareja decidió ${pose[1]}.`);
     }

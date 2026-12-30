@@ -281,31 +281,6 @@
 .apartment-scene {
   image-rendering: pixelated;
 }
-.hug-consent {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  width: 100%;
-  padding: 12px;
-  border: 1px solid #a2647a;
-  background: #2b1e29;
-  color: #f6dce6;
-  font-size: 12px;
-}
-.hug-consent span {
-  width: 100%;
-}
-.hug-consent button {
-  padding: 7px 10px;
-  border: 1px solid #765166;
-  background: #211b29;
-  color: #f4e8f0;
-}
-.hug-consent button:first-of-type {
-  border-color: #65cfc5;
-  color: #a8f8ef;
-}
 .apartment-dialogue {
   display: flex;
   align-items: center;

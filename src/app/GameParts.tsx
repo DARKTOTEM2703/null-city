@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import coupleSprites from '../assets/nullcity-couple-sprites.webp';
 import { sendWorldAction, type LinkStatus, type Party } from '../game/sessionTypes';
+import { togetherActions } from '../game/together';
 import type { Where } from '../story/chapter1';
 import { STREET } from '../story/finale';
 import { invitationLink } from './session';
@@ -178,13 +179,14 @@ const PLACES: [Where, string][] = [
   ['cafe', 'Café Lúmen'],
   ['roof', 'Azotea'],
 ];
-const TOGETHER: [action: string, name: string][] = [
-  ['sit', 'Sentarse juntos'],
-  ['hug-request', 'Invitar a un abrazo'],
-  ['dance', 'Bailar'],
-  ['study-pair', 'Estudiar en pareja'],
-];
-export function SocialMenu({ onTravel, onClose }: { onTravel: (place: Where) => void; onClose: () => void }) {
+type SocialMenuProps = {
+  here: Where;
+  peer: boolean;
+  onTravel: (place: Where) => void;
+  onStudy: () => void;
+  onClose: () => void;
+};
+export function SocialMenu({ here, peer, onTravel, onStudy, onClose }: SocialMenuProps) {
   return (
     <div className="social-shade" role="presentation">
       <section className="social-menu" role="dialog" aria-label="Actividades sociales">
@@ -207,12 +209,23 @@ export function SocialMenu({ onTravel, onClose }: { onTravel: (place: Where) => 
               {name}
             </button>
           ))}
-          {TOGETHER.map(([action, name]) => (
-            <button key={action} onClick={() => sendWorldAction(action)}>
+          {togetherActions(here, peer).map(({ action, name }) => (
+            <button
+              key={action}
+              onClick={() => {
+                sendWorldAction(action);
+                if (action === 'study-pair') onStudy();
+                onClose();
+              }}
+            >
               {name}
             </button>
           ))}
         </div>
+        {here === 'city' && (
+          <p>Para sentarse, bailar o estudiar juntos, vayan al apartamento, al café o a la azotea.</p>
+        )}
+        {!peer && <p>El abrazo aparece cuando tu pareja esté conectada.</p>}
         <p>Las invitaciones afectivas son opcionales y requieren acuerdo. Puedes cerrar este menú cuando quieras.</p>
       </section>
     </div>

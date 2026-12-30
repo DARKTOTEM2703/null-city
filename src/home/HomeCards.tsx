@@ -5,23 +5,12 @@ type RestProps = {
   photoKey: string;
   peerConnected: boolean;
   social: string;
-  hugInvite: boolean;
-  setHugInvite: (open: boolean) => void;
   signal: (action: string) => void;
   shoot: () => string | undefined;
   startStudy: (pair: boolean) => void;
 };
 /** Descansar juntos: nada de aquí afecta el progreso, y el abrazo siempre se pregunta. */
-export function RestCard({
-  photoKey,
-  peerConnected,
-  social,
-  hugInvite,
-  setHugInvite,
-  signal,
-  shoot,
-  startStudy,
-}: RestProps) {
+export function RestCard({ photoKey, peerConnected, social, signal, shoot, startStudy }: RestProps) {
   const [photo, setPhoto] = useState('');
   const takePhoto = () => {
     const image = shoot();
@@ -40,29 +29,6 @@ export function RestCard({
         <button data-testid="hug-together" onClick={() => signal('hug-request')}>
           Invitar a un abrazo
         </button>
-        {hugInvite && (
-          <div className="hug-consent" role="group" aria-label="Invitación de abrazo">
-            <span>¿Te gustaría un abrazo?</span>
-            <button
-              data-testid="hug-accept"
-              onClick={() => {
-                setHugInvite(false);
-                signal('hug-accept');
-              }}
-            >
-              Sí, aceptar
-            </button>
-            <button
-              data-testid="hug-decline"
-              onClick={() => {
-                setHugInvite(false);
-                signal('hug-decline');
-              }}
-            >
-              Ahora no
-            </button>
-          </div>
-        )}
         <button data-testid="dance-together" onClick={() => signal('dance')}>
           Bailar
         </button>

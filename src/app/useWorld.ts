@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { QuestView } from '../datavault/VaultQuest';
 import { missionDone, saveNarrative } from '../datavault/progress';
 import type { WorldAction } from '../game/AdventureFlow';
+import { nextHug, type Hug } from '../game/together';
 import { sendWorldAction } from '../game/sessionTypes';
 import { playCue } from '../game/soundtrack';
 import type { DoorView } from '../security/SessionQuest';
@@ -95,6 +96,7 @@ export function useWorld(session: Session | null, playing: boolean, busyWithCode
     [questGuide, setQuestGuide] = useState<Guide | null>(null),
     [doorView, setDoorView] = useState<DoorView | null>(null),
     [socialEvent, setSocialEvent] = useState<WorldAction>(null),
+    [hug, setHug] = useState<Hug>(null),
     [peerMove, setPeerMove] = useState<PeerMove | null>(null);
   const questZone = useRef<((name: string) => void) | null>(null),
     talkClosedAt = useRef(0);
@@ -162,6 +164,13 @@ export function useWorld(session: Session | null, playing: boolean, busyWithCode
     else if (socialEvent.action === 'inspect-terminal') panels.open('journal');
   }, [socialEvent]);
 
+  // La invitación espera respuesta; los demás avisos del abrazo se retiran solos.
+  useEffect(() => {
+    if (!hug || hug === 'invited') return;
+    const timer = window.setTimeout(() => setHug(null), 5000);
+    return () => clearTimeout(timer);
+  }, [hug]);
+
   /** Vuelve a leer la historia guardada, por ejemplo tras traer la de la cuenta. */
   const reload = useCallback(() => setStory({ id: '', step: 'wake' }), []);
   const closeIntro = () => {
@@ -174,9 +183,15 @@ export function useWorld(session: Session | null, playing: boolean, busyWithCode
       if (beat && playerId !== latest.current.playerKey) duo.setPeer({ ...beat, at: Date.now() });
       return;
     }
+    setHug((now) => nextHug(now, action, playerId === latest.current.playerKey));
     setSocialEvent((last) => ({ action, playerId, data, sequence: Math.max(Date.now(), (last?.sequence ?? 0) + 1) }));
     if (action === 'robot-run') panels.close('journal');
   }, []);
+  const answerHug = (accept: boolean) => {
+    if (sendWorldAction(accept ? 'hug-accept' : 'hug-decline')) setHug(null);
+  };
+  /** La pareja se fue y el servidor olvidó la invitación. */
+  const dismissHug = useCallback(() => setHug(null), []);
   const onMove = useCallback(
     (playerId: string, x: number, y: number, at?: string) =>
       setPeerMove({ playerId, x, y, place: at, sequence: Date.now() }),
@@ -301,6 +316,7 @@ export function useWorld(session: Session | null, playing: boolean, busyWithCode
     ...{ stop, stopPlace, inSession, startStop, finishStop, doneStops, doorView, setDoorView },
     ...{ duo, startDuo, finishDuo, inQuest, consoleOpen, setConsoleOpen, questZone },
     ...{ socialEvent, setSocialEvent, peerMove, onAction, onMove, onZone },
+    ...{ hug, answerHug, dismissHug },
   };
 }
 export type World = ReturnType<typeof useWorld>;

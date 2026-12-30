@@ -105,7 +105,15 @@ export function GameOverlays({ session, party, peer, world, panels, tools, onSuc
           onClose={shut('inventory')}
         />
       )}
-      {has('social') && <SocialMenu onTravel={world.travel} onClose={shut('social')} />}
+      {has('social') && (
+        <SocialMenu
+          here={world.here}
+          peer={peer}
+          onTravel={world.travel}
+          onStudy={() => open('lab')}
+          onClose={shut('social')}
+        />
+      )}
       {has('notebook') && (
         <NotebookPanel token={session.token} room={party.room} onClose={shut('notebook')} evaluation={has('lesson')} />
       )}
