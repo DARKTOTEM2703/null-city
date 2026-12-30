@@ -39,7 +39,7 @@ Precios leídos el 24-dic-2026; volver a comprobarlos antes de crear: [capa grat
 Primero, solo lectura: confirmar que no existe otra VM que ya gaste la capa gratuita.
 
 ```sh
-export CLOUDSDK_CORE_ACCOUNT=correo@example.com
+export CLOUDSDK_CORE_ACCOUNT=<cuenta-personal>
 P=PROYECTO_GCP; R=us-central1; Z=us-central1-a
 gcloud services list --enabled --project=$P --filter='name:compute.googleapis.com'
 gcloud compute instances list --project=$P

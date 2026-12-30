@@ -2,7 +2,7 @@
 
 **Estado vigente (24-dic-2026):** revisión `null-city-00009-zer`, solo backend; detalles en [«Backend sin frontend»](#backend-sin-frontend-24-dic-2026). El resto de este apartado describe el primer despliegue.
 
-**Primer despliegue.** Servicio `null-city`, revisión `null-city-00001-s87`, URL [https://null-city-fgb3wcbcda-uc.a.run.app](https://null-city-fgb3wcbcda-uc.a.run.app), proyecto `PROYECTO_GCP`, región `us-central1`. Las mutaciones GCP se hicieron fijando `CLOUDSDK_CORE_ACCOUNT=correo@example.com`; no se usó una identidad de la empresa. Billing ya estaba enlazado y no se alteró. Se creó un presupuesto mensual de alertas de **MXN 10**, umbrales 50/80/100%; no limita el gasto. `nullcity-alpha` se migró explícitamente (001–007 con checksum), se creó/verificó el rol `nullcity_app` y se guardó su DSN TLS en Secret Manager. Neon `production` no se modificó. La consulta de predeploy encontró 0 cuentas/slots reclamados/sesiones; los dos códigos de alta siguen reservados para los participantes.
+**Primer despliegue.** Servicio `null-city`, revisión `null-city-00001-s87`, URL [https://null-city-fgb3wcbcda-uc.a.run.app](https://null-city-fgb3wcbcda-uc.a.run.app), proyecto `PROYECTO_GCP`, región `us-central1`. Las mutaciones GCP se hicieron fijando `CLOUDSDK_CORE_ACCOUNT=<cuenta-personal>`; no se usó una identidad de la empresa. Billing ya estaba enlazado y no se alteró. Se creó un presupuesto mensual de alertas de **MXN 10**, umbrales 50/80/100%; no limita el gasto. `nullcity-alpha` se migró explícitamente (001–007 con checksum), se creó/verificó el rol `nullcity_app` y se guardó su DSN TLS en Secret Manager. Neon `production` no se modificó. La consulta de predeploy encontró 0 cuentas/slots reclamados/sesiones; los dos códigos de alta siguen reservados para los participantes.
 
 La URL es públicamente alcanzable. El registro exige dos códigos bearer distintos y de un solo uso; solo quedan dos slots. Las salas requieren sesión autenticada e invitación. No se configuró acceso IAM nominal o restricción de red, así que “privada” significa registro restringido y acceso a partidas, no URL oculta. Distribuir cada código a una persona por canal privado; el código de recuperación se muestra una vez al crear cuenta y debe guardarse fuera del navegador.
 
@@ -87,7 +87,7 @@ gcloud artifacts repositories set-cleanup-policies nullcity \
 
 ## Google Cloud desplegado
 
-El usuario creó `PROYECTO_GCP`; `gcloud projects describe` confirmó el ID. La configuración `null-city` debe usar el proyecto `PROYECTO_GCP` y región `us-central1`. La propiedad de cuenta guardada no es estable en este entorno; fijar `CLOUDSDK_CORE_ACCOUNT=correo@example.com` en la terminal de despliegue y comprobar la cuenta antes de mutar. La lectura final de solo consulta indicó `billingEnabled=True`; no se vinculó Billing durante esta fase y no se crearon presupuesto, alertas ni servicios. Una consulta de estado anterior bajo la configuración equivocada de la empresa fue rechazada y no produjo cambios.
+El usuario creó `PROYECTO_GCP`; `gcloud projects describe` confirmó el ID. La configuración `null-city` debe usar el proyecto `PROYECTO_GCP` y región `us-central1`. La propiedad de cuenta guardada no es estable en este entorno; fijar `CLOUDSDK_CORE_ACCOUNT=<cuenta-personal>` en la terminal de despliegue y comprobar la cuenta antes de mutar. La lectura final de solo consulta indicó `billingEnabled=True`; no se vinculó Billing durante esta fase y no se crearon presupuesto, alertas ni servicios. Una consulta de estado anterior bajo la configuración equivocada de la empresa fue rechazada y no produjo cambios.
 
 ```sh
 export PROJECT_ID='PROYECTO_GCP'
@@ -98,9 +98,9 @@ export IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/nullcity:$(git rev-
 export RUN_IDENTITY="nullcity-run@$PROJECT_ID.iam.gserviceaccount.com"
 
 # [CONFIGURACIÓN LOCAL] Cuenta explícita: no confiar en la propiedad mutable de gcloud.
-export CLOUDSDK_CORE_ACCOUNT=correo@example.com
+export CLOUDSDK_CORE_ACCOUNT=<cuenta-personal>
 gcloud config configurations activate null-city
-gcloud config set account correo@example.com --configuration=null-city
+gcloud config set account <cuenta-personal> --configuration=null-city
 gcloud config set project PROYECTO_GCP --configuration=null-city
 gcloud config set run/region us-central1 --configuration=null-city
 gcloud config list --configuration=null-city
@@ -234,7 +234,7 @@ El 20-dic-2026 `GET /`, `/health` y `/health/db` devolvieron HTTP 200; `/health/
 Para obtener cada código en un terminal personal y compartirlo en privado con su participante, sin pegarlo en el chat ni registrarlo en shell history:
 
 ```sh
-export CLOUDSDK_CORE_ACCOUNT=correo@example.com
+export CLOUDSDK_CORE_ACCOUNT=<cuenta-personal>
 gcloud secrets versions access latest --project=PROYECTO_GCP --secret=nullcity-alpha-invite-a
 gcloud secrets versions access latest --project=PROYECTO_GCP --secret=nullcity-alpha-invite-b
 ```
@@ -264,7 +264,7 @@ gcloud run services delete null-city --region=us-central1 --project=PROYECTO_GCP
 
 ## Pendientes que impiden recomendar el despliegue inmediato
 
-- El acceso y despliegue se hicieron con la identidad personal fijada por variable de entorno; no se realizaron mutaciones con una identidad de la empresa. La configuración guardada de gcloud puede revertir a la empresa, así que mantener `CLOUDSDK_CORE_ACCOUNT=correo@example.com` en cada comando GCP.
+- El acceso y despliegue se hicieron con la identidad personal fijada por variable de entorno; no se realizaron mutaciones con una identidad de la empresa. La configuración guardada de gcloud puede revertir a la empresa, así que mantener `CLOUDSDK_CORE_ACCOUNT=<cuenta-personal>` en cada comando GCP.
 - Latencia real desde ambos jugadores y uso real del proyecto Neon no medidos.
 - Los códigos de alta y recuperación son credenciales bearer, no identidad nominal. CSP/XSS y límites locales están implementados; falta validar el proxy real de Cloud Run y la experiencia organizativa de resguardo de recuperación.
 - `migrate-cloud`/`revoke-alpha-invite` usan la conexión directa de `nullcity-alpha` (`neondb`) con TLS `verify-full`, host fijado y opt-in. `migrate-cloud` se ejecutó explícitamente; migraciones 001–007 y checksums se verificaron en esa branch y en PostgreSQL local TLS.
@@ -312,7 +312,7 @@ No se midió uso real antes/después de CDN ni se certifica ahorro GCP: cualquie
 Rollback inmediato:
 
 ```sh
-CLOUDSDK_CORE_ACCOUNT=correo@example.com gcloud run services update-traffic null-city \
+CLOUDSDK_CORE_ACCOUNT=<cuenta-personal> gcloud run services update-traffic null-city \
   --project=PROYECTO_GCP --region=us-central1 --to-revisions=null-city-00007-dow=100
 ```
 
