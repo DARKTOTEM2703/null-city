@@ -60,14 +60,14 @@ func validNotebookPayload(p notebookPayload) bool {
 	if !allowedCategory[p.Category] || !allowedLanguage[p.Language] || p.Visibility != "private" && p.Visibility != "shared" {
 		return false
 	}
-	if !utf8.ValidString(p.Title) || !utf8.ValidString(p.Body) || strings.ContainsRune(p.Title, '\x00') || strings.ContainsRune(p.Body, '\x00') || len([]byte(strings.TrimSpace(p.Title))) == 0 || len([]byte(p.Title)) > 120 || len([]byte(p.Body)) > 6000 || len(p.Tags) > 10 || len([]byte(p.Concept)) > 100 {
+	if !utf8.ValidString(p.Title) || !utf8.ValidString(p.Body) || strings.ContainsRune(p.Title, '\x00') || strings.ContainsRune(p.Body, '\x00') || len([]byte(strings.TrimSpace(p.Title))) == 0 || utf8.RuneCountInString(p.Title) > 120 || len([]byte(p.Body)) > 6000 || len(p.Tags) > 10 || utf8.RuneCountInString(p.Concept) > 100 {
 		return false
 	}
 	if p.District != nil && (*p.District < 1 || *p.District > 20) || p.Level != nil && (*p.Level < 1 || *p.Level > 6) {
 		return false
 	}
 	for _, tag := range p.Tags {
-		if !utf8.ValidString(tag) || len([]byte(tag)) == 0 || len([]byte(tag)) > 32 || strings.ContainsRune(tag, '\x00') {
+		if !utf8.ValidString(tag) || len([]byte(tag)) == 0 || utf8.RuneCountInString(tag) > 32 || strings.ContainsRune(tag, '\x00') {
 			return false
 		}
 	}

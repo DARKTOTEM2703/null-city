@@ -258,6 +258,11 @@ func (h *hub) apartmentPurchase(w http.ResponseWriter, r *http.Request) {
 		respondError(w, err)
 		return
 	}
+	// Si las dos personas compran a la vez, la segunda espera aquí y ve que ya está desbloqueado.
+	if _, err = tx.ExecContext(r.Context(), `SELECT 1 FROM game_rooms WHERE id=$1 FOR UPDATE`, in.Room); err != nil {
+		databaseError(w, err)
+		return
+	}
 	var already bool
 	if err = tx.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM room_apartment_unlocks WHERE room_id=$1 AND item_id=$2)`, in.Room, in.ItemID).Scan(&already); err != nil {
 		databaseError(w, err)

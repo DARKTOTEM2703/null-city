@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"unicode/utf8"
 )
 
 // Cuentas: alta con invitación, sesión, perfil y recuperación.
@@ -109,7 +110,7 @@ func (h *hub) users(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Name = strings.TrimSpace(in.Name)
-	if len(in.Name) < 1 || len(in.Name) > 40 {
+	if in.Name == "" || !storable(in.Name) || utf8.RuneCountInString(in.Name) > 40 {
 		http.Error(w, "invalid profile", 400)
 		return
 	}

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { callJson, type CallInit } from '../api';
+import { clipBytes } from '../text';
 import './workspace.css';
 
 type Task = {
@@ -176,7 +177,7 @@ export function WorkspacePanel({
               <textarea
                 maxLength={3000}
                 value={draft.details}
-                onChange={(e) => setDraft({ ...draft, details: e.target.value })}
+                onChange={(e) => setDraft({ ...draft, details: clipBytes(e.target.value, 3000, draft.details) })}
                 placeholder="Notas breves y accionables"
               />
             </label>

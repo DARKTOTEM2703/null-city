@@ -173,7 +173,7 @@
   width: 100%;
   min-width: 0;
 }
-.journal-editor > textarea,
+.journal-editor > fieldset > textarea,
 .recall-card textarea {
   width: 100%;
   min-height: 180px;

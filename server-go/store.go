@@ -72,6 +72,9 @@ func optional(value string) any {
 	return value
 }
 
+// storable dice si PostgreSQL acepta el texto: el byte cero lo rechaza y acabaría en un 500.
+func storable(value string) bool { return !strings.ContainsRune(value, '\x00') }
+
 func roomCode(value string) string { return strings.ToUpper(strings.TrimSpace(value)) }
 
 // querier es la base o una transacción abierta.
