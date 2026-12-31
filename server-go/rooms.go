@@ -92,6 +92,21 @@ func lockInvitedRoom(ctx context.Context, tx *sql.Tx, room, invite string) (owne
 	return owner, err
 }
 
+// roomSignupDays es el plazo en que la invitación de una sala sirve para crear una cuenta sin código alfa.
+// Entrar con una cuenta que ya existe no caduca.
+const roomSignupDays = 7
+
+func recentRoom(ctx context.Context, tx *sql.Tx, room string) error {
+	var recent bool
+	if err := tx.QueryRowContext(ctx, `SELECT created_at > now() - make_interval(days => $2) FROM game_rooms WHERE id=$1`, room, roomSignupDays).Scan(&recent); err != nil {
+		return err
+	}
+	if !recent {
+		return refuse(http.StatusForbidden, "room invitation expired")
+	}
+	return nil
+}
+
 // takeSeat exige la sala apartada con lockInvitedRoom.
 func takeSeat(ctx context.Context, tx *sql.Tx, room, player string) error {
 	if err := hasFreeSeat(ctx, tx, room); err != nil {

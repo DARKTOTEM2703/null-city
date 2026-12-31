@@ -35,6 +35,11 @@ public final class JavaEvaluatorServer {
         System.out.println("Java evaluator loopback service started; execution=" + (enabled ? "enabled" : "disabled"));
     }
 
+    /** Una página web siempre manda Origin en un POST; con DNS rebinding el Host no es el de loopback. */
+    static boolean localRequest(String origin, String host) {
+        return origin == null && host != null && host.matches("(?i)(127\\.0\\.0\\.1|localhost)(:\\d{1,5})?");
+    }
+
     private void health(HttpExchange exchange) throws IOException {
         if (!"GET".equals(exchange.getRequestMethod())) { respond(exchange, 405, "{\"error\":\"Método no permitido.\"}"); return; }
         String reason = enabled ? "Sandbox de Java 21 habilitado después de la aceptación." :
@@ -44,6 +49,9 @@ public final class JavaEvaluatorServer {
 
     private void evaluate(HttpExchange exchange) throws IOException {
         if (!"POST".equals(exchange.getRequestMethod())) { respond(exchange, 405, "{\"error\":\"Método no permitido.\"}"); return; }
+        if (!localRequest(exchange.getRequestHeaders().getFirst("Origin"), exchange.getRequestHeaders().getFirst("Host"))) {
+            respond(exchange, 403, "{\"error\":\"Solo se aceptan peticiones locales.\"}"); return;
+        }
         if (!enabled) {
             respond(exchange, 503, "{\"status\":\"disabled\",\"message\":\"La ejecución Java sigue deshabilitada porque el aislamiento no está aprobado. El código enviado no se leyó, compiló ni ejecutó.\"}");
             return;

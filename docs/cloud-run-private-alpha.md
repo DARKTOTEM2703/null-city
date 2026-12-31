@@ -10,7 +10,7 @@ Cloud Run sirve Phaser, REST y WebSocket bajo un origen HTTPS. La revisión acti
 
 ## Diseño preparado
 
-El repositorio privado `DARKTOTEM2703/null-city` está publicado en GitHub, rama `main`. `.env.local`, `.neon`, capturas y artefactos no están versionados; `gitleaks` reportó `no leaks found`. Cloud Run, Artifact Registry y Secret Manager están habilitados. Artifact Registry contiene la imagen indicada arriba y la service account `nullcity-run` solo tiene acceso a los secretos necesarios.
+El repositorio `DARKTOTEM2703/null-city` es público y está publicado en GitHub, rama `main`. `.env.local`, `.neon`, capturas y artefactos no están versionados; `gitleaks` reportó `no leaks found`. Cloud Run, Artifact Registry y Secret Manager están habilitados. Artifact Registry contiene la imagen indicada arriba y la service account `nullcity-run` solo tiene acceso a los secretos necesarios.
 
 - **Cambio del 24-dic-2026 (desplegado en `null-city-00009-zer`):** el `Dockerfile` compila solo `server-go/`, sin Node ni frontend; `/` responde 404 y los orígenes externos se autorizan con `NULLCITY_ALLOWED_ORIGINS` (además se acepta el propio host del backend). La URL de Cloud Run ya no muestra el juego; se usa solo Vercel. `e2e/production-alpha.spec.ts` necesita un frontend aparte cuyo origen esté en esa variable. Los puntos siguientes describen la imagen anterior, conservada para rollback.
 - Un contenedor `nullcity` multi-stage: Node 24 + pnpm 11.29.1 compila React/Phaser/TypeScript; Go 1.27 compila el servidor con los archivos Vite embebidos en el binario. El runtime es Distroless Debian 12 `nonroot`. Las cuatro imágenes base están fijadas por digest y `pnpm-lock.yaml`/`go.sum` se respetan.
@@ -56,7 +56,7 @@ Costos adicionales y supuestos:
 
 ## Presupuesto y reducción de gasto
 
-Se creó un presupuesto mensual de **MXN 10** (la moneda de la cuenta) en Billing account `0121A8-3781AD-FE2E22`, filtrado al proyecto `PROYECTO_GCP`, con umbrales 50/80/100. ID: `45733a9f-3ad7-4228-b6fc-c3e987177fa8`. Sin canales explícitos, Billing notifica a los usuarios con roles Billing Account Administrator/User. Las alertas no limitan consumo y pueden retrasarse; MXN 10 es un umbral de alerta bajo, no se debe interpretar como límite mensual.
+Se creó un presupuesto mensual de **MXN 10** (la moneda de la cuenta) en Billing account `ID_CUENTA_FACTURACION`, filtrado al proyecto `PROYECTO_GCP`, con umbrales 50/80/100. ID: `ID_PRESUPUESTO`. Sin canales explícitos, Billing notifica a los usuarios con roles Billing Account Administrator/User. Las alertas no limitan consumo y pueden retrasarse; MXN 10 es un umbral de alerta bajo, no se debe interpretar como límite mensual.
 
 ```sh
 gcloud billing budgets create \
@@ -164,13 +164,13 @@ La migración fue autorizada, revisada y ejecutada en `nullcity-alpha` tras prob
 read -r -s -p 'Neon migration URL exacta: ' MIGRATION_DATABASE_URL; printf '\n'
 ALLOW_CLOUD_MIGRATIONS=YES \
 MIGRATION_DATABASE_URL="$MIGRATION_DATABASE_URL" \
-MIGRATION_EXPECTED_HOST='ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech' \
+MIGRATION_EXPECTED_HOST='HOST_NEON_ALPHA' \
 MIGRATION_EXPECTED_DATABASE='neondb' \
 go run . migrate-cloud
 unset MIGRATION_DATABASE_URL
 ```
 
-El host/base son identificadores no secretos. El comando codifica el host de alfa y rechaza production, host distinto y pooler. Nunca migrar desde el `ENTRYPOINT` normal.
+El host/base son identificadores no secretos. El código guarda solo la huella SHA-256 del host de alfa y rechaza production, host distinto y pooler. Nunca migrar desde el `ENTRYPOINT` normal.
 
 ### Revocar un código alfa
 
@@ -187,7 +187,7 @@ DATABASE_URL="$DATABASE_URL" \
 NULLCITY_ALPHA_INVITE_A="$NULLCITY_ALPHA_INVITE_A" \
 NULLCITY_ALPHA_INVITE_B="$NULLCITY_ALPHA_INVITE_B" \
 NULLCITY_ALPHA_INVITE_TO_REVOKE="$NULLCITY_ALPHA_INVITE_TO_REVOKE" \
-MIGRATION_EXPECTED_HOST='ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech' \
+MIGRATION_EXPECTED_HOST='HOST_NEON_ALPHA' \
 MIGRATION_EXPECTED_DATABASE='neondb' \
 go run . revoke-alpha-invite
 unset DATABASE_URL NULLCITY_ALPHA_INVITE_A NULLCITY_ALPHA_INVITE_B NULLCITY_ALPHA_INVITE_TO_REVOKE
@@ -276,7 +276,7 @@ gcloud run services delete null-city --region=us-central1 --project=PROYECTO_GCP
 
 Se desplegó el frontend estático del repositorio a Vercel Hobby personal (`darktotem2703`), proyecto `null-city`, equipo `darktotem2703s-projects`. El deployment `dpl_7onpzZ1NbTgs6J94hMWwGWTnXVTF` quedó READY y alias de producción `https://null-city-tau.vercel.app`. La cuenta ya estaba autenticada con Vercel CLI. La URL pública respondió 200; el origen sólo hospeda recursos estáticos. No se contrataron add-ons/planes.
 
-Antes de crear la revisión Go se leyó la branch Neon de forma explícita: proyecto `ID_PRIVADO`, branch `nullcity-alpha` `ID_PRIVADO`, base `neondb`, host `ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech`. El host de `production` es diferente. Ledger previo 001–008; se presentó el pendiente exacto `009_workspace_tasks.sql` con SHA-256 `7825e3b0d46054d3a7d26b91ca7fa92175ad1d24610c4bd4e41438e2f48bbfff`. Se aplicó solo con `migrate-cloud`, opt-in explícito y TLS `verify-full`; ledger posterior registra 001–009 con ese checksum y grants de SELECT/INSERT/UPDATE/DELETE más USAGE de secuencia para `nullcity_app`. Neon `production` no fue modificado.
+Antes de crear la revisión Go se leyó la branch Neon de forma explícita: proyecto `ID_PRIVADO`, branch `nullcity-alpha` `ID_PRIVADO`, base `neondb`, host `HOST_NEON_ALPHA`. El host de `production` es diferente. Ledger previo 001–008; se presentó el pendiente exacto `009_workspace_tasks.sql` con SHA-256 `7825e3b0d46054d3a7d26b91ca7fa92175ad1d24610c4bd4e41438e2f48bbfff`. Se aplicó solo con `migrate-cloud`, opt-in explícito y TLS `verify-full`; ledger posterior registra 001–009 con ese checksum y grants de SELECT/INSERT/UPDATE/DELETE más USAGE de secuencia para `nullcity_app`. Neon `production` no fue modificado.
 
 La imagen local `ID_PRIVADO` pasó build, Go `-race`, migraciones locales 001–009 y E2E cross-origin 5/5 contra PostgreSQL disposable. Se subió al Artifact Registry existente con digest `sha256:867f19ccfe099001e182706befb0c6349d10f2848bcd308834d37caa25b95bf2`. Cloud Run creó `null-city-00003-zek` con 1 vCPU/512 MiB, min 0/max 1, concurrency 20, timeout 3600, `APP_ENV=production`, mismo service account/secrets y `NULLCITY_ALLOWED_ORIGINS=https://null-city-tau.vercel.app`. Primero se etiquetó sin tráfico, se verificaron health/DB, CORS y handshake WSS, luego pasó a 100%. La revisión `null-city-00002-pb8` sigue preservada para rollback.
 
@@ -294,7 +294,7 @@ No se midió uso real antes/después de CDN ni se certifica ahorro GCP: cualquie
 
 ## Despliegue de Data Vault (21-dic-2026)
 
-- Neon `nullcity-alpha` (host `ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech`, `neondb`): se aplicó solo `010_story_checkpoints.sql` con `migrate-cloud` (SHA-256 `1fb992d32065a135575024c8d4c6808cd285dcf30d9823981e860e15c9ff385a`); ledger 001–010 y grants `INSERT/SELECT/UPDATE` para `nullcity_app` en `player_story_checkpoints`. `production` no se modificó.
+- Neon `nullcity-alpha` (host `HOST_NEON_ALPHA`, `neondb`): se aplicó solo `010_story_checkpoints.sql` con `migrate-cloud` (SHA-256 `1fb992d32065a135575024c8d4c6808cd285dcf30d9823981e860e15c9ff385a`); ledger 001–010 y grants `INSERT/SELECT/UPDATE` para `nullcity_app` en `player_story_checkpoints`. `production` no se modificó.
 - Imagen `datavault-a9c85adeb23e`, digest `sha256:6ab1c324f91fdbfb35824c1e442cc18b77c62d04c977bbd7a2a17b61e476290b`. Revisión `null-city-00005-rey` (la 00004 falló al crearse por un tag demasiado corto y no sirvió tráfico). Se verificó sin tráfico (`/`, `/health`, `/health/db` 200; API sin token 401; CORS 204 solo para el origen Vercel; WSS 101; 1 vCPU, 512 MiB, concurrency 20, timeout 3600, maxScale 1; secretos como referencias) y luego pasó a 100%. `null-city-00003-zek` queda para rollback: `gcloud run services update-traffic null-city --project=PROYECTO_GCP --region=us-central1 --to-revisions=null-city-00003-zek=100`.
 - Vercel: deployment `dpl_ETX1whrXucrAYReECqG2fRPR6MRb` READY en el alias `https://null-city-tau.vercel.app`; el chunk de Data Vault y su Worker responden 200 con `worker-src 'self' blob:`. `e2e/vercel-cloud-origin.spec.ts` remoto 1/1.
 - No probado en remoto: la misión con cuentas reales (para no consumir las dos invitaciones) ni rendimiento en equipos reales.
