@@ -117,7 +117,9 @@ final class SandboxedJavaRunner {
         c.addAll(List.of("--ro-bind", isolation.javaHome(), "/jdk", "--proc", "/proc", "--dev", "/dev",
             "--size", "33554432", "--tmpfs", "/work", "--dir", "/input",
             "--ro-bind", inputFile.toString(), "/input/" + inputFile.getFileName(),
-            "--size", "8388608", "--tmpfs", "/tmp", "--chdir", "/work", "--"));
+            "--size", "8388608", "--tmpfs", "/tmp",
+            // Solo /work y /tmp, con tamaño acotado, quedan escribibles.
+            "--remount-ro", "/dev", "--remount-ro", "/", "--chdir", "/work", "--"));
         return c;
     }
 

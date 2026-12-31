@@ -2,7 +2,7 @@
 
 ## Repositorio fuente
 
-Código versionado en el repositorio privado `DARKTOTEM2703/null-city`, rama `main`. `.env.local`, `.neon`, `node_modules`, `dist`, Playwright results, screenshots y outputs generados están ignorados. `gitleaks` no encontró secretos en el commit inicial.
+Código versionado en el repositorio público `DARKTOTEM2703/null-city`, rama `main`. `.env.local`, `.neon`, `node_modules`, `dist`, Playwright results, screenshots y outputs generados están ignorados. `gitleaks` no encontró secretos en el commit inicial.
 
 ## Alfa privada en Cloud Run (desplegada)
 

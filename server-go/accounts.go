@@ -115,11 +115,13 @@ func (h *hub) users(w http.ResponseWriter, r *http.Request) {
 	}
 	guest := validRoom.MatchString(roomCode(in.Room)) && len(in.InviteToken) == 64
 	slot := 0
+	invitedOnly := false // Alta sin código alfa, solo con la invitación de sala.
 	if signupCodeConfigured() {
 		if slot = alphaInviteSlot(in.SignupCode); slot == 0 && !guest {
 			http.Error(w, "valid unused alpha invitation or private room invitation required", http.StatusForbidden)
 			return
 		}
+		invitedOnly = slot == 0
 	}
 	idEntropy, e1 := randomToken(16)
 	token, e2 := randomToken(32)
@@ -135,6 +137,11 @@ func (h *hub) users(w http.ResponseWriter, r *http.Request) {
 			out["room"], out["roleSlot"] = roomCode(in.Room), "guest"
 			if _, err = lockInvitedRoom(ctx, tx, out["room"], in.InviteToken); err != nil {
 				return err
+			}
+			if invitedOnly {
+				if err = recentRoom(ctx, tx, out["room"]); err != nil {
+					return err
+				}
 			}
 			if err = hasFreeSeat(ctx, tx, out["room"]); err != nil {
 				return err

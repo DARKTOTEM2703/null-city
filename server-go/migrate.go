@@ -22,7 +22,8 @@ import (
 //go:embed migrations/*.sql
 var migrationFiles embed.FS
 
-const alphaBranchMigrationHost = "ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech"
+// Huella SHA-256 (en minúsculas) del único host de Neon donde se permite migrar; el nombre no se publica.
+var alphaBranchMigrationHostHash = "a61f7956ab5cd687cc65cd1028568549f5007b5ff436fac9233a098eb1640bbb"
 
 func migrate(ctx context.Context, db *sql.DB) error {
 	if _, e := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations(version text PRIMARY KEY, checksum text, applied_at timestamptz NOT NULL DEFAULT now())`); e != nil {
@@ -149,7 +150,7 @@ func validateCloudMigrationTarget(raw string, acknowledged bool, expectedHost, e
 		return err
 	}
 	u, _ := url.Parse(raw)
-	if !strings.EqualFold(expectedHost, alphaBranchMigrationHost) || !strings.EqualFold(u.Hostname(), alphaBranchMigrationHost) || strings.Contains(strings.ToLower(u.Hostname()), "-pooler") || expectedDatabase == "" || strings.TrimPrefix(u.Path, "/") != expectedDatabase {
+	if !strings.EqualFold(expectedHost, u.Hostname()) || hashToken(strings.ToLower(u.Hostname())) != alphaBranchMigrationHostHash || strings.Contains(strings.ToLower(u.Hostname()), "-pooler") || expectedDatabase == "" || strings.TrimPrefix(u.Path, "/") != expectedDatabase {
 		return errors.New("migration URL does not match the explicitly expected Neon host and database")
 	}
 	return nil

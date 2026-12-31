@@ -237,7 +237,11 @@ func TestProductionDatabaseRequiresVerifiedTLSAndRemoteDNS(t *testing.T) {
 }
 
 func TestCloudMigrationRequiresTwoPartExplicitTargetAcknowledgement(t *testing.T) {
-	const dsn = "postgres://player:secret@ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech/game?sslmode=verify-full"
+	const alphaBranchMigrationHost = "ep-alpha-example.us-east-2.aws.neon.tech"
+	const dsn = "postgres://player:secret@" + alphaBranchMigrationHost + "/game?sslmode=verify-full"
+	original := alphaBranchMigrationHostHash
+	alphaBranchMigrationHostHash = hashToken(alphaBranchMigrationHost)
+	defer func() { alphaBranchMigrationHostHash = original }()
 	if err := validateCloudMigrationTarget(dsn, false, alphaBranchMigrationHost, "game"); err == nil {
 		t.Fatal("remote migration accepted without explicit acknowledgement")
 	}
@@ -250,7 +254,7 @@ func TestCloudMigrationRequiresTwoPartExplicitTargetAcknowledgement(t *testing.T
 	if err := validateCloudMigrationTarget(dsn, true, alphaBranchMigrationHost, "game"); err != nil {
 		t.Fatalf("expected target rejected: %v", err)
 	}
-	pooled := strings.Replace(dsn, "ep-cool-block-bnfn062k.c-10.us-east-2.aws.neon.tech", "ep-cool-block-bnfn062k-pooler.c-10.us-east-2.aws.neon.tech", 1)
+	pooled := strings.Replace(dsn, "ep-alpha-example", "ep-alpha-example-pooler", 1)
 	if err := validateCloudMigrationTarget(pooled, true, alphaBranchMigrationHost, "game"); err == nil {
 		t.Fatal("pooled Neon connection accepted for migrations")
 	}

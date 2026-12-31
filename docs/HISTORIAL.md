@@ -13,7 +13,7 @@ Lo que se hizo y se comprobó en cada entrega, tal como se escribió ese día. E
 
 ## Alfa privada en GCP — desplegada y verificada parcialmente
 
-- [x] Código publicado en GitHub como repositorio privado `DARKTOTEM2703/null-city`, rama `main`; `gitleaks` no detectó secretos entre los archivos versionados.
+- [x] Código publicado en GitHub como repositorio `DARKTOTEM2703/null-city` (hoy público), rama `main`; `gitleaks` no detectó secretos entre los archivos versionados.
 - [x] Docker multi-stage con pnpm, Go, estáticos embebidos y runtime distroless no root; `PORT` se respeta y el evaluador Java está fuera de la imagen.
 - [x] Same-origin en producción para REST/WebSocket; sin URL localhost en el bundle compilado.
 - [x] Build de imagen local y Playwright 3/3 contra esa imagen: dos sesiones con movimiento/continuidad, caída/reconexión WebSocket, rechazo de tercero y laboratorio PGlite. PostgreSQL fue local desechable. `go test -race ./...`, `pnpm build`, `pnpm content:check` y fixtures Java confiables/concurrentes pasaron.
