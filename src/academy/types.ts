@@ -64,6 +64,7 @@ export type Level = {
   /** Qué está pasando en el distrito. */ say: string;
   learn: { text: string; code: string };
   tasks: Task[];
+  /** Lenguaje del ejemplo cuando no se deduce del distrito. */ lang?: 'java' | 'js' | 'sql';
 };
 export type District = {
   n: number;

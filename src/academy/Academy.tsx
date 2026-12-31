@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { playLight } from '../game/soundtrack';
 import { DISTRICTS } from './levels';
+import { FALLOS, FALLOS_PLACE } from './levels/fallos';
 import { LevelPlayer } from './LevelPlayer';
 import { Lab } from './lab/Lab';
-import { CITY, across, addPlayed, loadPlayed, savePlayed, total } from './progress';
+import { CITY, across, addPlayed, loadFixed, loadPlayed, saveFixed, savePlayed, total } from './progress';
 import { SESSION, dueNow, loadMarks, mark, saveMarks, taskFor, type Ref } from './review';
 import type { District, Level } from './types';
 import './academy.css';
@@ -29,7 +30,19 @@ export function Academy({
     [open, setOpen] = useState<{ d: number; i: number } | null>(null),
     [pick, setPick] = useState(() => nextUp(loadPlayed(playerId))?.d ?? 1),
     [party, setParty] = useState(0),
-    [lab, setLab] = useState(false);
+    [lab, setLab] = useState(false),
+    // Fallas reales: null es la ciudad, -1 la lista y 0 a 6 la lección abierta. No enciende luces de la ciudad.
+    [fault, setFault] = useState<number | null>(null),
+    [fixed, setFixed] = useState(() => loadFixed(playerId));
+  const fix = useCallback(
+    (id: string) =>
+      setFixed((old) => {
+        const now = old.includes(id) ? old : [...old, id];
+        saveFixed(playerId, now);
+        return now;
+      }),
+    [playerId],
+  );
   const [marks, setMarks] = useState(() => loadMarks(playerId)),
     [round, setRound] = useState<{ refs: Ref[]; at: number; level: Level } | null>(null),
     [rested, setRested] = useState(false);
@@ -48,8 +61,8 @@ export function Academy({
     return () => el.close();
   }, []);
   useEffect(() => {
-    if (!open && !round && !lab) go.current?.focus({ preventScroll: true });
-  }, [open, round, lab, pick]);
+    if (!open && !round && !lab && fault === null) go.current?.focus({ preventScroll: true });
+  }, [open, round, lab, fault, pick]);
   const keep = useCallback(
     (r: Ref, misses: number) => {
       const m = mark(loadMarks(playerId), r, misses, Date.now());
@@ -96,7 +109,13 @@ export function Academy({
   };
   // Escape sube un paso, aunque el foco se haya perdido al cambiar de vista; y el juego de atrás no oye ninguna tecla.
   const up = useRef(() => {});
-  up.current = () => (lab ? setLab(false) : open ? back() : round ? setRound(null) : onClose());
+  up.current = () => {
+    if (fault !== null) setFault(fault < 0 ? null : -1);
+    else if (lab) setLab(false);
+    else if (open) back();
+    else if (round) setRound(null);
+    else onClose();
+  };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -123,7 +142,11 @@ export function Academy({
       onKeyDown={(e) => e.stopPropagation()}
     >
       <header className="ac-head">
-        {lab ? (
+        {fault !== null ? (
+          <button data-testid="ac-back" aria-label="Volver" onClick={() => up.current()}>
+            ←<span>{fault < 0 ? ' Ciudad' : ' Lecciones'}</span>
+          </button>
+        ) : lab ? (
           <button data-testid="ac-back" aria-label="Volver a la ciudad" onClick={() => setLab(false)}>
             ←<span> Ciudad</span>
           </button>
@@ -138,7 +161,9 @@ export function Academy({
         ) : (
           <h2>La ciudad entera</h2>
         )}
-        {lab ? (
+        {fault !== null ? (
+          <p>{fault < 0 ? FALLOS_PLACE.name : FALLOS[fault].name}</p>
+        ) : lab ? (
           <p>El pedido que llegó dos veces</p>
         ) : round ? (
           <p data-testid="ac-round">
@@ -168,7 +193,35 @@ export function Academy({
           Cerrar
         </button>
       </header>
-      {lab ? (
+      {fault !== null && fault >= 0 ? (
+        <LevelPlayer
+          key={FALLOS[fault].id}
+          district={FALLOS_PLACE}
+          level={FALLOS[fault]}
+          played={fixed.includes(FALLOS[fault].id)}
+          onWin={() => fix(FALLOS[fault].id)}
+          onNext={() => setFault(fault + 1 < FALLOS.length ? fault + 1 : -1)}
+          onMap={() => setFault(-1)}
+          last={fault + 1 === FALLOS.length}
+        />
+      ) : fault !== null ? (
+        <section className="ac-lab" data-testid="ac-faults">
+          <p>{FALLOS_PLACE.place}</p>
+          <p>
+            {fixed.length} de {FALLOS.length} reparadas en este equipo.
+          </p>
+          <ol>
+            {FALLOS.map((l, i) => (
+              <li key={l.id}>
+                <button autoFocus={i === 0} data-testid={`ac-fault-${l.id}`} onClick={() => setFault(i)}>
+                  {l.name}
+                  {fixed.includes(l.id) && ' · reparada'}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : lab ? (
         <Lab />
       ) : round && now ? (
         <LevelPlayer
@@ -301,6 +354,9 @@ export function Academy({
               )}
               <button data-testid="ac-lab" onClick={() => setLab(true)}>
                 Laboratorio: pedido duplicado
+              </button>
+              <button data-testid="ac-fallos" onClick={() => setFault(-1)}>
+                Fallas reales: 7 lecciones
               </button>
               {rested && (
                 <p role="status" data-testid="ac-rested">

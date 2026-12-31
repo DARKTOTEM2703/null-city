@@ -33,4 +33,21 @@ const lights = (p: Played, river: boolean) =>
   Object.entries(p).reduce((s, [d, l]) => s + (Number(d) > CITY === river ? l.length : 0), 0);
 export const total = (p: Played) => lights(p, false);
 export const across = (p: Played) => lights(p, true);
+/** Lecciones de «Fallas reales» ya resueltas. Se quedan en este equipo: no viajan con la cuenta ni cuentan como luces. */
+const fixedKey = (p: string) => `nullcity:fallos:${p}`;
+export function loadFixed(playerId: string): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(fixedKey(playerId)) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^F[1-7]$/.test(x)) : [];
+  } catch {
+    return [];
+  }
+}
+export function saveFixed(playerId: string, ids: string[]) {
+  try {
+    localStorage.setItem(fixedKey(playerId), JSON.stringify(ids));
+  } catch {
+    /* sigue en memoria */
+  }
+}
 export const slotId = (d: number) => `d${String(d).padStart(2, '0')}`;

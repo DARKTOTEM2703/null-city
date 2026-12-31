@@ -12,6 +12,7 @@ Juego web para aprender SQL, ciberseguridad básica y programación, a solas o e
 | La ciudad entera | 20 distritos, 120 niveles y 272 retos de Java, SQL, web y oficio, con una escena animada por distrito |
 | Del otro lado del río | 12 niveles opcionales de React, 25 retos |
 | En pareja | Sala privada de dos, movimiento y acciones por WebSocket, apartamento compartido y retos cooperativos |
+| Fallas reales | 7 lecciones opcionales sobre errores de producción (pregunta y ejercicio en Java, SQL o JavaScript); avance solo en el equipo |
 | Además | Repaso espaciado, inglés A1–A2, bitácora y tablero de tareas; sin rachas ni castigos |
 
 ![Un reto de Java con su escena](docs/img/reto-java.png)
