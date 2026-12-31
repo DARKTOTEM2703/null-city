@@ -434,13 +434,14 @@ export function LevelPlayer({ district, level, played, review, onWin, onNext, on
                 ? 'js'
                 : 'java';
   const learnLang =
-    district.n === 9 || (district.n === 12 && task.k === 'sql')
+    level.lang ??
+    (district.n === 9 || (district.n === 12 && task.k === 'sql')
       ? 'sql'
       : district.n === 13
         ? 'html'
         : [10, 14, 15, 16, 17, 21, 22].includes(district.n)
           ? 'js'
-          : 'java';
+          : 'java');
   const opinion = java?.key === key && java.code === text ? java : null;
   const who = district.who,
     live = task.k === 'code' ? task.react : undefined,
