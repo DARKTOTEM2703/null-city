@@ -35,7 +35,9 @@ export function call(path: string, token?: string, { json, ...init }: CallInit =
 }
 /** Para listas y formularios: devuelve el dato o lanza un mensaje que se puede mostrar. «denied»: qué decir si no hay permiso. */
 export async function callJson<T>(path: string, token: string, denied: string, init?: CallInit): Promise<T> {
-  const res = await call(path, token, init);
+  const res = await call(path, token, init).catch(() => {
+    throw new Error('No hay conexión con el juego. No se guardó; inténtalo de nuevo en un momento.');
+  });
   if (!res.ok) throw new Error(res.status === 403 ? denied : `No se pudo guardar (${res.status}).`);
   return res.status === 204 ? (undefined as T) : res.json();
 }

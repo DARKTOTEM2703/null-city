@@ -127,7 +127,12 @@ export function ProductivityScreen({
           />
         )}
         {area === 'notebook' && party && (
-          <NotebookPanel token={session.token} room={party.room} onClose={() => setArea('agenda')} />
+          <NotebookPanel
+            token={session.token}
+            room={party.room}
+            playerId={session.playerId}
+            onClose={() => setArea('agenda')}
+          />
         )}
         {area === 'editor' && (
           <div className="productivity-card productivity-editor">

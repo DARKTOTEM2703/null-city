@@ -115,7 +115,13 @@ export function GameOverlays({ session, party, peer, world, panels, tools, onSuc
         />
       )}
       {has('notebook') && (
-        <NotebookPanel token={session.token} room={party.room} onClose={shut('notebook')} evaluation={has('lesson')} />
+        <NotebookPanel
+          token={session.token}
+          room={party.room}
+          playerId={session.playerId}
+          onClose={shut('notebook')}
+          evaluation={has('lesson')}
+        />
       )}
       {has('workspace') && (
         <WorkspacePanel

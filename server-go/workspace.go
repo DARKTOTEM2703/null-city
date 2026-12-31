@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 type workspaceTask struct {
@@ -33,7 +34,9 @@ type workspaceTaskPayload struct {
 }
 
 func validWorkspaceTask(p workspaceTaskPayload) bool {
-	if len(strings.TrimSpace(p.Title)) < 1 || len(strings.TrimSpace(p.Title)) > 120 || len(p.Details) > 3000 {
+	// El título se cuenta en caracteres, como la base y el formulario; el detalle, en bytes, como la base.
+	title := strings.TrimSpace(p.Title)
+	if !storable(title) || !storable(p.Details) || title == "" || utf8.RuneCountInString(title) > 120 || len(p.Details) > 3000 {
 		return false
 	}
 	if p.Status != "todo" && p.Status != "doing" && p.Status != "done" {

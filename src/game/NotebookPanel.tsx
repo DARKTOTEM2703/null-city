@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { callJson, type CallInit } from '../api';
+import { clipBytes } from '../text';
 import './notebook.css';
 
 export type NotebookEntry = {
@@ -52,6 +53,31 @@ const fresh = (): Draft => ({
   reviewOn: '',
   visibility: 'private',
 });
+/** Lo que viaja al servidor. Sin título, la primera línea hace de título: escribir solo el cuerpo no debe perderse. */
+const payload = (d: Draft, room: string) => ({
+  ...d,
+  title: d.title.trim() ? d.title : Array.from(d.body.trim().split('\n')[0]).slice(0, 60).join(''),
+  tags: d.tags.map((x) => Array.from(x.trim()).slice(0, 32).join('')).filter(Boolean),
+  room: d.visibility === 'shared' ? room : '',
+});
+const draftOf = (entry: NotebookEntry): Draft => ({
+  category: entry.category,
+  title: entry.title,
+  // Se muestran como se escriben («a, b»); al guardar se recortan los espacios.
+  tags: entry.tags.map((tag, i) => (i ? ` ${tag}` : tag)),
+  concept: entry.concept,
+  district: entry.district ?? null,
+  level: entry.level ?? null,
+  language: entry.language,
+  body: entry.body,
+  reviewOn: entry.reviewOn ?? '',
+  visibility: entry.visibility,
+});
+/** El apunte abierto: cuál es en el servidor, qué se mandó por última vez y si es de la pareja. */
+type Open = { id: number | null; sent: string; readOnly: boolean };
+const blank = (): Open => ({ id: null, sent: '', readOnly: false });
+/** El día según el reloj de quien juega (AAAA-MM-DD), no el de Greenwich. */
+const today = () => new Date().toLocaleDateString('en-CA');
 const labels: Record<string, string> = {
   note: 'Apunte',
   code: 'Código',
@@ -94,11 +120,13 @@ function highlighted(source: string) {
 export function NotebookPanel({
   token,
   room,
+  playerId,
   onClose,
   evaluation = false,
 }: {
   token: string;
   room: string;
+  playerId: string;
   onClose: () => void;
   evaluation?: boolean;
 }) {
@@ -112,7 +140,10 @@ export function NotebookPanel({
     [busy, setBusy] = useState(false),
     [revealed, setRevealed] = useState<number | null>(null),
     [recall, setRecall] = useState('');
-  const timer = useRef<number | undefined>(undefined);
+  const open = useRef<Open>(blank()),
+    latest = useRef(draft),
+    queue = useRef(Promise.resolve());
+  latest.current = draft;
   const load = useCallback(async () => {
     const [notes, history] = await Promise.all([
       request<NotebookEntry[]>(`/api/notebook?room=${encodeURIComponent(room)}`, token),
@@ -135,61 +166,68 @@ export function NotebookPanel({
       ),
     [entries, category, search],
   );
-  const payload = (d: Draft) => ({
-    ...d,
-    tags: d.tags.map((x) => x.trim()).filter(Boolean),
-    room: d.visibility === 'shared' ? room : '',
-  });
+  // Los guardados van en fila: un doble clic o una red lenta no deben crear el apunte dos veces.
   const save = useCallback(
-    async (d: Draft, id: number | null) => {
-      if (!d.title.trim() && !d.body.trim()) return;
-      setBusy(true);
-      try {
-        const data = payload(d);
-        if (id) await request(`/api/notebook/${id}`, token, { method: 'PUT', json: data });
-        else {
-          const created = await request<{ id: number }>('/api/notebook', token, {
-            method: 'POST',
-            json: data,
-          });
-          setEditing(created.id);
+    (d: Draft, target: Open) => {
+      queue.current = queue.current.then(async () => {
+        if (target.readOnly || (!d.title.trim() && !d.body.trim())) return;
+        const data = payload(d, room),
+          json = JSON.stringify(data);
+        if (json === target.sent) return;
+        setBusy(true);
+        try {
+          if (target.id) await request(`/api/notebook/${target.id}`, token, { method: 'PUT', json: data });
+          else {
+            const created = await request<{ id: number }>('/api/notebook', token, { method: 'POST', json: data });
+            target.id = created.id;
+            if (open.current === target) setEditing(created.id);
+          }
+          target.sent = json;
+          await load();
+          setMessage('Guardado en tu bitácora.');
+        } catch (e) {
+          setMessage((e as Error).message);
+        } finally {
+          setBusy(false);
         }
-        await load();
-        setMessage('Guardado en tu bitácora.');
-      } catch (e) {
-        setMessage((e as Error).message);
-      } finally {
-        setBusy(false);
-      }
+      });
     },
     [load, room, token],
   );
+  const flush = useRef(() => {});
+  flush.current = () => save(latest.current, open.current);
   useEffect(() => {
-    if (!editing && !draft.title.trim() && !draft.body.trim()) return;
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void save(draft, editing), 900);
-    return () => window.clearTimeout(timer.current);
-  }, [draft, editing, save]);
+    const timer = window.setTimeout(() => flush.current(), 900);
+    return () => window.clearTimeout(timer);
+  }, [draft]);
+  // Al cerrar no se pierde lo último escrito, y al volver la conexión se reintenta.
+  useEffect(() => {
+    const retry = () => flush.current();
+    window.addEventListener('online', retry);
+    return () => {
+      window.removeEventListener('online', retry);
+      flush.current();
+    };
+  }, []);
   const edit = (entry: NotebookEntry) => {
+    if (open.current.id === entry.id) return;
+    flush.current();
+    const next = draftOf(entry);
+    open.current = {
+      id: entry.id,
+      sent: JSON.stringify(payload(next, room)),
+      readOnly: entry.ownerId !== playerId,
+    };
     setEditing(entry.id);
-    setDraft({
-      category: entry.category,
-      title: entry.title,
-      tags: entry.tags,
-      concept: entry.concept,
-      district: entry.district ?? null,
-      level: entry.level ?? null,
-      language: entry.language,
-      body: entry.body,
-      reviewOn: entry.reviewOn ?? '',
-      visibility: entry.visibility,
-    });
+    setDraft(next);
+    setMessage(open.current.readOnly ? 'Compartido por tu pareja · solo lectura.' : '');
   };
   const remove = async (id: number) => {
     if (!confirm('¿Eliminar este apunte?')) return;
     try {
       await request(`/api/notebook/${id}`, token, { method: 'DELETE' });
       if (editing === id) {
+        open.current = blank();
         setEditing(null);
         setDraft(fresh());
       }
@@ -212,10 +250,13 @@ export function NotebookPanel({
     URL.revokeObjectURL(a.href);
   };
   const begin = (categoryName = 'note') => {
+    flush.current();
+    open.current = blank();
     setEditing(null);
     setDraft({ ...fresh(), category: categoryName });
     setMessage('Escribe con tus propias palabras. Se guarda automáticamente.');
   };
+  const readOnly = entries.some((e) => e.id === editing && e.ownerId !== playerId);
   return (
     <div className="journal-shade" role="presentation">
       <section
@@ -289,8 +330,7 @@ export function NotebookPanel({
               .map((e) => (
                 <button key={`review-${e.id}`} className="journal-row review-row" onClick={() => edit(e)}>
                   <span>
-                    {e.reviewOn! <= new Date().toISOString().slice(0, 10) ? 'HOY / PENDIENTE' : 'PROGRAMADO'} ·{' '}
-                    {e.reviewOn}
+                    {e.reviewOn! <= today() ? 'HOY / PENDIENTE' : 'PROGRAMADO'} · {e.reviewOn}
                   </span>
                   <b>{e.title}</b>
                 </button>
@@ -307,95 +347,101 @@ export function NotebookPanel({
               </div>
             ) : (
               <>
-                <div className="journal-form-row">
-                  <select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
-                    {Object.entries(labels).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    aria-label="Título del apunte"
-                    placeholder="Título claro y breve"
-                    maxLength={120}
-                    value={draft.title}
-                    onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                  />
-                  <select
-                    aria-label="Visibilidad del apunte"
-                    value={draft.visibility}
-                    onChange={(e) => setDraft({ ...draft, visibility: e.target.value as Draft['visibility'] })}
-                  >
-                    <option value="private">Privado</option>
-                    <option value="shared">Compartir con pareja</option>
-                  </select>
-                </div>
-                <div className="journal-form-row">
-                  <input
-                    placeholder="Concepto (ej. variables)"
-                    maxLength={100}
-                    value={draft.concept}
-                    onChange={(e) => setDraft({ ...draft, concept: e.target.value })}
-                  />
-                  <input
-                    placeholder="Etiquetas separadas por coma"
-                    value={draft.tags.join(', ')}
-                    onChange={(e) => setDraft({ ...draft, tags: e.target.value.split(',').slice(0, 10) })}
-                  />
-                  <select
-                    aria-label="Lenguaje del fragmento"
-                    value={draft.language}
-                    onChange={(e) => setDraft({ ...draft, language: e.target.value })}
-                  >
-                    {['text', 'java', 'sql', 'javascript', 'typescript', 'html', 'css', 'go', 'english'].map((x) => (
-                      <option key={x} value={x}>
-                        {x}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="journal-form-row journal-link-row">
-                  <label>
-                    Distrito{' '}
+                <fieldset disabled={readOnly} style={{ display: 'contents' }}>
+                  <div className="journal-form-row">
+                    <select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
+                      {Object.entries(labels).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
                     <input
-                      type="number"
-                      min="1"
-                      max="20"
-                      value={draft.district ?? ''}
-                      onChange={(e) => setDraft({ ...draft, district: e.target.value ? Number(e.target.value) : null })}
+                      aria-label="Título del apunte"
+                      placeholder="Título claro y breve"
+                      maxLength={120}
+                      value={draft.title}
+                      onChange={(e) => setDraft({ ...draft, title: e.target.value })}
                     />
-                  </label>
-                  <label>
-                    Nivel{' '}
+                    <select
+                      aria-label="Visibilidad del apunte"
+                      value={draft.visibility}
+                      onChange={(e) => setDraft({ ...draft, visibility: e.target.value as Draft['visibility'] })}
+                    >
+                      <option value="private">Privado</option>
+                      <option value="shared">Compartir con pareja</option>
+                    </select>
+                  </div>
+                  <div className="journal-form-row">
                     <input
-                      type="number"
-                      min="1"
-                      max="6"
-                      value={draft.level ?? ''}
-                      onChange={(e) => setDraft({ ...draft, level: e.target.value ? Number(e.target.value) : null })}
+                      placeholder="Concepto (ej. variables)"
+                      maxLength={100}
+                      value={draft.concept}
+                      onChange={(e) => setDraft({ ...draft, concept: e.target.value })}
                     />
-                  </label>
-                  <label>
-                    Repasar el{' '}
                     <input
-                      type="date"
-                      value={draft.reviewOn}
-                      onChange={(e) => setDraft({ ...draft, reviewOn: e.target.value })}
+                      placeholder="Etiquetas separadas por coma"
+                      value={draft.tags.join(',')}
+                      onChange={(e) => setDraft({ ...draft, tags: e.target.value.split(',').slice(0, 10) })}
                     />
-                  </label>
-                </div>
-                <textarea
-                  aria-label="Contenido del apunte"
-                  placeholder="Explícalo con tus propias palabras. Puedes guardar dudas, errores, soluciones o código."
-                  maxLength={6000}
-                  value={draft.body}
-                  onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-                />
+                    <select
+                      aria-label="Lenguaje del fragmento"
+                      value={draft.language}
+                      onChange={(e) => setDraft({ ...draft, language: e.target.value })}
+                    >
+                      {['text', 'java', 'sql', 'javascript', 'typescript', 'html', 'css', 'go', 'english'].map((x) => (
+                        <option key={x} value={x}>
+                          {x}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="journal-form-row journal-link-row">
+                    <label>
+                      Distrito{' '}
+                      <input
+                        type="number"
+                        min="1"
+                        max="20"
+                        value={draft.district ?? ''}
+                        onChange={(e) =>
+                          setDraft({ ...draft, district: e.target.value ? Number(e.target.value) : null })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Nivel{' '}
+                      <input
+                        type="number"
+                        min="1"
+                        max="6"
+                        value={draft.level ?? ''}
+                        onChange={(e) => setDraft({ ...draft, level: e.target.value ? Number(e.target.value) : null })}
+                      />
+                    </label>
+                    <label>
+                      Repasar el{' '}
+                      <input
+                        type="date"
+                        value={draft.reviewOn}
+                        onChange={(e) => setDraft({ ...draft, reviewOn: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                  <textarea
+                    aria-label="Contenido del apunte"
+                    placeholder="Explícalo con tus propias palabras. Puedes guardar dudas, errores, soluciones o código."
+                    maxLength={6000}
+                    value={draft.body}
+                    onChange={(e) => setDraft({ ...draft, body: clipBytes(e.target.value, 6000, draft.body) })}
+                  />
+                </fieldset>
                 <div className="journal-save-line">
                   <span>{busy ? 'Guardando…' : message || 'Guardado automático · 900 ms'}</span>
-                  <button onClick={() => void save(draft, editing)}>GUARDAR AHORA</button>
-                  {editing && (
+                  <button disabled={readOnly} onClick={() => save(draft, open.current)}>
+                    GUARDAR AHORA
+                  </button>
+                  {editing && !readOnly && (
                     <button className="danger" onClick={() => void remove(editing)}>
                       ELIMINAR
                     </button>
